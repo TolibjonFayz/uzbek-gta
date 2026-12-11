@@ -227,6 +227,8 @@ G.whenModelsReady(function () {
       var c = state.car;
       c.speed = 0;
       c.lat = 0;
+      c.yawRate = 0;
+      c.steer = 0;
       c.isParked = true;
       var lx = c.x - Math.sin(c.heading) * (c.spec.wid / 2 + 1.2);
       var lz = c.z + Math.cos(c.heading) * (c.spec.wid / 2 + 1.2);
@@ -748,13 +750,11 @@ G.whenModelsReady(function () {
     v += ((target - x) * 70 - v * 9) * dt;
     return [x + v * dt, v];
   }
-  function updateBodyMotion(car, dt, dTh) {
+  function updateBodyMotion(car, dt) {
     if (dt <= 0) return;
-    var aLong = car._ls === undefined ? 0 : (car.speed - car._ls) / dt;
-    car._ls = car.speed;
-    var yawRate = dTh / dt;
-    var tp = G.clamp(aLong * 0.0042, -0.055, 0.04);                       // + burni ko'tariladi
-    var tr = G.clamp(-yawRate * car.speed * 0.0062 - car.lat * 0.006, -0.08, 0.08);
+    // fizikadagi haqiqiy tezlanishlar: bo'ylama (_ax) — sho'ng'ish/cho'kish, ko'ndalang (_ay) — qiyshayish
+    var tp = G.clamp((car._ax || 0) * 0.0045, -0.055, 0.04);              // + burni ko'tariladi
+    var tr = G.clamp(-(car._ay || 0) * 0.0068, -0.085, 0.085);
     var p = spring(car.pitch, car.pitchV, tp, dt); car.pitch = p[0]; car.pitchV = p[1];
     var r = spring(car.roll, car.rollV, tr, dt); car.roll = r[0]; car.rollV = r[1];
     car.mesh.rotation.z = (car._dentZ || 0) + car.pitch;
@@ -765,8 +765,7 @@ G.whenModelsReady(function () {
   var drift = { dist: 0, idle: 0, best: 0 };
   function updateDriftScore(car, dt) {
     var v = Math.hypot(car.speed, car.lat);
-    car.drifting = Math.abs(car.lat) > 2.2 && v > 7;
-    if (car.drifting) {
+    if (car.drifting) {   // car.drifting — carphysics.js (kuzov 12°+ sirpansa)
       drift.dist += v * dt;
       drift.idle = 0;
       return;
@@ -804,67 +803,16 @@ G.whenModelsReady(function () {
     }
     var outOfFuel = car.fuel <= 0;
 
-    if (ax.fwd > 0.05 && !outOfFuel) {
-      // tezlik oshgani sari tortish kuchi kamayadi (realroq)
-      var power = spec.accel * (1 - 0.55 * Math.abs(car.speed) / spec.maxSpeed);
-      car.speed += power * ax.fwd * dt;
-    } else if (ax.fwd < -0.05 && !outOfFuel) {
-      if (car.speed > 0.5) car.speed += 24 * ax.fwd * dt;
-      else car.speed = Math.max(car.speed + 6 * ax.fwd * dt, -8);
-    } else {
-      car.speed *= (1 - 0.55 * dt);
-    }
-    if (car.lat === undefined) { car.lat = 0; car.pitch = 0; car.pitchV = 0; car.roll = 0; car.rollV = 0; car.drift = false; }
-    // qo'l tormozi: to'g'ri ketayotganda kuchli to'xtatadi, sirpanayotganda yengil (drift saqlanadi)
-    if (hb) car.speed *= (1 - (Math.abs(car.lat) > 2 ? 0.9 : 3.4) * dt);
-    car.speed = G.clamp(car.speed, -8, spec.maxSpeed);
-    if (Math.abs(car.speed) < 0.03 && Math.abs(ax.fwd) < 0.05 && Math.abs(car.lat) < 0.3) car.speed = 0;
-    var vTot = Math.hypot(car.speed, car.lat);   // umumiy tezlik (driftda oldinga tezlik kichik bo'ladi)
-
-    // rul — g'ildarak bazasiga va tezlikka bog'liq
-    var steerEff = G.clamp(vTot / 6, 0, 1) * (1 - vTot / (spec.maxSpeed * 2.4));
-    var steerRate = 2.2 * (4.4 / spec.len) * steerEff * (hb ? 1.75 : 1);
-    var gripBase = 26 * (0.9 + Math.min(0.35, spec.accel / 60));         // maks. yon tezlanish (arkada), m/s²
-    // oddiy haydashda burilish tezligi shinalar ko'taradigan darajada (mashina burilishni ushlaydi);
-    // driftda (qo'l tormozi bilan boshlangan) cheklov yo'q
-    if (!hb && !car.drift && vTot > 1) steerRate = Math.min(steerRate, gripBase * 1.06 / vTot);
-    // drift burchagi (tezlik vektori va mashina burni orasidagi): ~45° dan oshirishga rul kam ta'sir qiladi
-    var slip = Math.atan2(car.lat, Math.max(0.5, Math.abs(car.speed)));
-    if (Math.abs(slip) > 0.7 && ax.turn * car.lat < 0) steerRate *= 0.2;
-    var prevHeading = car.heading;
-    car.heading += ax.turn * steerRate * dt * (car.speed >= 0 ? 1 : -1);
-    // driftda burun asta harakat yo'nalishiga qaytadi (gaz qo'yilsa tezroq)
-    if (car.drift && !hb) car.heading += slip * (ax.fwd > 0.3 ? 0.9 : 1.8) * dt;
-
-    // ---------- ARKADA FIZIKA: yon sirpanish (drift) ----------
-    // car.lat — yon tezlik (m/s, o'ngga +). Burilganda tezlik vektori dunyoda qoladi va yangi
-    // yo'nalishga qayta bo'linadi; shinalar ilashishi yon tezlikni cheklangan kuch bilan so'ndiradi.
-    // Ilashish chegarasidan oshsa (tez burilish, qo'l tormozi) — mashina sirpanadi.
-    var dTh = car.heading - prevHeading;
-    var cs = Math.cos(dTh), sn = Math.sin(dTh);
-    var sp = car.speed * cs + car.lat * sn;
-    car.lat = -car.speed * sn + car.lat * cs;
-    car.speed = sp;
-    // drift holati (gisterezis): qo'l tormozi bilan boshlanadi; sirpanayotgan shina ilashishi pastroq —
-    // gaz bosib turilsa drift davom etadi, qarshi rul yoki gazni qo'yish bilan tugaydi
-    if (hb && Math.abs(car.lat) > 2) car.drift = true;
-    else if (Math.abs(car.lat) < 1.2) car.drift = false;
-    var grip = gripBase;
-    if (hb) grip *= 0.2;                                                // qo'l tormozi: orqa shinalar sirpanadi
-    else if (car.drift) grip *= ax.fwd > 0.3 ? 0.3 : 0.6;              // gaz bosilsa drift davom etadi
-    if (vTot < 5) grip *= 3;                                            // juda sekinda sirpanmaydi
-    var fix = G.clamp(-car.lat * 14, -grip, grip);
-    car.lat += fix * dt;
-    if (Math.abs(car.lat) > 0.5) {
-      car.speed -= Math.sign(car.speed) * Math.abs(car.lat) * 0.18 * dt;   // sirpanishda tezlik yo'qoladi
-      if (car.drift && ax.fwd > 0.3) car.speed += Math.abs(car.lat) * 0.25 * dt;   // gaz — oldinga itaradi
-    }
+    // ---------- FIZIKA (js/carphysics.js): shinalar, og'irlik ko'chishi, yuritma ----------
+    if (car.pitch === undefined) { car.pitch = 0; car.pitchV = 0; car.roll = 0; car.rollV = 0; }
+    var mapLim = G.MAP + 140;
+    G.carPhysics(car, { fwd: ax.fwd, steer: ax.turn, hb: hb, noFuel: outOfFuel }, dt);
 
     // old g'ildiraklar vizual burilishi
     var wf = car.mesh.userData.wheelsF;
     if (wf) {
       for (var w = 0; w < wf.length; w++) {
-        wf[w].rotation.y = G.lerp(wf[w].rotation.y, -ax.turn * 0.45, Math.min(1, 8 * dt));
+        wf[w].rotation.y = -car.steer;
       }
     }
 
@@ -873,15 +821,12 @@ G.whenModelsReady(function () {
 
     // shina chiyillashi (qo'l tormozi, keskin tormoz, drift yoki burnout)
     var hardBrake = ax.fwd < -0.05 && car.speed > 12;
-    if ((hb && Math.abs(car.speed) > 8) || hardBrake || burnout || car.drifting) G.sfx.screechStart();
+    if ((hb && Math.abs(car.speed) > 8) || hardBrake || burnout || car.drifting || car.tireNoise || (car.wheelspin && Math.abs(car.speed) < 20)) G.sfx.screechStart();
     else G.sfx.screechStop();
     updateDriftScore(car, dt);
 
-    var ch = Math.cos(car.heading), sh = Math.sin(car.heading);
-    car.x += (ch * car.speed - sh * car.lat) * dt;
-    car.z += (sh * car.speed + ch * car.lat) * dt;
-    car.x = G.clamp(car.x, -G.MAP - 140, G.MAP + 140);
-    car.z = G.clamp(car.z, -G.MAP - 140, G.MAP + 140);
+    car.x = G.clamp(car.x, -mapLim, mapLim);
+    car.z = G.clamp(car.z, -mapLim, mapLim);
 
     // binolar bilan to'qnashuv (mashina shakli bo'yicha)
     var prevSpeed = car.speed;
@@ -892,9 +837,10 @@ G.whenModelsReady(function () {
       }
       car.speed *= (1 - 4 * dt);
       car.lat *= (1 - 6 * dt);
+      car.yawRate *= (1 - 5 * dt);
     }
     G.updateCarMesh(car);
-    updateBodyMotion(car, dt, dTh);
+    updateBodyMotion(car, dt);
 
     // piyodalar bilan to'qnashuv / qo'rqitish
     G.checkPedHits(car, dt);
