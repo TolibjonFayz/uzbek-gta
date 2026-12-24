@@ -17,7 +17,7 @@
   ];
   P.SURF = {}; P.SURFACES.forEach(function (s, i) { P.SURF[s.id] = i; });
 
-  function World(groundSurf) { this.ground = P.SURF[groundSurf || 'asphalt']; this.boxes = []; this.zones = []; this.grid = new Map(); this.none = []; }
+  function World(groundSurf) { this.ground = P.SURF[groundSurf || 'asphalt']; this.y0 = 0;   /* yer tekisligi balandligi */ this.boxes = []; this.zones = []; this.grid = new Map(); this.none = []; }
   var W = World.prototype;
 
   // o: { x, y, z: markaz; hx, hy, hz: yarim o'lcham; yaw, pitch, roll; surf; tag }
@@ -55,8 +55,8 @@
   // nur: h = { hit, t, nx, ny, nz, surf }. Quti ichidan boshlangan nur o'sha qutini e'tiborsiz qoldiradi.
   W.raycast = function (ox, oy, oz, dx, dy, dz, len, h) {
     h.hit = false; h.t = len; h.box = -1;
-    if (dy < -1e-6 && oy >= 0) {
-      var t = -oy / dy;
+    if (dy < -1e-6 && oy >= this.y0) {
+      var t = (this.y0 - oy) / dy;
       if (t <= len) { h.hit = true; h.t = t; h.nx = 0; h.ny = 1; h.nz = 0; h.surf = this.surfaceAt(ox + dx * t, oz + dz * t); }
     }
     var l = this.cell(ox + dx * len * 0.5, oz + dz * len * 0.5);
@@ -86,7 +86,7 @@
   // nuqta kontakti: h = { depth, nx, ny, nz, surf }; depth > 0 — ichkarida
   // noSlab: mashina g'ildiraklarida turganda bamper trotuar chetiga ilinmaydi (g'ildiraklar olib chiqadi)
   W.pointContact = function (x, y, z, h, noSlab) {
-    h.depth = -y; h.nx = 0; h.ny = 1; h.nz = 0; h.box = -1;
+    h.depth = this.y0 - y; h.nx = 0; h.ny = 1; h.nz = 0; h.box = -1;
     var l = this.cell(x, z);
     for (var i = 0; i < l.length; i++) {
       var b = this.boxes[l[i]]; if (b.wall || b.off) continue;

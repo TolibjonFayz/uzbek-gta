@@ -237,16 +237,19 @@ window.G = window.G || {};
     });
 
     // chorraha yamoqlari (ajratkich uzilishi uchun)
+    G.roadPatches = [];
     G.LIGHTED.forEach(function (it) {
       var vr = vRoadAt(it.x), hr = hRoadAt(it.z);
       var patch = new THREE.Mesh(new THREE.PlaneGeometry(vr.halfW * 2 + 2, hr.halfW * 2 + 2), asphalt);
       patch.rotation.x = -Math.PI / 2;
       patch.position.set(it.x, 0.1, it.z);
+      G.roadPatches.push([it.x - vr.halfW - 1, it.x + vr.halfW + 1, it.z - hr.halfW - 1, it.z + hr.halfW + 1]);
       scene.add(patch);
     });
 
     // ---------- TROTUARLAR ----------
     var SW = 4.5;
+    G.sidewalks = [];   // fizika uchun: [x0, x1, z0, z1]
     var vXs = G.ROADS.v.map(function (r) { return r.x; });
     var hZs = G.ROADS.h.map(function (r) { return r.z; });
     var vHW = G.ROADS.v.map(function (r) { return r.halfW; });
@@ -277,6 +280,7 @@ window.G = window.G || {};
           sw.receiveShadow = true;
           scene.add(sw);
           G.pedSegments.push({ x1: sx, z1: s[0] + 1, x2: sx, z2: s[1] - 1 });
+          G.sidewalks.push([sx - SW / 2, sx + SW / 2, s[0], s[1]]);
         });
       });
     });
@@ -291,6 +295,7 @@ window.G = window.G || {};
           sw.receiveShadow = true;
           scene.add(sw);
           G.pedSegments.push({ x1: s[0] + 1, z1: sz, x2: s[1] - 1, z2: sz });
+          G.sidewalks.push([s[0], s[1], sz - SW / 2, sz + SW / 2]);
         });
       });
     });

@@ -62,6 +62,7 @@ window.G = window.G || {};
 
   // ---------- TIKLASH (trafik qayta joylashganda) ----------
   G.repairCar = function (car) {
+    if (car && car.phys) G.Phys.repair(car.phys);
     car.health = 1;
     car.dentTilt = undefined;
     car._dentZ = 0;

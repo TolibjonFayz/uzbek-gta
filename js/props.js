@@ -94,6 +94,13 @@ window.G = window.G || {};
 
   // harakatlanadigan buyum (poyezd, charxpalak): oddiy mesh guruhi; model bo'lmasa null
   var dynMats = {};
+  // sinadigan buyumlar (js/phys/game.js): ro'yxat va yashirish/qaytarish
+  G.propItems = function (names) { var out = []; types.forEach(function (t) { if (names.indexOf(t.name) >= 0) t.items.forEach(function (it) { it.name = t.name; it.m0 = it.m0 || it.m.clone(); out.push(it); }); }); return out; };
+  G.hideProp = function (it, hide) {
+    it.m.copy(hide ? zero : it.m0);
+    if (it.far) it.far.forEach(function (f) { f.mesh.setMatrixAt(f.i, hide || it.near ? zero : it.m0); f.mesh.instanceMatrix.needsUpdate = true; });
+    ldx = 9;   // keyingi kadrda yaqin nusxalar qayta yig'iladi
+  };
   G.propMesh = function (name) {
     var raw = G.rawModel('s/' + name);
     if (!raw) return null;

@@ -91,13 +91,22 @@
     background:rgba(10,20,40,.72); border-radius:16px; padding:6px 22px;
     font-size:22px; font-weight:bold; display:none; border:1px solid rgba(255,255,255,.2);
   }
+  #nitroBar { height:4px; border-radius:3px; background:rgba(255,255,255,.14); overflow:hidden; margin-bottom:4px; }
+  #nitroFill { height:100%; width:100%; background:#4db4ff; }
+  #carSet { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60; width:min(400px,94vw); max-height:92vh; overflow:auto; background:rgba(14,18,27,.95); color:#eef2f8; border-radius:14px; padding:14px 16px; font-size:14px; }
+  .cs-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:16px; }
+  .cs-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; flex-wrap:wrap; }
+  .cs-row div { display:flex; gap:5px; }
+  #carSet button { font:600 12px system-ui; color:#dfe6f2; background:#2a3446; border:0; border-radius:8px; padding:8px 10px; min-height:34px; cursor:pointer; }
+  #carSet button.on { background:#ffb02e; color:#1c1406; }
+  body.driving #btns #mbNitro { position:fixed; right:calc(188px + env(safe-area-inset-right)); bottom:98px; width:60px; height:60px; font-size:22px; background:rgba(20,95,170,.75); }
   #rpmBar { height:6px; border-radius:4px; background:rgba(255,255,255,.16); overflow:hidden; margin-bottom:4px; }
   #rpmFill { display:block; height:100%; width:0; border-radius:4px; background:linear-gradient(90deg,#2fd0c8,#ffd23f); }
   #rpmFill.red { background:#ff4a3d; }
   #gearVal { display:inline-block; min-width:1.1em; margin-right:8px; padding:0 5px; border-radius:6px; background:rgba(255,210,63,.92); color:#0b1e3d; font-size:.72em; vertical-align:2px; text-align:center; }
   #speedo small { font-size:11px; font-weight:normal; opacity:.75; }
   #fuelBar {
-    bottom:52px; left:50%; transform:translateX(-50%); width:150px; height:14px;
+    bottom:69px; left:50%; transform:translateX(-50%); width:150px; height:14px;
     background:rgba(10,20,40,.72); border:1px solid rgba(255,255,255,.25); border-radius:8px;
     display:none; overflow:hidden;
   }
@@ -145,7 +154,7 @@
     #songBar { top:26px; font-size:10px; padding:3px 10px; }
     #locName { top:44px; font-size:14px; }
     #speedo { font-size:15px; padding:4px 14px; bottom:6px; }
-    #fuelBar { width:104px; height:9px; bottom:34px; }
+    #fuelBar { width:104px; height:9px; bottom:47px; }
     #hint { bottom:58px; font-size:11px; padding:5px 12px; }
     #money { font-size:12px; padding:3px 10px; top:4px; }
     #energyBar { width:96px; height:9px; top:32px; }
@@ -364,7 +373,7 @@
 <div id="wanted" class="hud"></div>
 <div id="busted" class="hud">QO'LGA OLINDINGIZ!<br><small>Militsiya sizni ushladi</small></div>
 <div id="locName" class="hud"></div>
-<div id="speedo" class="hud"><div id="rpmBar"><i id="rpmFill"></i></div><b id="gearVal">N</b><span id="speedVal">0</span> <small>km/soat</small></div>
+<div id="speedo" class="hud"><div id="rpmBar"><i id="rpmFill"></i></div><div id="nitroBar"><div id="nitroFill"></div></div><b id="gearVal">N</b><span id="speedVal">0</span> <small>km/soat</small></div>
 <div id="fuelBar" class="hud"><div id="fuelFill"></div></div>
 <div id="hint" class="hud"></div>
 <div id="controlsBox" class="hud"></div>
@@ -411,6 +420,8 @@
   <div class="mbtn" id="mbJump"><div class="lbl">⬆️<small>Sakrash</small></div></div>
   <div class="mbtn" id="mbCrouch"><div class="lbl">🧎<small>O'tirish</small></div></div>
   <div class="mbtn" id="mbBrake"><div class="lbl">💨<small>Drift</small></div></div>
+  <div class="mbtn" id="mbNitro" style="display:none"><div class="lbl">🔥<small>Nitro</small></div></div>
+  <div class="mbtn" id="mbSet" style="display:none"><div class="lbl">⚙️<small>Sozlash</small></div></div>
   <div class="mbtn" id="mbView"><div class="lbl">👁️<small>Kamera</small></div></div>
   <div class="mbtn" id="mbMusic"><div class="lbl">🎵<small>Qo'shiq</small></div></div>
   <div class="mbtn" id="mbHorn"><div class="lbl">📣<small>Signal</small></div></div>
@@ -426,24 +437,40 @@
 <script src="js/tg.js?v=44"></script>
 <script src="js/start.js?v=1"></script>
 <script src="js/models.js?v=76"></script>
-<script src="js/audio.js?v=45"></script>
+<script src="js/audio.js?v=46"></script>
 <script src="js/daynight.js?v=48"></script>
-<script src="js/vehicles.js?v=47"></script>
-<script src="js/carphysics.js?v=45"></script>
+<script src="js/vehicles.js?v=48"></script>
+<script src="js/phys/handling.js?v=4"></script>
+<script src="js/phys/body.js?v=4"></script>
+<script src="js/phys/world.js?v=4"></script>
+<script src="js/phys/suspension.js?v=4"></script>
+<script src="js/phys/input.js?v=4"></script>
+<script src="js/phys/steering.js?v=4"></script>
+<script src="js/phys/drivetrain.js?v=4"></script>
+<script src="js/phys/tire.js?v=4"></script>
+<script src="js/phys/aero.js?v=4"></script>
+<script src="js/phys/drift.js?v=4"></script>
+<script src="js/phys/assists.js?v=4"></script>
+<script src="js/phys/collision.js?v=4"></script>
+<script src="js/phys/vehicle.js?v=4"></script>
+<script src="js/phys/camera.js?v=4"></script>
+<script src="js/phys/audio.js?v=4"></script>
+<script src="js/phys/vfx.js?v=4"></script>
+<script src="js/phys/telemetry.js?v=4"></script>
+<script src="js/phys/game.js?v=4"></script>
 <script src="js/salon.js?v=45"></script>
 <script src="js/ground.js?v=4"></script>
-<script src="js/props.js?v=12"></script>
-<script src="js/world.js?v=108"></script>
-<script src="js/traffic.js?v=46"></script>
+<script src="js/props.js?v=13"></script>
+<script src="js/world.js?v=109"></script>
+<script src="js/traffic.js?v=47"></script>
 <script src="js/peds.js?v=44"></script>
 <script src="js/train.js?v=45"></script>
 <script src="js/police.js?v=44"></script>
-<script src="js/damage.js?v=44"></script>
-<script src="js/skid.js?v=45"></script>
+<script src="js/damage.js?v=45"></script>
 <script src="js/missions.js?v=44"></script>
 <script src="js/map.js?v=44"></script>
 <script src="js/score.js?v=44"></script>
 <script src="js/race.js?v=44"></script>
-<script src="js/main.js?v=48"></script>
+<script src="js/main.js?v=49"></script>
 </body>
 </html>

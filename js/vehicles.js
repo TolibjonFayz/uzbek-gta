@@ -578,6 +578,7 @@ window.G = window.G || {};
   };
 
   G.updateCarMesh = function (car) {
+    if (car.phys) return G.physMesh(car);   // o'yinchi mashinasi: js/phys/game.js (qiyshayish, balandlik, g'ildiraklar)
     car.mesh.position.x = car.x;
     car.mesh.position.z = car.z;
     car.mesh.rotation.y = -car.heading;

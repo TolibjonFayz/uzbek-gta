@@ -85,6 +85,8 @@
     damperHighReb: 0.75,      // ... ochilishda (kuzovni ushlab qoladi)
     maxLoadFactor: 6.5,       // bitta g'ildirak yuki chegarasi (statik yukka nisbatan)
     tireLag: 0.006,           // s: shinaning tik elastikligi (nur sakrashini silliqlaydi)
+    roughHeight: 0.009,       // m: shag'al/tuproq notekisligi (yuza g'adir-budurligiga ko'paytiriladi)
+    slipstream: 0.28,         // oldingi mashina ortida havo qarshiligi shuncha kamayadi
     droopSpeed: 3.5,          // m/s: havoda g'ildirak pastga tushish tezligi
     // --- shina (4-bo'lim) ---
     muSlide: 0.82,            // to'liq sirpanishdagi ilashish / eng katta ilashish

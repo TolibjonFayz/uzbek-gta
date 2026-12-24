@@ -330,8 +330,12 @@ window.G = window.G || {};
     return { x: ch * c.speed - sh * lat + (c.kvx || 0), z: sh * c.speed + ch * lat + (c.kvz || 0) };
   }
   // tezlik o'zgarishini mashina o'qlariga bo'lish: oldinga — speed, yonga — lat (o'yinchi) yoki itarilish (kv)
-  function applyImpulse(c, v, dx, dz) {
+  function applyImpulse(c, v, dx, dz, px, pz) {
     var ch = Math.cos(c.heading), sh = Math.sin(c.heading);
+    if (c.phys) {   // o'yinchi: haqiqiy jismga kontakt nuqtasida impuls (PIT manyovri yelkadan chiqadi)
+      var M = c.phys.d.mass; G.Phys.externalImpulse(c.phys, dx * M, dz * M, px, pz, 0.6); return;
+    }
+    if (c.isParked || c.kwr) c.kwr = G.clamp((c.kwr || 0) + ((px - c.x) * dz - (pz - c.z) * dx) * 5 / (c.spec.len * c.spec.len + c.spec.wid * c.spec.wid), -4, 4);
     var dF = dx * ch + dz * sh, dL = -dx * sh + dz * ch;
     c.speed += dF;
     if (c.lat !== undefined && !c.isTraffic) c.lat += dL;
@@ -344,7 +348,9 @@ window.G = window.G || {};
   G.stepKnockback = function (dt) {
     for (var i = 0; i < G.allCars.length; i++) {
       var c = G.allCars[i];
-      if (!c.kvx && !c.kvz) continue;
+      if (c.phys) { c.kvx = c.kvz = c.kwr = 0; continue; }
+      if (c.kwr) { c.heading += c.kwr * dt; c.kwr *= Math.exp(-3 * dt); if (Math.abs(c.kwr) < 0.03) c.kwr = 0; }
+      if (!c.kvx && !c.kvz) { if (c.kwr) G.updateCarMesh(c); continue; }
       c.x += c.kvx * dt;
       c.z += c.kvz * dt;
       var k = Math.exp(-3.5 * dt);
@@ -367,7 +373,7 @@ window.G = window.G || {};
 
         // aniq bosqich: aylanalar juftliklari orasidan eng chuqur kirishni topish
         var ca = G.carCircles(a), cb = G.carCircles(b);
-        var maxOv = 0, nX = 0, nZ = 0;
+        var maxOv = 0, nX = 0, nZ = 0, cX = 0, cZ = 0;
         for (var m = 0; m < ca.length; m++) {
           for (var n = 0; n < cb.length; n++) {
             var dx = cb[n].x - ca[m].x, dz = cb[n].z - ca[m].z;
@@ -376,7 +382,7 @@ window.G = window.G || {};
             if (d2 < rr * rr) {
               var d = Math.sqrt(Math.max(d2, 0.0001));
               var ov = rr - d;
-              if (ov > maxOv) { maxOv = ov; nX = dx / d; nZ = dz / d; }
+              if (ov > maxOv) { maxOv = ov; nX = dx / d; nZ = dz / d; cX = ca[m].x + nX * ca[m].r; cZ = ca[m].z + nZ * ca[m].r; }
             }
           }
         }
@@ -396,8 +402,8 @@ window.G = window.G || {};
           var impact = Math.abs(vn);
           if (vn > 0) {
             var J = (1 + 0.25) * vn / (1 / ma + 1 / mb);       // impuls (elastiklik 0.25)
-            applyImpulse(a, va, -J / ma * nX, -J / ma * nZ);
-            applyImpulse(b, vb, J / mb * nX, J / mb * nZ);
+            applyImpulse(a, va, -J / ma * nX, -J / ma * nZ, cX, cZ);
+            applyImpulse(b, vb, J / mb * nX, J / mb * nZ, cX, cZ);
           }
           if (impact > 3.5 && G.onCarCrash) G.onCarCrash(a, b, impact);
           if (impact > 4.5 && G.damageCar) {

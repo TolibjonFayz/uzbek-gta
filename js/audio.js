@@ -17,6 +17,8 @@ window.G = window.G || {};
     return ctx;
   }
 
+  G.audioGraph = function () { return ctx ? { ctx: ctx, master: master } : null; };   // js/phys/audio.js uchun
+
   function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
   // --- Zaxira: sintez kuylar (MP3 bo'lmasa) ---

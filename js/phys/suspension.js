@@ -40,6 +40,7 @@
         }
       }
       var cRaw = best < 1e8 ? top - best - d.hubY0[a] : -1, prev = w.c;
+      if (cRaw > 0 && P.SURFACES[w.surf].rough > 0) cRaw += P.SURFACES[w.surf].rough * d.roughHeight * (Math.sin(w.px * 2.9 + w.pz * 0.7) + Math.sin(w.pz * 3.7 - w.px * 1.3));   // notekis yuza
       if (cRaw > 0) {
         w.grounded = true; veh.groundedCount++;
         w.c += (cRaw - w.c) * lag;                             // cheklanmaydi: aks holda tirakda so'ndirish yo'qolib, mashina otilib ketadi

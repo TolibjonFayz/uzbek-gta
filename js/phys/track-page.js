@@ -20,7 +20,7 @@
   for (var i = 0; i < T.slalom.n; i++) { var cn = new THREE.Mesh(cone, cmat); cn.position.set(T.slalom.x + i * T.slalom.step, 0.25, T.slalom.z); cn.castShadow = true; scene.add(cn); }
 
   // --- mashina ---
-  var data = {}, cur = 0, veh = null, group = null, w4 = [], spin = [0, 0, 0, 0], tel = new P.Telemetry($('tel')), lines = new P.DebugLines(scene), ready = false;
+  var data = {}, cur = 0, veh = null, group = null, w4 = [], tel = new P.Telemetry($('tel')), lines = new P.DebugLines(scene), ready = false;
   var saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { }
   names.forEach(function (n) { data[n] = JSON.parse(JSON.stringify(P.HANDLING[n])); for (var k in P.HANDLING_COMMON) data[n][k] = P.HANDLING_COMMON[k]; for (k in saved[n] || {}) data[n][k] = saved[n][k]; });
   var COLORS = ['#c23b2e', '#2456a8', '#e08a1e', '#f2c21a', '#2f4a3a'];
@@ -33,7 +33,7 @@
   }
   function shiftMesh() { var D = veh.d; group.userData.mesh.position.set(D.axleX[0] + D.overhang - D.len / 2, -D.comHeight, 0); }
   function toStart() { place(0, 0, 0); }
-  function place(x, z, v, lift, pitch, roll, side) { mode = null; veh.reset(x, z, 0, lift || 0, pitch, roll); veh.body.v[0] = v || 0; veh.snap(); veh.ext.fill(0); yaw = 0.55; if (side) yaw = side; }
+  function place(x, z, v, lift, pitch, roll, side) { mode = null; veh.reset(x, z, 0, lift || 0, pitch, roll); if (v) P.setSpeed(veh, v); chase = false; veh.ext.fill(0); yaw = 0.55; if (side) yaw = side; }
 
   // --- tayyor sinovlar (reset + boshlang'ich tezlik; keyin faqat fizika) ---
   var mode = null, SCN = [
@@ -42,10 +42,11 @@
     ['Bir tomoni bordyurda', function () { place(T.curbs.x[1] - 11, T.curbs.z + 5.3, 8); }],
     ['Rampa 90 km/soat', function () { place(T.ramp.x - 25, T.ramp.z, 25); }],
     ['Yon kuch 0,8 g', function () { place(0, 0, 0); mode = 'side'; yaw = 0; }], ['Tormoz 0,9 g', function () { place(0, 0, 0); mode = 'brake'; yaw = Math.PI / 2; }],
+    ['Qiyalik 15°', function () { place(T.slope.x - 14, T.slope.z, 9); }], ['Devor 20°', function () { place(T.wall.x - 95, T.wall.z + 6, 45); chase = true; }], ["Yuzalar yo'lagi", function () { place(T.strip.x - 15, T.strip.z, 22); chase = true; }], ['Slalom', function () { place(T.slalom.x - 40, T.slalom.z - 2, 18); chase = true; }], ["Doira", function () { place(T.circle.x, T.circle.z - T.circle.r, 16); chase = true; }],
     ["Tomga ag'darish", function () { place(0, 0, 0, 0.6, 0.1, 2.9); }]
   ];
   // --- panel ---
-  var FIELDS = [['rideHz', 0, 'Podveska old, Hz', 0.8, 4, 0.05], ['rideHz', 1, 'Podveska orqa, Hz', 0.8, 4, 0.05], ['dampBump', null, "So'ndirish: siqilish ζ", 0, 1, 0.01], ['dampRebound', null, "So'ndirish: ochilish ζ", 0, 1.2, 0.01], ['bumpTravel', null, "Yo'l (yuqoriga), m", 0.03, 0.25, 0.005], ['bumpStopRate', null, 'Tirak bikrligi', 2, 40, 1], ['arb', 0, 'Stabilizator old', 0, 1, 0.01], ['arb', 1, 'Stabilizator orqa', 0, 1, 0.01], ['comHeight', null, "Og'irlik markazi, m", 0.25, 1, 0.01], ['frontWeight', null, 'Old yuk ulushi', 0.35, 0.68, 0.01], ['mass', null, 'Massa, kg', 700, 3500, 10], ['inertia', 0, 'Inertsiya: qiyshayish', 0.5, 2, 0.05], ['inertia', 1, 'Inertsiya: burilish', 0.5, 2, 0.05], ['inertia', 2, "Inertsiya: sho'ng'ish", 0.5, 2, 0.05]];
+  var FIELDS = [['gripDriftBalance', null, 'Ilashish ↔ Drift', 0, 1, 0.05], ['muMax', null, 'Shina ilashishi', 0.4, 2, 0.05], ['gripRear', null, 'Orqa ilashish', 0.7, 1.3, 0.01], ['muSlide', null, 'Sirpanishdagi ulush', 0.6, 1, 0.01], ['steerIn', null, 'Rul tezligi', 2, 12, 0.1], ['counterSteer', null, 'Qarshi rul yordami', 0, 1, 0.05], ['driftCap', null, 'Drift yordami kuchi', 0, 12, 0.5], ['power', null, 'Quvvat, kVt', 40, 900, 5], ['topSpeed', null, 'Maks. tezlik, km/soat', 120, 400, 5], ['frontShare', null, 'Old yuritma ulushi', 0, 1, 0.05], ['brakeG', null, 'Tormoz, g', 0.6, 2.5, 0.05], ['esc', null, 'ESC', 0, 1, 0.1], ['tc', null, 'TC', 0, 1, 0.1], ['abs', null, 'ABS', 0, 1, 1], ['rideHz', 0, 'Podveska old, Hz', 0.8, 4, 0.05], ['rideHz', 1, 'Podveska orqa, Hz', 0.8, 4, 0.05], ['dampBump', null, "So'ndirish: siqilish ζ", 0, 1, 0.01], ['dampRebound', null, "So'ndirish: ochilish ζ", 0, 1.2, 0.01], ['bumpTravel', null, "Yo'l (yuqoriga), m", 0.03, 0.25, 0.005], ['bumpStopRate', null, 'Tirak bikrligi', 2, 40, 1], ['arb', 0, 'Stabilizator old', 0, 1, 0.01], ['arb', 1, 'Stabilizator orqa', 0, 1, 0.01], ['comHeight', null, "Og'irlik markazi, m", 0.25, 1, 0.01], ['frontWeight', null, 'Old yuk ulushi', 0.35, 0.68, 0.01], ['mass', null, 'Massa, kg', 700, 3500, 10], ['inertia', 0, 'Inertsiya: qiyshayish', 0.5, 2, 0.05], ['inertia', 1, 'Inertsiya: burilish', 0.5, 2, 0.05], ['inertia', 2, "Inertsiya: sho'ng'ish", 0.5, 2, 0.05]];
   function build() {
     var d = data[names[cur]], el = $('tune'); el.innerHTML = '<strong>' + d.name + ' — sozlash</strong>';
     FIELDS.forEach(function (f) {
@@ -67,13 +68,13 @@
     names.forEach(function (n, i) { btn(b, data[n].name, function () { pick(i); }, i === cur); }); sep(b);
     SCN.forEach(function (s) { btn(b, s[0], s[1]); }); sep(b);
     btn(b, 'Sekin ×0,2', function () { slow = slow === 1 ? 0.2 : 1; ui(); }, slow !== 1); btn(b, 'Vektorlar (V)', function () { vec = !vec; ui(); }, vec); btn(b, 'Telemetriya (T)', tog, showTel); btn(b, 'Qaytarish (R)', toStart);
-    var k = document.createElement('span'); k.className = 'k'; k.textContent = "W/S/A/D — sinov kuchi (motor 2-bosqichda) · sichqoncha — kamera"; b.appendChild(k); size();
+    var k = document.createElement('span'); k.className = 'k'; k.textContent = "W/S/A/D haydash · Space drift · Shift nitro · sichqoncha kamera"; b.appendChild(k); size();
   }
   function tog() { showTel = !showTel; $('tel').style.display = showTel ? '' : 'none'; $('tune').style.display = showTel ? '' : 'none'; ui(); }
 
   // --- kiritish va kamera ---
-  var keys = {}, yaw = 0.55, pit = 0.24, dist = 7.5, drag = null;
-  addEventListener('keydown', function (e) { if (e.repeat) return; keys[e.code] = 1; if (!ready) return; if (e.code === 'KeyR') toStart(); if (e.code === 'KeyV') { vec = !vec; ui(); } if (e.code === 'KeyT') tog(); var n = e.code.match(/^Digit([1-5])$/); if (n) pick(+n[1] - 1); });
+  var snd = false, keys = {}, yaw = 0.55, chase = false, pit = 0.24, dist = 7.5, drag = null;
+  addEventListener('keydown', function (e) { if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; if (G.unlockAudio && !snd) { snd = true; G.unlockAudio(); G.engineSound.start(); } keys[e.code] = 1; if (!ready) return; if (e.code === 'KeyR') toStart(); if (e.code === 'KeyV') { vec = !vec; ui(); } if (e.code === 'KeyT') tog(); var n = e.code.match(/^Digit([1-5])$/); if (n) pick(+n[1] - 1); });
   addEventListener('keyup', function (e) { keys[e.code] = 0; }); addEventListener('blur', function () { keys = {}; });
   $('c').addEventListener('pointerdown', function (e) { drag = [e.clientX, e.clientY]; this.setPointerCapture(e.pointerId); });
   $('c').addEventListener('pointermove', function (e) { if (!drag) return; yaw += (e.clientX - drag[0]) * 0.006; pit = G.clamp(pit + (e.clientY - drag[1]) * 0.004, 0.02, 1.4); drag = [e.clientX, e.clientY]; });
@@ -81,28 +82,32 @@
   function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); $('tune').style.bottom = $('bar').offsetHeight + 24 + 'px'; } addEventListener('resize', size); size();
 
   function forces() {
-    var B = veh.body, M = B.R, m = veh.d.mass * P.CONST.gravity, f = (keys.KeyW || keys.ArrowUp ? 0.45 : 0) - (keys.KeyS || keys.ArrowDown ? 0.6 : 0), s = (keys.KeyD || keys.ArrowRight ? 0.5 : 0) - (keys.KeyA || keys.ArrowLeft ? 0.5 : 0), e = veh.ext;
-    veh.extAtGround = true;
-    if (mode) { // stend: kuch qo'yiladi, siljish ushlab turiladi (haqiqiy tayanch = shina, 2-bosqichda)
-      var k = Math.min(1, veh.time - t0(mode)); if (mode === 'side') s = -0.8 * k; else f = -0.9 * k;
-      B.v[0] = B.v[2] = 0; B.w[1] = 0;
-    }
-    e[0] = (M[0] * f + M[6] * s) * m; e[1] = 0; e[2] = (M[2] * f + M[8] * s) * m;
+    var B = veh.body, M = B.R, m = veh.d.mass * P.CONST.gravity, e = veh.ext, r = veh.raw; e[0] = e[1] = e[2] = 0;
+    var gas = keys.KeyW || keys.ArrowUp ? 1 : 0, br = keys.KeyS || keys.ArrowDown ? 1 : 0, st = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (gas || br || st) { chase = true; mode = null; veh.d.muMax = data[names[cur]].muMax; }
+    r.throttle = gas; r.brake = br; r.steer = st; r.handbrake = keys.Space ? 1 : 0; r.nitro = keys.ShiftLeft || keys.ShiftRight ? 1 : 0;
+    if (mode === 'side' || mode === 'brake') { // stend: shina o'rniga kuch qo'yiladi, siljish ushlab turiladi
+      veh.d.muMax = 0; veh.extAtGround = true; var k = Math.min(1, veh.time - t0(mode)), f = 0, s = 0; if (mode === 'side') s = -0.8 * k; else f = -0.9 * k; B.v[0] = B.v[2] = 0; B.w[1] = 0; e[0] = (M[0] * f + M[6] * s) * m; e[2] = (M[2] * f + M[8] * s) * m;
+    } else veh.d.muMax = data[names[cur]].muMax;
   }
   var tm = {}; function t0(m) { if (tm.m !== m || tm.v !== veh) { tm.m = m; tm.v = veh; tm.t = veh.time; } return tm.t; }
 
   function draw() {
     var p = veh.pose; group.position.set(p.p[0], p.p[1], p.p[2]); group.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]);
-    w4.forEach(function (w) { w.pivot.position.y = veh.d.wheelR + p.vis[w.i] - veh.d.x0[w.i >> 1]; w.pivot.rotation.x = spin[w.i]; });
+    w4.forEach(function (w) { w.pivot.position.y = veh.d.wheelR + p.vis[w.i] - veh.d.x0[w.i >> 1]; w.pivot.rotation.x = veh.wheels[w.i].ang; w.pivot.rotation.y = w.front ? -veh.wheels[w.i].steer : 0; });
     lines.mesh.visible = vec; if (vec) lines.update(veh);
+    if (chase && !drag) { vcam.update(veh, frameDt); sun.position.set(p.p[0] + 14, 34, p.p[2] + 18); sun.target.position.set(p.p[0], 0, p.p[2]); R.render(scene, cam); return; }
+    if (cam.fov !== 55) { cam.fov = 55; cam.updateProjectionMatrix(); }
     var tx = p.p[0], ty = p.p[1] + 0.2, tz = p.p[2];
     cam.position.set(tx - Math.cos(yaw) * Math.cos(pit) * dist, Math.max(0.3, ty + Math.sin(pit) * dist), tz + Math.sin(yaw) * Math.cos(pit) * dist); cam.lookAt(tx, ty, tz);
     sun.position.set(tx + 14, 34, tz + 18); sun.target.position.set(tx, 0, tz); R.render(scene, cam);
   }
+  var frameDt = 1 / 60, vcam = new P.VehicleCamera(cam); P.VehicleVFX.init(scene);
   var last = 0, ms = 0, fr = 0;
   function sim(dt) {
     if (!mode) tm.m = null; forces(); var a = performance.now(), n = veh.update(dt * slow); ms += ((performance.now() - a) - ms) * 0.05;
-    var B = veh.body, M = B.R, vx = B.v[0] * M[0] + B.v[1] * M[1] + B.v[2] * M[2]; for (var i = 0; i < 4; i++) if (veh.wheels[i].grounded) spin[i] += vx / veh.d.wheelR * dt * slow;
+    frameDt = dt * slow; P.VehicleVFX.update(veh, group.userData.mesh, frameDt); P.stepParticles(frameDt); if (G.audioGraph && G.audioGraph()) { P.VehicleAudio.update(veh, dt); G.engineSound.update(veh.fr.speed / (veh.d.topSpeed / 3.6), veh.in.throttle, veh.dt.rpm / veh.d.rpm[2]); }
+    if (veh.hit.n && veh.hit.vn > 1.5) { vcam.kick(veh.hit.vn / 14); if (veh.hit.vn > 4 && G.sfx) G.sfx.crash(veh.hit.vn); } veh.hit.n = 0; veh.hit.vn = 0;
     if (n) tel.sample(veh); if (showTel && (fr++ & 1) === 0) tel.draw(veh, ms.toFixed(3) + ' ms');
   }
   function frame(t) { requestAnimationFrame(frame); var dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; sim(dt); draw(); }

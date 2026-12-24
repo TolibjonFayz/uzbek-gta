@@ -15,16 +15,18 @@
       c.textAlign = 'right'; c.fillText(extra, W - 12, y); c.textAlign = 'left'; y += 20;
       c.fillText('tezlik ' + (v.speed() * 3.6).toFixed(0).padStart(3) + ' km/s   vy ' + b.v[1].toFixed(2).padStart(5) + ' m/s', 12, y); y += 16;
       c.fillText("sho'ng'ish " + (v.pitch() * D).toFixed(1).padStart(5) + '°   qiyshayish ' + (v.roll() * D).toFixed(1).padStart(5) + '°', 12, y); y += 16;
-      c.fillText('burilish tezl. ' + (-b.w[1] * D).toFixed(0).padStart(4) + '°/s   yerda ' + v.groundedCount + '/4', 12, y); y += 14;
+      var t = v.dt, s = v.drift, as = (t.absOn ? 'ABS ' : '') + (t.tcOn ? 'TC ' : '') + (v.escOn ? 'ESC ' : '') + (v.in.nitro > 0.05 ? 'NITRO ' : '') + (v.landT > 0 ? "QO'NISH" : '');
+      c.fillText('burilish ' + (v.fr.yaw * D).toFixed(0).padStart(4) + '°/s   ' + (t.gear || 'R') + '-uzatma ' + t.rpm.toFixed(0).padStart(5) + ' ayl/daq', 12, y); y += 16;
+      if (s) { c.fillStyle = s.state === 2 ? '#ffb02e' : '#b9c4d6'; c.fillText(P.DRIFT_NAMES[s.state] + ' ' + (-v.fr.beta * D).toFixed(0) + '° (nishon ' + (s.target * D * s.dir).toFixed(0) + '°) ' + (s.state ? s.how : ''), 12, y); } c.fillStyle = '#7ee08a'; c.textAlign = 'right'; c.fillText(as, W - 12, y); c.textAlign = 'left'; y += 4;
       // g'ildiraklar: yuk ustuni + yo'l ustuni
       for (k = 0; k < 4; k++) {
-        w = v.wheels[k]; var cm = d.cMax[w.axle], r = w.fz / d.fzStatic[w.axle]; y += 21;
+        w = v.wheels[k]; var cm = d.cMax[w.axle], r = w.fz / d.fzStatic[w.axle]; y += 24;
         c.fillStyle = COL[k]; c.fillText(WN[k], 12, y); c.fillStyle = '#e8edf6'; c.fillText((w.fz / 1000).toFixed(1).padStart(5) + ' kN', 48, y);
         c.fillStyle = '#2a3344'; c.fillRect(112, y - 9, 84, 9); c.fillStyle = r > 3 ? '#ff5b5b' : COL[k]; c.fillRect(112, y - 9, Math.min(84, r * 28), 9); c.fillStyle = '#fff'; c.fillRect(140, y - 11, 1, 13);
         c.fillStyle = '#2a3344'; c.fillRect(202, y - 9, 70, 9); c.fillStyle = '#7a3542'; c.fillRect(202 + 70 * (1 - d.bumpStopZone), y - 9, 70 * d.bumpStopZone, 9); c.fillStyle = w.grounded ? '#9fe3b4' : '#69758a'; c.fillRect(202 + Math.min(67, 70 * w.c / cm), y - 11, 3, 13);
-        c.fillStyle = '#8c98ac'; c.fillText(w.grounded ? P.SURFACES[w.surf].name : 'havoda', 278, y);
+        c.fillStyle = '#8c98ac'; c.fillText(w.grounded ? 's' + w.s.toFixed(1).padStart(4) + ' ' + P.SURFACES[w.surf].name.slice(0, 6) : 'havoda', 278, y); c.font = '9.5px ui-monospace, Consolas, monospace'; c.fillText('κ' + w.kappa.toFixed(2).padStart(6) + '  α' + (w.alpha * D).toFixed(1).padStart(6) + '°  ω' + w.om.toFixed(0).padStart(4), 112, y + 9); c.font = '11.5px ui-monospace, Consolas, monospace';
       }
-      y += 14; c.fillStyle = '#8c98ac'; c.font = '10px system-ui'; c.fillText('yuk (chiziq = statik)', 104, y); c.fillText("yo'l (qizil = tirak)", 208, y); y += 8;
+      y += 21; c.fillStyle = '#8c98ac'; c.font = '10px system-ui'; c.fillText('yuk (chiziq = statik)', 104, y); c.fillText("yo'l (qizil = tirak)", 208, y); y += 8;
       var gh = H - y - 10, gx = 12, gw = W - 24; c.fillStyle = '#0a0e15'; c.fillRect(gx, y, gw, gh);
       c.strokeStyle = '#2a3344'; c.beginPath(); c.moveTo(gx, y + gh - gh / 5); c.lineTo(gx + gw, y + gh - gh / 5); c.stroke();
       for (k = 0; k < 5; k++) {
@@ -38,7 +40,7 @@
 
   // nurlar (kulrang) va yer kuchi vektorlari (rangli) — bitta LineSegments, xotira ajratilmaydi
   P.DebugLines = function (scene) {
-    var nr = P.CONST.rayOffsets.length, n = 4 * nr + 4 * 3 + 3, pos = new Float32Array(n * 6), col = new Float32Array(n * 6), g = new THREE.BufferGeometry(), t = new THREE.Color(), o = new Float64Array(3);
+    var nr = P.CONST.rayOffsets.length, n = 4 * nr + 4 * 3 + 3 + 4 * 2, pos = new Float32Array(n * 6), col = new Float32Array(n * 6), g = new THREE.BufferGeometry(), t = new THREE.Color(), o = new Float64Array(3);
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     var m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m);
     var i = 0;
@@ -53,6 +55,8 @@
         if (!w.grounded) { qx = w.px = o[0]; qy = w.py = o[1]; qz = w.pz = o[2]; h = 0; }
         seg(w.px, w.py, w.pz, qx, qy, qz, c); seg(qx, qy, qz, qx - w.nx * h + R[0] * h * 0.5, qy - w.ny * h, qz - w.nz * h + R[2] * h * 0.5, c); seg(qx, qy, qz, qx - w.nx * h - R[0] * h * 0.5, qy - w.ny * h, qz - w.nz * h - R[2] * h * 0.5, c);
       }
+      // shina kuchlari: bo'ylama (sariq) va yon (moviy)
+      for (k = 0; k < 4; k++) { w = v.wheels[k]; var kf = w.grounded ? 0.55 / d.fzStatic[w.axle] : 0, X = w.px, Y = w.py + 0.03, Z = w.pz; seg(X, Y, Z, X + w.fwx * w.fx * kf, Y + w.fwy * w.fx * kf, Z + w.fwz * w.fx * kf, 0xffd23f); seg(X, Y, Z, X + w.rx * w.fy * kf, Y + w.ry * w.fy * kf, Z + w.rz * w.fy * kf, 0x4db4ff); }
       var p = B.p, q = 0.25; for (k = 0; k < 9; k += 3) seg(p[0] - R[k] * q, p[1] - R[k + 1] * q, p[2] - R[k + 2] * q, p[0] + R[k] * q, p[1] + R[k + 1] * q, p[2] + R[k + 2] * q, 0xff40ff);
       g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
     };
