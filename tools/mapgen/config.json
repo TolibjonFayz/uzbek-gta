@@ -2,7 +2,7 @@
   "origin": {
     "lat": 41.3111,
     "lon": 69.2797,
-    "note": "Amir Temur maydoni; 2-qadamda OSM bilan tekshiriladi"
+    "note": "Amir Temur maydoni; OSM way 802384567 (xiyobon) ichida, haykaldan (node 377979982) 9.6 m"
   },
   "pilot": {
     "south": 41.3043,
@@ -29,5 +29,6 @@
       "licence": "ODbL 1.0",
       "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; building footprints: Microsoft"
     }
-  }
+  },
+  "tile": 250
 }

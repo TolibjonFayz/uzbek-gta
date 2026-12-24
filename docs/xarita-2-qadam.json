@@ -1,0 +1,15 @@
+{
+ "Markaz Python = JS": "{'lat': 41.3111, 'lon': 69.2797}",
+ "Amir Temur — Hotel Uzbekistan": "geodezik 250.26 m, o'yinda 250.26 m, xato 0.00000%",
+ "Hotel Uzbekistan — Navoiy teatri": "geodezik 967.64 m, o'yinda 967.64 m, xato 0.00000%",
+ "Metro Mustaqilik maydoni — Metro Yunus Rajabiy (2)": "geodezik 1266.58 m, o'yinda 1266.58 m, xato 0.00000%",
+ "Navoiy teatri — Chorsu bozori": "geodezik 3483.30 m, o'yinda 3483.30 m, xato 0.00001%",
+ "Amir Temur — Teleminora": "geodezik 3843.00 m, o'yinda 3843.00 m, xato 0.00000%",
+ "Masshtab, 15 km radiusgacha": "eng katta xato 0.00028%",
+ "Yo'nalish: mehmonxona sharqda, teleminora shimolda, Chorsu g'arbda": "mehmonxona x=+254, teleminora z=-3828, Chorsu x=-3614",
+ "O'ng qo'l tizimi (sharq × tepa = janub)": "determinant +1, ko'zgu emas",
+ "Uchburchak aylanishi saqlangan": "soat mili yo'nalishi bir xil",
+ "JS va Python farqi (3001 nuqta, ±15 km)": "0.000006 mm",
+ "JS borib-qaytish": "0.000005 mm",
+ "GPU aniqligi (float32)": "butun shahar bitta fazoda: 15 km da qadam 0.98 mm; bo'laklar (250 m) + suzuvchi markaz bilan 0.015 mm"
+}
