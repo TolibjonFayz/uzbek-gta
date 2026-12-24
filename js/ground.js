@@ -59,7 +59,6 @@ window.G = window.G || {};
   var tex = {}, mats = {};
   // Tekstura dunyo koordinatasi (xz) bo'yicha yotqiziladi: mesh o'lchamidan qat'i nazar plitka bir xil (metr)
   G.groundMat = function (color, kind, metres) {
-    if (G.GFX !== 'kenney') return G.mat(color);
     var id = color + kind + metres;
     if (mats[id]) return mats[id];
     var t = tex[kind] || (tex[kind] = noiseTex(DRAW[kind][0], DRAW[kind][1]));

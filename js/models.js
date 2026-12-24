@@ -1,67 +1,31 @@
-// ============ Tashqi 3D modellar (Kenney, CC0) ============
-// Grafika rejimi: 'kenney' (yangi 3D modellar) yoki 'classic' (kod bilan yasalgan).
-// Modellar assets/models/kenney.pack.gz da (tools/pack-models.js yasaydi).
-// Yuklanmasa yoki brauzer gzip ocha olmasa — avtomatik klassik rejimga qaytadi.
+// ============ 3D modellarni yuklash ============
+// Paketlar: blender.pack (mashinalar), city.pack (shahar), people.pack (odamlar) + fasad teksturalari.
+// Yuklanish foizi G.onLoadProgress orqali kirish ekraniga (js/start.js) beriladi.
+// Tarmoq uzilsa har fayl o'zi qayta uriniladi; baribir bo'lmasa — "Qayta urinish" tugmasi chiqadi.
 window.G = window.G || {};
 
 (function () {
-  var KEY = 'tc_gfx';
-  var mode = 'kenney';
-  try {
-    var saved = localStorage.getItem(KEY);
-    if (saved === 'classic' || saved === 'kenney') mode = saved;
-  } catch (e) {}
-  var qs = location.search.match(/[?&]gfx=(classic|kenney)/);
-  if (qs) mode = qs[1];
-  G.GFX = mode;
-
-  G.setGfx = function (m) {
-    try { localStorage.setItem(KEY, m); } catch (e) {}
-    location.reload();
-  };
-
   // ---------- tayyorlik ----------
   var ready = false, cbs = [];
   G.whenModelsReady = function (cb) { if (ready) cb(); else cbs.push(cb); };
-  function finish(ok) {
-    if (!ok) G.GFX = 'classic';
-    ready = true;
-    setBtnLoading(false);
-    updateGfxToggle();
-    var list = cbs; cbs = [];
-    list.forEach(function (cb) { cb(); });
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // main.js shaharni shu yerda quradi (1-2 s to'xtash) — foiz ekranga chiqib ulgurishi uchun oldin nafas beramiz
+  function finish() {
+    progress(95, 'Shahar qurilmoqda');
+    return wait(60).then(function () {
+      ready = true;
+      var list = cbs; cbs = [];
+      list.forEach(function (cb) { cb(); });
+      return wait(30);
+    }).then(function () { progress(100, 'Tayyor'); });
   }
 
-  // ---------- start ekranidagi tugmalar ----------
-  var btnHtml = null;
-  function setBtnLoading(on) {
-    var b = document.getElementById('startBtn');
-    if (!b) return;
-    if (on) {
-      if (btnHtml === null) btnHtml = b.innerHTML;
-      b.disabled = true;
-      b.classList.add('loading');
-      b.innerHTML = '3D modellar yuklanmoqda…';
-    } else if (btnHtml !== null) {
-      b.disabled = false;
-      b.classList.remove('loading');
-      b.innerHTML = btnHtml;
-    }
+  // ---------- yuklanish foizi ----------
+  var pct = 0;
+  function progress(p, label) {
+    pct = Math.max(pct, p);
+    if (G.onLoadProgress) G.onLoadProgress(pct, label);
   }
-  function updateGfxToggle() {
-    var el = document.getElementById('gfxToggle');
-    if (!el) return;
-    var btns = el.querySelectorAll('button[data-gfx]');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('on', btns[i].getAttribute('data-gfx') === G.GFX);
-    }
-  }
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('#gfxToggle button[data-gfx]') : null;
-    if (!t) return;
-    var m = t.getAttribute('data-gfx');
-    if (m !== G.GFX) G.setGfx(m);
-  });
 
   // ---------- materiallar (har to'plamga bitta umumiy tekstura) ----------
   var kitMats = {};
@@ -109,7 +73,7 @@ window.G = window.G || {};
     });
   }
 
-  G.rawModel = function (name) { return G.GFX === 'kenney' ? RAW[name] || null : null; };
+  G.rawModel = function (name) { return RAW[name] || null; };
 
   // ---------- ODAMLAR (Quaternius Ultimate Modular Men/Women, CC0) ----------
   // tools/pack-people.js: har odam 5 bo'lak (body, legL, legR, armL, armR) + pivot nuqtalari.
@@ -142,7 +106,7 @@ window.G = window.G || {};
   }
   // tasodifiy 3D odam (jinsi bo'yicha); yo'q bo'lsa null
   G.peopleModel = function (female) {
-    if (G.GFX !== 'kenney' || !PEOPLE.length) return null;
+    if (!PEOPLE.length) return null;
     var pool = PEOPLE.filter(function (p) { return p.female === !!female; });
     var p = G.pick(pool.length ? pool : PEOPLE);
     return { pivots: p.pivots, geos: p.geos, mat: peopleMat };
@@ -156,49 +120,80 @@ window.G = window.G || {};
     return new Response(stream).arrayBuffer();
   }
 
+  // [nom, manzil, taxminiy hajm (bayt) — server Content-Length bermasa, ekrandagi yozuv]
+  var FILES = [
+    ['cars', 'assets/models/blender.pack.gz?v=22', 13400000, 'Mashinalar garajdan chiqmoqda'],
+    ['city', 'assets/models/city.pack.gz?v=13', 4540000, "Shahar yig'ilmoqda"],
+    ['people', 'assets/models/people.pack.gz?v=1', 840000, "Odamlar ko'chaga chiqmoqda"],
+    ['kit', 'assets/models/kenney.pack.gz?v=2', 24200, 'Ehtiyot qismlar']
+  ];
+  var DL_MAX = 88;            // yuklab olish 0..88%, qolgani — ochish va qurish
+  var got = {}, total = {};
+  function tick() {
+    var g = 0, t = 0, label = '', big = 0;
+    FILES.forEach(function (f) {
+      var a = Math.min(got[f[0]] || 0, total[f[0]]), left = total[f[0]] - a;
+      g += a; t += total[f[0]];
+      if (left > big) { big = left; label = f[3]; }
+    });
+    progress(DL_MAX * g / t, label || 'Yakunlanmoqda');
+  }
+
+  // bitta faylni bo'laklab o'qish; 20 s davomida birorta bayt kelmasa — uzildi deb hisoblaymiz
+  function fetchOnce(f) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = null;
+    function alive() { clearTimeout(timer); timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000); }
+    alive();
+    return fetch(f[1], ctl ? { signal: ctl.signal } : {}).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + f[1]);
+      var len = +r.headers.get('Content-Length');
+      if (len > 0) total[f[0]] = len;
+      if (!r.body || !r.body.getReader) return r.arrayBuffer();
+      var rd = r.body.getReader(), parts = [], n = 0;
+      got[f[0]] = 0;
+      return (function next() {
+        return rd.read().then(function (x) {
+          if (x.done) {
+            var out = new Uint8Array(n), o = 0;
+            parts.forEach(function (p) { out.set(p, o); o += p.length; });
+            return out.buffer;
+          }
+          alive();
+          parts.push(x.value); n += x.value.length;
+          got[f[0]] = n; tick();
+          return next();
+        });
+      })();
+    }).then(function (buf) {
+      clearTimeout(timer);
+      got[f[0]] = total[f[0]]; tick();
+      return gunzip(buf);
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function getPack(f, tries) {
+    return fetchOnce(f).catch(function (e) {
+      console.warn('[models]', f[0], 'uzildi:', e && e.message, '— qayta urinish qoldi:', tries);
+      if (tries <= 0) throw e;
+      return wait(1200).then(function () { return getPack(f, tries - 1); });
+    });
+  }
+
   function load() {
-    setBtnLoading(true);
-    var timer = setTimeout(function () { if (!ready) { console.warn('[models] vaqt tugadi — klassik grafika'); finish(false); } }, 25000);
-    function getPack(url) {
-      return fetch(url)
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url); return r.arrayBuffer(); })
-        .then(gunzip);
-    }
-    // odamlar ixtiyoriy: yuklanmasa oddiy odamchalar qoladi, 3D rejim buzilmaydi
-    var people = getPack('assets/models/people.pack.gz?v=1').catch(function (e) {
-      console.warn('[models] odamlar yuklanmadi:', e && e.message);
-      return null;
+    FILES.forEach(function (f) { total[f[0]] = f[2]; got[f[0]] = 0; });
+    pct = 0;
+    progress(0, 'Dvigatel qizdirilmoqda');
+    Promise.all(FILES.map(function (f) { return getPack(f, 3); }).concat([loadImages()])).then(function (res) {
+      // ochish: har paketdan keyin ekran yangilanadi
+      return wait(10)
+        .then(function () { progress(89, "Bo'yoq surtilmoqda"); parsePack(res[3]); return wait(10); })
+        .then(function () { parsePack(res[0]); progress(92, "G'ildiraklar o'rnatilmoqda"); return wait(10); })
+        .then(function () { parsePack(res[1]); parsePeople(res[2]); progress(94, 'Chiroqlar yoqilmoqda'); return wait(10); })
+        .then(finish);
+    }).catch(function (err) {
+      console.error('[models] yuklanmadi:', err && err.message);
+      if (ready) throw err;                  // o'yin kodidagi xato — tarmoqqa aloqasi yo'q
+      if (G.onLoadError) G.onLoadError(load);
     });
-    // o'zimiz Blender'da yasagan modellar (tools/pack-blender.js) — ixtiyoriy
-    var own = getPack('assets/models/blender.pack.gz?v=22').catch(function (e) {
-      console.warn('[models] blender.pack yuklanmadi:', e && e.message);
-      return null;
-    });
-    // shahar buyumlari (tools/blender/city.py) — ixtiyoriy: bo'lmasa oddiy shakllar chiziladi
-    var city = getPack('assets/models/city.pack.gz?v=13').catch(function (e) {
-      console.warn('[models] city.pack yuklanmadi:', e && e.message);
-      return null;
-    });
-    // hamma mashinalar endi o'zimizniki (blender.pack, tools/blender/cars.py) — eski Quaternius/RG paketi
-    // (cars.pack, ~620 KB) faqat blender.pack yo'q bo'lsa kerak edi; telefon uchun yuklamaymiz
-    var LEGACY_CARS = false;
-    Promise.all([getPack('assets/models/kenney.pack.gz?v=2'), LEGACY_CARS ? getPack('assets/models/cars.pack.gz?v=1') : Promise.resolve(null), loadImages(), people, own, city])
-      .then(function (res) {
-        if (ready) return;
-        parsePack(res[0]);
-        if (res[1]) parsePack(res[1]);
-        if (res[4]) parsePack(res[4]);
-        if (res[5]) parsePack(res[5]);
-        if (res[3]) parsePeople(res[3]);
-        kitMat('car');
-        clearTimeout(timer);
-        finish(true);
-      })
-      .catch(function (err) {
-        console.warn('[models] yuklanmadi, klassik grafika:', err && err.message);
-        clearTimeout(timer);
-        if (!ready) finish(false);
-      });
   }
 
   // ---------- REALISTIK FASADLAR (Quaternius Downtown City MegaKit teksturalari, CC0) ----------
@@ -374,14 +369,14 @@ window.G = window.G || {};
   var plainBuildingTexture = G.buildingTexture;
   var realCache = {};
   G.buildingTexture = function (baseColor, floors, cols, style) {
-    if (G.GFX !== 'kenney' || !IMG.brick) return plainBuildingTexture(baseColor, floors, cols, style);
+    if (!IMG.brick) return plainBuildingTexture(baseColor, floors, cols, style);
     var key = baseColor + '_' + floors + '_' + cols + '_' + style;
     if (!realCache[key]) realCache[key] = realFacade(baseColor, floors, cols, style);
     return realCache[key];
   };
   // tom uchun shifer teksturasi
   G.roofTexture = function () {
-    if (G.GFX !== 'kenney' || !IMG.slate) return null;
+    if (!IMG.slate) return null;
     if (realCache._slate) return realCache._slate;
     var t = new THREE.CanvasTexture(IMG.slate);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -516,7 +511,7 @@ window.G = window.G || {};
   // shu masofadan uzoqda mashinalar yengil nusxada chiziladi (telefonda yaqinroqdan — v3 modellar ~24k uchburchak)
   var LOD_DIST = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 24 : 38;
   G.loadFullCars = function () {
-    if (G.GFX !== 'kenney' || !THREE.GLTFLoader || !G.FULL_NAMES) return;
+    if (!THREE.GLTFLoader || !G.FULL_NAMES) return;
     var loader = new THREE.GLTFLoader();
     if (THREE.DRACOLoader) {
       var draco = new THREE.DRACOLoader();
@@ -710,12 +705,6 @@ window.G = window.G || {};
   // tekshiruv/ko'rgazma uchun: mavjud mashina modellari
   G.carModelKeys = function () { return Object.keys(RAW).filter(function (k) { return /^(q|rg|b)\//.test(k) || k === 'car/van'; }); };
 
-  if (G.GFX === 'kenney') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
-    else load();
-  } else {
-    // klassik — darhol tayyor (main.js keyinroq ro'yxatdan o'tadi)
-    setTimeout(function () { finish(true); }, 0);
-    ready = true;
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
 })();

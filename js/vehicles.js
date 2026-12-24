@@ -425,7 +425,7 @@ window.G = window.G || {};
     var s = SPECS[name];
     var color = colorOverride || G.pick(s.colors);
     // yangi grafika: Kenney 3D modeli (models.js); bo'lmasa — klassik kod modeli
-    if (G.GFX === 'kenney' && G.kenneyCarMesh) {
+    if (G.kenneyCarMesh) {
       var km = G.kenneyCarMesh(name, color, variant);
       if (km) return km;
     }

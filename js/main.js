@@ -1,5 +1,5 @@
 // ============ TASHKENT CITY v3 — asosiy o'yin sikli ============
-// models.js 3D modellarni yuklab bo'lgach ishga tushadi (klassik rejimda — darhol)
+// models.js 3D modellarni yuklab bo'lgach ishga tushadi
 G.whenModelsReady(function () {
   var canvas = document.getElementById('c');
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !G.IS_TOUCH });
@@ -940,7 +940,7 @@ G.whenModelsReady(function () {
 
   // ---------- ASOSIY SIKL ----------
   var clock3 = new THREE.Clock();
-  var started = false;
+  var started = false, warmed = false;
   var lastWanted = 0;
   var clockTick = 0;
 
@@ -950,7 +950,8 @@ G.whenModelsReady(function () {
   }
   // bitta kadr (testlarda G.debug.step(dt) bilan qo'lda ham chaqiriladi)
   function frame(dt) {
-    if (!started) { renderer.render(scene, camera); return; }
+    // kirish ekrani ortida sahna ko'rinmaydi: shaderlarni tayyorlash uchun bir marta chizamiz, xolos
+    if (!started) { if (!warmed) { warmed = true; renderer.render(scene, camera); } return; }
     var time = performance.now() / 1000;
 
     if (state.enterCooldown > 0) state.enterCooldown -= dt;

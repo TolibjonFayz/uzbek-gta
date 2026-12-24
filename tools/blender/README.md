@@ -71,3 +71,11 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - Markaz: `city_markaz.py` (temur, hotel, kuranty, arka, monument, teatr, teleminora, favvora); `haykal()` — ellipsoid/quvurlarni voxel remesh bilan bitta haykalga eritadi, `yozuv()` — bo'rtma matn.
 - Eski shahar: `city_eski.py` (chorsu, rasta, rasta2, minor, hazrat, kokaldosh); `peshtoq()`, `koshin()`, `minora()`, `gumbaz()` — timuriy me'morchilik qismlari.
 - Yirik inshootlar: `city_yirik.py` (humo, bunyodkor, olimp, muzsaroy, magic, charx, megaplanet, vokzal, perron, afrobosh/afrovagon, aeroport, samolyot, istiqlol, sportmaydon, hovuz). Harakatlanadiganlari o'yinda `G.propMesh(nom)` bilan olinadi.
+
+## Kirish ekrani sahnasi (start_scene.py)
+
+    blender -b --factory-startup --python tools/blender/start_scene.py -- art/start/off.png off 1920 110   # faralar o'chiq
+    blender -b --factory-startup --python tools/blender/start_scene.py -- art/start/on.png on 1920 110     # faralar yoqilgan
+    python tools/start-post.py                                                                              # -> assets/start/*.webp
+
+Sinov uchun kichik kadr: `... -- sinov.png on 800 14` (~15 s). Rasm o'zgarsa index.html va js/start.js dagi `assets/start/*?v=N` ni oshiring.
