@@ -20,7 +20,9 @@ for i, f in enumerate(files):
     objs.append((root, new))
 
 # modellarni yonma-yon, orqa ko'rinish uchun nusxasini pastga
-gap = 6.0
+bpy.context.view_layer.update()
+_L = max((max(o.dimensions.x, o.dimensions.y) for r, new in objs for o in new if o.type == 'MESH'), default=5.0)
+gap = max(6.0, _L * 1.2)
 for i, (root, new) in enumerate(objs):
     root.location = ((i - (len(objs) - 1) / 2) * gap, 0, 0)
     root.rotation_euler = (0, 0, math.radians(35))
@@ -32,12 +34,12 @@ for i, (root, new) in enumerate(objs):
             for ch in o.children_recursive:
                 if ch.type == 'MESH':
                     c = ch.copy(); sc.collection.objects.link(c); c.parent = dup; c.matrix_parent_inverse = o.matrix_world.inverted() @ ch.matrix_world @ ch.matrix_world.inverted() @ c.matrix_world
-    dup.location = ((i - (len(objs) - 1) / 2) * gap, 0, -3.4)
+    dup.location = ((i - (len(objs) - 1) / 2) * gap, 0, -gap * 0.6)
     dup.rotation_euler = (0, 0, math.radians(180 + 35))
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(7.0, len(objs) * gap * 1.08)
-cam.location = (0, -14, 3.2); cam.rotation_euler = (math.radians(72), 0, 0)
+cam.location = (0, -14 - gap, gap * 0.4); cam.rotation_euler = (math.radians(72), 0, 0)
 sc.camera = cam
 for d, e in (((0.6, -0.4, -1.0), 3.0), ((-0.5, 0.6, -0.4), 1.2)):
     l = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); l.data.energy = e
