@@ -49,6 +49,7 @@ for k, v in B.items():
     elif k in ('nose', 'tail'): P[k] = [(r(z_(z)), d) for z, d in v]
     elif k in ('lines', 'gaps'): P[k] = [tuple([g[0], [by_kind(g[0], p) for p in g[1]]] + list(g[2:])) for g in v]
     elif k in ('hl', 'tl'): P[k] = [(c, r(f_(a)), r(z_(b))) if c == 's' else (c, r(x_(a)), r(z_(b))) for c, a, b in v]
+    elif k == 'wraps': P[k] = [([(c, r(f_(a)), r(z_(b))) if c == 's' else (c, r(x_(a)), r(z_(b))) for c, a, b in poly], ang, fr, m) for poly, ang, fr, m in v]
     elif k == 'grilles': P[k] = [dict(g, poly=[xz(p) for p in g['poly']]) for g in v]
     elif k == 'trims': P[k] = [(s, [xz(p) for p in pts], w, m) for s, pts, w, m in v]
     elif k == 'lower': P[k] = [([xz(p) for p in pts], m, s) for pts, m, s in v]

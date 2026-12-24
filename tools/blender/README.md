@@ -51,5 +51,7 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - `car_profiles.py` — har mashinaning o'lchamlari (yon profil, kesim, oyna/fara/panjara konturlari, choklar). Yangi mashina = yangi profil.
 - `bash tools/blender/v3.sh <id>` — to'liq model (~120-170k uchburchak) va bosqich renderlari: `art/v3/<id>/` (qutilar, shakl, materiallar, detallar, yakuniy). `--fast` — faqat tez ko'rish.
 - `bash tools/blender/v3game.sh <id>...` — o'yin varianti (~22-30k + LOD ~2k) `art/<id>.glb`, keyin `node tools/pack-blender.js` va `js/models.js` dagi `blender.pack.gz?v=` ni oshirish.
-- Tayyor: nexia3, cobalt, spark, matiz, malibu2, malibu2_police, damas, onix, monza, tahoe, traverse, hyundai_elantra (CN7), hyundai_sonata (DN8), kia_k5 (DL3), kia_sonet.
+- Tayyor: nexia3, cobalt, spark, matiz, malibu2, malibu2_police, damas, onix, monza, tahoe, traverse, hyundai_elantra (CN7), hyundai_sonata (DN8), kia_k5 (DL3), kia_sonet, mercedes_e200 (W213), mercedes_s500 (W222 L), mercedes_maybach, mercedes_g63 (W463), bmw_m5 (F90), bmw_m8 (F92), bmw_x7 (G07), audi_a6 (C8), audi_a8_l (D5), audi_rs7, audi_q7 (4M), audi_rs_q8, vw_polo, vw_jetta, vw_passat, vw_arteon, vw_tiguan, vw_touareg, svj (Aventador SVJ), tez_yordam.
+- Hali v2 (cars.py): betonovoz, fura — yuk mashinalari uchun alohida generator kerak.
+- Tez yo'l: `python tools/blender/derive_profile.py <asos> <yangi> L= W= H= WB= FO=` o'xshash profilni yangi o'lchamga moslaydi, keyin brend detallari (panjara, nishon `emblem`, chiroqlar) qo'lda. LOD tekshiruvi: `blender -b --factory-startup --python tools/blender/view_glb.py -- out.png art/<id>.glb art/<id>_lod.glb`.
 - LOD ni ham ALBATTA ko'zdan kechiring (uzoqdan): bir marta tomi yirtilgan holda chiqib ketgan. `import_named.py` da `lod_v3()`.

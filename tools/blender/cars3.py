@@ -87,7 +87,7 @@ M = {
     'Tormoz_disk': mat('Tormoz_disk', '#7e8389', 0.35, 0.9),
     'Kaliper': mat('Kaliper', C.get('caliper', '#4a4e54'), 0.35, 0.3),
     'Kok_chiroq': mat('Kok_chiroq', '#1d4ed8', 0.2, emit=1.0),
-    'Kumush': mat('Kumush', '#8f9296', 0.35, 0.6), 'Olov': mat('Olov', '#e0642a', 0.4), 'Kok': mat('Kok', '#1f8fc4', 0.4),
+    'Kumush': mat('Kumush', '#8f9296', 0.35, 0.6), 'Olov': mat('Olov', '#e0642a', 0.4), 'Kok': mat('Kok', '#1f8fc4', 0.4), 'Qizil': mat('Qizil', '#c8102e', 0.4),
     'Clay': mat('Clay', '#d7d4cf', 0.7),
 }
 
@@ -904,6 +904,11 @@ def badge(kind, x, z, s, m='Oltin'):
         for r_ in (1.0, 0.64):
             tube('nishon', [h[0] + B @ Vector((a * s * r_, b_ * s * r_, 0.006)) for a, b_ in ring], s * 0.05, M['Xrom'], True)
         return
+    if C.get('emblem') == 'lambo':                       # qora qalqon, oltin hoshiya
+        sh = [(-0.80, 0.95), (0.80, 0.95), (0.80, -0.05), (0.42, -0.62), (0.0, -1.0), (-0.42, -0.62), (-0.80, -0.05)]
+        prism('nishon', [(a * s * 0.8, b_ * s) for a, b_ in sh], h[0], B, -0.012, 0.006, M['Qora_yaltiroq'])
+        tube('nishon', [h[0] + B @ Vector((a * s * 0.8, b_ * s, 0.007)) for a, b_ in sh], s * 0.06, M['Oltin'], True)
+        return
     if C.get('emblem') == 'audi':                        # to'rtta halqa (s — bitta halqa radiusi)
         for k in range(4):
             cx = (k - 1.5) * 1.42
@@ -966,6 +971,12 @@ plate('f', C['plate_f']); plate('r', C['plate_r'])
 for s, x, z, h_ in C.get('names', []):
     q = hrear(x, z)
     if q: text(s, h_, q[0] + q[1] * 0.003, basis(q[1]), M['Xrom'], 0.003)
+for s, f, z, h_ in C.get('side_names', []):            # yon yozuvlar (tez yordam va h.k.)
+    for sx in (1, -1):
+        q = hside(sx, f, z)
+        if q:                                            # har ikki tomonda tashqaridan o'qiladigan bazis
+            n = Vector((q[1].x, q[1].y, 0)).normalized(); t = Vector((0, 0, 1)).cross(n).normalized(); u = n.cross(t)
+            text(s, h_, q[0] + q[1] * 0.004, Matrix((t, u, n)).transposed(), M[C.get('side_name_m', 'Qizil')], 0.002)
 
 # choklar
 for g in C['gaps']:
@@ -1044,6 +1055,11 @@ if C.get('spoiler'):
     bm.faces.new(rows[0]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     o = mesh_obj('spoyler', bm); setm(o, M[C.get('spoiler_m', 'Boyoq')])
     b_ = o.modifiers.new('b', 'BEVEL'); b_.width = 0.01; b_.segments = 3; apply_mods(o); smooth(o, 40); DET.append(o)
+    if C.get('wing_posts'):                             # qanot tirgaklari (superkar)
+        for sx in (1, -1):
+            hb = htop(sx * C['wing_posts'], f + ln * 0.5)
+            if hb:
+                z0 = hb[0].z; box('qanot_tirgak', (0.03, ln * 0.6, z - z0), (sx * C['wing_posts'], -f - ln * 0.5, (z0 + z) / 2 - 0.03), M['Qora_plastik'], 0.006)
 if C.get('rails'):
     x, f0, f1, m = C['rails']
     for sx in (1, -1):
