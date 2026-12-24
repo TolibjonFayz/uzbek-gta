@@ -120,7 +120,7 @@
     var h = document.createElement('div'); h.className = 'cs-h'; h.innerHTML = '<b>Boshqaruv</b>'; var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Yopish'); x.onclick = function () { el.remove(); }; h.appendChild(x); el.appendChild(h);
     row('Yordam', [['Yengil', 'casual'], ["O'rtacha", 'balanced'], ['Pro', 'pro']], function () { return SET.assist; }, function (v) { SET.assist = v; });
     row('Uslub', [['Ilashish', -0.35], ["O'rtacha", 0], ['Drift', 0.35]], function () { return SET.drift; }, function (v) { SET.drift = v; });
-    row('Uzatma', [['Avtomat', false], ["Qo'lda (Q / C)", true]], function () { return SET.manual; }, function (v) { SET.manual = v; });
+    if (!G.IS_TOUCH) row('Uzatma', [['Avtomat', false], ["Qo'lda (Q / C)", true]], function () { return SET.manual; }, function (v) { SET.manual = v; });
     row('Kamera titrashi', [["To'liq", 1], ['Kam', 0.35], ["Yo'q", 0]], function () { return SET.shake; }, function (v) { SET.shake = v; });
     row("Shikast ta'siri", [['Bor', true], ["Yo'q", false]], function () { return SET.damage; }, function (v) { SET.damage = v; });
     row('Telemetriya', [["O'chiq", false], ['Yoniq', true]], function () { return SET.tel; }, function (v) { SET.tel = v; });

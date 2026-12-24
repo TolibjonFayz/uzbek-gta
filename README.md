@@ -245,3 +245,12 @@ Start ekranida **Grafika: Yangi 3D modellar / Klassik** tanlovi bor (tanlov `loc
 - **Binolar** — Quaternius *Downtown City MegaKit* teksturalari (g'isht, beton, suvoq, shifer, deraza ortidagi xona suratlari) bilan realistik fasadlar: panelkalar, ofislar, turar joy binolari, hovli uylar. Binolar oddiy quti bo'lib qoladi (tezlik saqlanadi), har bir turi bitta atlas-tekstura bilan bitta draw call'da chiziladi. Teksturalar: `assets/textures/` (~45 KB).
 - Qayta yig'ish: `node tools/pack-cars.js <Quaternius OBJ papka> <RG Poly gLTF papka>`, `node tools/pack-people.js <Men glTF> <Women glTF>` va `node tools/pack-models.js <kenney papka>`.
 - Litsenziyalar: hammasi CC0 — `assets/models/LICENSE-*.txt` va `assets/textures/LICENSE-Quaternius-CC0.txt`. Mualliflar: Quaternius (quaternius.com), RG Poly (rg-poly.itch.io), Kenney (kenney.nl).
+
+## Mashina fizikasi (`js/phys/`)
+
+O'yinchi mashinasi — kuchlarga asoslangan simulyatsiya: 6 erkinlik darajali jism, 4 mustaqil podveska, birlashgan sirpanishli shina modeli, transmissiya, aero. Qadam 120 Hz, FPS'ga bog'liq emas. Trafik va militsiya soddalashtirilgan (kinematik).
+
+- Barcha sozlamalar: `js/phys/handling.js` (5 preset; shahardagi mashinalar o'lchami va quvvatiga qarab `js/phys/game.js` da hosil qilinadi)
+- Poligon: `track.html` — telemetriya, kuch vektorlari, jonli sozlash, JSON eksport
+- Testlar: `node tools/phys-test.js` (~13 s, har mashina alohida jarayonda)
+- O'yinda: Space — qo'l tormozi, Shift — nitro, R — turg'izish, O — boshqaruv sozlamalari (yordam, uslub, uzatma, telemetriya); gamepad ishlaydi

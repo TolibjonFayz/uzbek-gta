@@ -16,8 +16,9 @@
       if (D.manual) { if (v.raw.shift) { want = v.raw.shift; v.raw.shift = 0; } }
       else if (D.sinceShift > d.shiftHold && v.groundedCount > 1) {
         var up = (d.shiftUp[0] + (d.shiftUp[1] - d.shiftUp[0]) * thr) * red, down = (d.shiftDown[0] + (d.shiftDown[1] - d.shiftDown[0]) * Math.max(thr, n.brake)) * red;
-        if (g < d.gears.length && rr > up && !drifting && spin < d.kappaPeak * 4) want = 1;
-        else if (g > 1 && rr < down && rr * d.gears[g - 2] / d.gears[g - 1] < up * 0.90) want = -1;
+        var ru = spin < d.kappaPeak * 1.6 && wr > rr ? wr : rr;   // oddiy tortish sirpanishida — g'ildirak aylanishi, kuchli buksda — yo'l tezligi
+        if (g < d.gears.length && ru > up && !drifting && spin < d.kappaPeak * 4) want = 1;
+        else if (g > 1 && rr < down && rr * d.gears[g - 2] / d.gears[g - 1] < up * 0.86) want = -1;
       }
       if (want && g + want >= 1 && g + want <= d.gears.length && (want > 0 || rr * d.gears[g - 2] / d.gears[g - 1] < red)) { D.nextGear = g + want; D.shiftT = d.shiftTime; }
     }

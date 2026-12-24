@@ -389,8 +389,8 @@ window.G = window.G || {};
         if (maxOv > 0) {
           // ---- massali to'qnashuv: og'ir mashina kamroq, yengili ko'proq siljiydi ----
           var ma = carMass(a), mb = carMass(b);
-          if (a.isParked) ma *= 3;   // turgan mashina qo'l tormozida — og'irroq
-          if (b.isParked) mb *= 3;
+          if (a.isParked) ma *= 1.7; // turgan mashina qo'l tormozida — og'irroq
+          if (b.isParked) mb *= 1.7;
           var aShare = mb / (ma + mb), bShare = 1 - aShare;
           a.x -= nX * maxOv * aShare;
           a.z -= nZ * maxOv * aShare;
