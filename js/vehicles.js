@@ -170,7 +170,32 @@ window.G = window.G || {};
       len: 4.43, wid: 1.94, roofH: 1.24, cl: 0.20, noseH: 0.48, hoodH: 0.70,
       wsB: 0.30, roofF: -0.05, roofR: -0.45, rwB: -0.75, tailH: 0.95,
       wheelR: 0.33, type: 'sedan', accel: 16, maxSpeed: 78, ohF: 0.75, ohR: 0.85,
-      premium: true, colors: ['#c23b2e', '#0c0e10', '#f4f6f5', '#3d4045']
+      premium: true, colors: ['#c23b2e', '#0c0e10', '#f4f6f5', '#3d4045', '#3d7fc4']
+    },
+    // tayyor modellar (Desktop/mx -> tools/blender/import_named.py): trafikda yuradi, hammasi quattro (AWD)
+    'Audi TT': {
+      len: 4.06, wid: 1.83, roofH: 1.35, cl: 0.14, noseH: 0.62, hoodH: 0.82,
+      wsB: 0.30, roofF: -0.05, roofR: -0.45, rwB: -0.80, tailH: 0.95,
+      wheelR: 0.32, type: 'hatch', accel: 12, maxSpeed: 68, ohF: 0.90, ohR: 0.74,
+      model: 'b/audi_tt', colors: ['#b8bcc0', '#c23b2e', '#f4f6f5', '#0c0e10', '#e0b030']
+    },
+    'Audi Q8': {
+      len: 5.01, wid: 2.00, roofH: 1.69, cl: 0.20, noseH: 0.95, hoodH: 1.12,
+      wsB: 0.40, roofF: 0.10, roofR: -0.62, rwB: -0.90, tailH: 1.35,
+      wheelR: 0.39, type: 'suv', accel: 11, maxSpeed: 64, ohF: 0.93, ohR: 1.08,
+      model: 'b/audi_q8', colors: ['#e8792c', '#0c0e10', '#f4f6f5', '#3d4a58', '#7a1f28']
+    },
+    'Audi quattro': {
+      len: 4.41, wid: 1.72, roofH: 1.34, cl: 0.15, noseH: 0.70, hoodH: 0.85,
+      wsB: 0.36, roofF: 0.02, roofR: -0.40, rwB: -0.78, tailH: 0.95,
+      wheelR: 0.31, type: 'sedan', accel: 9.5, maxSpeed: 56, ohF: 0.90, ohR: 0.99,
+      model: 'b/audi_quattro', colors: ['#c0392b', '#f4f6f5', '#0c0e10', '#c9b27a']
+    },
+    'Audi RS6 Avant': {
+      len: 5.01, wid: 1.95, roofH: 1.46, cl: 0.15, noseH: 0.70, hoodH: 0.92,
+      wsB: 0.36, roofF: 0.06, roofR: -0.72, rwB: -0.92, tailH: 1.25,
+      wheelR: 0.36, type: 'hatch', accel: 14, maxSpeed: 74, ohF: 0.95, ohR: 1.14,
+      model: 'b/audi_rs6', colors: ['#7a7f86', '#0c0e10', '#26415c', '#f4f6f5']
     },
     // --- Lamborghini (o'zimiz Blender'da chizgan model: tools/blender/svj.py) ---
     'Lamborghini SVJ': {
@@ -258,6 +283,7 @@ window.G = window.G || {};
   SPECS['Malibu 2'].model = 'b/malibu2';
   SPECS['Spark'].model = 'b/spark';
   SPECS['Tahoe'].model = 'b/tahoe';
+  SPECS['Audi R8'].model = 'b/audi_r8v2';   // tayyor model (import_named.py)
 
   // brend va tur (ma'lumot paneli uchun)
   var META = {
@@ -274,6 +300,8 @@ window.G = window.G || {};
     'Audi A6': ['Audi', 'premium sedan'], 'Audi A8 L': ['Audi', 'flagman sedan'],
     'Audi Q7': ['Audi', 'SUV'], 'Audi RS7': ['Audi', 'super sedan'],
     'Audi RS Q8': ['Audi', 'sport SUV'], 'Audi R8': ['Audi', 'superkar'],
+    'Audi TT': ['Audi', 'sport kupe'], 'Audi Q8': ['Audi', 'kupe-SUV'], 'Audi quattro': ['Audi', 'ralli afsonasi (1984)'],
+    'Audi RS6 Avant': ['Audi', 'sport universal'],
     'Lamborghini SVJ': ['Lamborghini', 'giperkar (Aventador SVJ)'],
     'VW Polo': ['Volkswagen', 'xetchbek'], 'VW Jetta': ['Volkswagen', 'sedan'],
     'VW Passat': ['Volkswagen', 'sedan'], 'VW Arteon': ['Volkswagen', 'fastbek'],
