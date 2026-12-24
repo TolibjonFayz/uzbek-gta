@@ -880,6 +880,12 @@ def badge(kind, x, z, s, m='Oltin'):
         tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.007)) for a, b_ in el], s * 0.075, M['Xrom'], True)
         prism('nishon', [((a * 0.92 + b_ * 0.34) * s * 0.86, b_ * 0.50 * s * 1.25) for a, b_ in H_EMB], h[0], B, -0.012, 0.011, M['Xrom'])
         return
+    if C.get('emblem') == 'kia':                         # qora oval ichida KIA
+        N = 20 if GAME else 48; el = [(math.cos(2 * math.pi * i / N), 0.52 * math.sin(2 * math.pi * i / N)) for i in range(N)]
+        prism('nishon', [(a * s, b_ * s) for a, b_ in el], h[0], B, -0.012, 0.005, M['Qora_yaltiroq'])
+        tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.006)) for a, b_ in el], s * 0.07, M['Xrom'], True)
+        text('KIA', s * 0.72, h[0] + n * 0.007, B, M['Xrom'], 0.002)
+        return
     for k, off, mm in ((1.13, 0.004, 'Xrom'), (1.0, 0.008, m)):
         bm = bmesh.new()
         sh = [(a, b_ * 0.38) for a, b_ in BOW]
@@ -891,7 +897,6 @@ def badge(kind, x, z, s, m='Oltin'):
         o = mesh_obj('kapalak', bm); setm(o, M[mm]); DET.append(o)
 
 
-for b_ in C['badges']: badge(*b_)
 
 
 def text(s, size, P, B, m, depth=0.0015, ax='CENTER'):
@@ -901,6 +906,9 @@ def text(s, size, P, B, m, depth=0.0015, ax='CENTER'):
     t = link(bpy.data.objects.new('raqam', cu)); cu.materials.append(m)
     t.matrix_world = Matrix.Translation(P) @ B.to_4x4()
     activate(t); bpy.ops.object.convert(target='MESH'); DET.append(bpy.context.active_object)
+
+
+for b_ in C['badges']: badge(*b_)
 
 
 def plate(kind, z):
