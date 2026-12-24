@@ -175,7 +175,7 @@ window.G = window.G || {};
       return null;
     });
     // shahar buyumlari (tools/blender/city.py) — ixtiyoriy: bo'lmasa oddiy shakllar chiziladi
-    var city = getPack('assets/models/city.pack.gz?v=7').catch(function (e) {
+    var city = getPack('assets/models/city.pack.gz?v=8').catch(function (e) {
       console.warn('[models] city.pack yuklanmadi:', e && e.message);
       return null;
     });

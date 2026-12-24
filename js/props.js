@@ -11,10 +11,15 @@ window.G = window.G || {};
   var chunks = [];     // uzoq nusxalar bo'laklari
   var NEAR = { chinor: 60, terak: 60, tut: 60, orik: 60, archa: 60, buta: 60, chiroq: 75, svetofor: 90, skameyka: 90, urna: 70, gulzor: 110, kiosk: 110, metro: 140, bekat: 120,
     panel5: 110, panel9: 110, yangiuy: 110, ofis: 120, minora: 150, minora2: 130, hovli1: 85, hovli2: 85,
-    oshxona: 90, choyxona: 90, fastfud: 90, market: 100, benzin: 110, servis: 100, maydoncha: 80, stol: 45, javon: 50, kassa: 45 };
+    oshxona: 90, choyxona: 90, fastfud: 90, market: 100, benzin: 110, servis: 100, maydoncha: 80, stol: 45, javon: 50, kassa: 45,
+    temur: 120, hotel: 240, kuranty: 160, arka: 160, monument: 160, teatr: 180, teleminora: 320, favvora: 90 };
   // shu masofadan narida bo'lak chizilmaydi: tuman 680 m da hammasini yopadi, mayda narsa undan oldinroq yo'qoladi
-  var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, maydoncha: 330, oshxona: 520, choyxona: 520, fastfud: 520, market: 560, benzin: 520, servis: 520, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000 };
+  var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, maydoncha: 330, oshxona: 520, choyxona: 520, fastfud: 520, market: 560, benzin: 520, servis: 520, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000,
+    temur: 420, hotel: 1200, kuranty: 900, teleminora: 5000, favvora: 330 };
   var TREES = { chinor: 1, terak: 1, tut: 1, orik: 1, archa: 1, buta: 1, gulzor: 1 };
+
+  // tunda projektor bilan yoritiladigan inshootlar
+  var FLOOD = { temur: 1, kuranty: 1, arka: 1, monument: 1, teatr: 1, teleminora: 1, favvora: 1 };
 
   G.hasProp = function (name) { return !!G.rawModel('s/' + name); };
 
@@ -38,7 +43,7 @@ window.G = window.G || {};
   // colored: instanceColor bor — r128'da bitta material ikkala holatda ishlatilsa shader adashadi
   function matOf(key, name, colored) {
     var tree = key === 'vc' && TREES[name];
-    var k = tree ? 'tree' : key, id = k + (colored ? '+c' : '');
+    var k = tree ? 'tree' : key === 'vc' && FLOOD[name] ? 'flood' : key, id = k + (colored ? '+c' : '');
     if (mats[id]) return mats[id];
     var m;
     if (k === 'glass') m = new THREE.MeshPhongMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.32, shininess: 110, specular: 0x99aabb, side: THREE.DoubleSide, depthWrite: false });
@@ -48,6 +53,14 @@ window.G = window.G || {};
     else if (k === 'winlit') m = G.winLitMat || (G.winLitMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x5f7488, emissive: 0x000000 }));
     // do'kon ichi: tunda chiroqdan iliq yorishadi
     else if (k === 'ichki') m = G.interiorMat || (G.interiorMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }));
+    else if (k === 'flood') {
+      // emissive vertex rangiga ko'paytiriladi: tunda inshoot o'z rangida yorishadi (daynight.js boshqaradi)
+      m = G.floodMat || (G.floodMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }));
+      m.onBeforeCompile = function (sh) {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor;');
+      };
+      m.customProgramCacheKey = function () { return 'flood'; };
+    }
     else m = new THREE.MeshLambertMaterial({ vertexColors: true, side: tree ? THREE.DoubleSide : THREE.FrontSide });
     mats[id] = m;
     return m;

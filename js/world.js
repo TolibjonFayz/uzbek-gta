@@ -970,6 +970,7 @@ window.G = window.G || {};
     var path = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 0.34, 36), G.groundMat(0xa89c84, 'tiles', 2));
     path.position.set(cx, 0.17, cz);
     scene.add(path);
+    if (!G.prop('temur', cx, cz, 0, { y: 0.17 })) {
     var bronze = G.mat(0x4a453a, { phong: true, shininess: 30 });
     var ped = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.4, 4, 10), G.mat(0x8a7f6e));
     ped.position.set(cx, 2, cz);
@@ -990,6 +991,7 @@ window.G = window.G || {};
     arm.position.set(0.35, 3.4, 0.2); arm.rotation.z = -1.1; horse.add(arm);
     horse.position.set(cx, 4, cz);
     scene.add(horse);
+    }
     G.addCollider(cx, cz, 4.5, 4.5);
     for (var a = 0; a < 12; a++) {
       var ang = a / 12 * Math.PI * 2;
@@ -1011,6 +1013,13 @@ window.G = window.G || {};
   }
 
   function landHotelUzbekistan(scene, cx, cz) {
+    if (G.prop('hotel', cx, cz, 0)) {
+      G.addCollider(cx, cz - 4.6, 14, 4.8);
+      [-1, 1].forEach(function (k) { G.addCollider(cx + k * 20.4, cz - 1.8, 6.8, 6.8); G.addCollider(cx + k * 5.8, cz + 5.55, 0.4, 0.4); });
+      noTree.push({ x: cx, z: cz + 4, hw: 30, hd: 9 });
+      G.landmarks.push({ x: cx, z: cz, name: 'Hotel Uzbekistan', r: 34, color: '#c8beac' });
+      return;
+    }
     var floors = 16;
     var tex = G.buildingTexture('#c8beac', floors, 6, 'flat');
     var mat = new THREE.MeshLambertMaterial({ map: tex });
@@ -1033,6 +1042,18 @@ window.G = window.G || {};
   }
 
   function landTvTower(scene, cx, cz) {
+    if (G.prop('teleminora', cx, cz, 0)) {
+      G.addCollider(cx, cz, 7.6, 7.6);
+      [90, 210, 330].forEach(function (a) { a *= Math.PI / 180; G.addCollider(cx + 14.5 * Math.cos(a), cz + 14.5 * Math.sin(a), 2.8, 2.8); });
+      noTree.push({ x: cx, z: cz, hw: 21, hd: 21 });
+      for (var tt = 0; tt < 34; tt++) { var ta = tt * 2.399, tr = 25 + (tt % 5) * 6, tax = cx + Math.cos(ta) * tr, taz = cz + Math.sin(ta) * tr; if (!inReserved(tax, taz, 1, 1)) plantTree(tax, taz, true); }
+      for (var tb = 0; tb < 8; tb++) {
+        var ba = tb * Math.PI / 4 + 0.2;
+        G.prop('skameyka', cx + Math.cos(ba) * 21.5, cz + Math.sin(ba) * 21.5, Math.atan2(-Math.cos(ba), -Math.sin(ba)));
+      }
+      G.landmarks.push({ x: cx, z: cz, name: 'Toshkent Teleminorasi', r: 45, color: '#c23b2e' });
+      return;
+    }
     var white = G.mat(0xe8e8ea);
     var red = G.mat(0xc23b2e);
     var g = new THREE.Group();
@@ -1148,10 +1169,26 @@ window.G = window.G || {};
   }
 
   function landMustaqillik(scene, cx, cz) {
-    var plaza = G.box(70, 0.26, 70, G.mat(0xc4b89c));
+    var plaza = G.box(70, 0.26, 70, G.groundMat(G.GFX === 'kenney' ? 0xa39b88 : 0xc4b89c, 'tiles', 3));
     plaza.position.set(cx, 0.13, cz);
+    plaza.receiveShadow = true;
     scene.add(plaza);
+    var own = G.prop('arka', cx, cz + 24, 0, { y: 0.26 });
+    if (own) {
+      G.prop('monument', cx, cz - 8, 0, { y: 0.26 });
+      G.addCollider(cx, cz - 7.7, 2.9, 2.9);
+      [5.2, 10.4, 15.6, 20.8, 26].forEach(function (ax) { G.addCollider(cx + ax, cz + 24, 0.75, 0.75); G.addCollider(cx - ax, cz + 24, 0.75, 0.75); });
+      [-1, 1].forEach(function (k) {
+        G.prop('favvora', cx + k * 14.5, cz - 7, 0, { y: 0.26 }); G.addCollider(cx + k * 14.5, cz - 7, 6, 6);
+        for (var q = 0; q < 4; q++) {
+          G.prop('gulzor', cx + k * (7 + q * 7), cz + 12, 0, { y: 0.26 }); G.addCollider(cx + k * (7 + q * 7), cz + 12, 1.4, 1.4);
+          G.prop('skameyka', cx + k * (10.5 + q * 7), cz + 12.6, 0, { y: 0.26 });
+          G.prop('archa', cx + k * (9 + q * 7.5), cz - 27, q, { y: 0.26, s: 0.9 }); G.addCollider(cx + k * (9 + q * 7.5), cz - 27, 0.45, 0.45);
+        }
+      });
+    }
     var white = G.mat(0xf5f2ea, { phong: true, shininess: 30 });
+    if (!own) {
     for (var i = 0; i < 8; i++) {
       var colX = cx - 21 + i * 6;
       var col = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 12, 8), white);
@@ -1175,6 +1212,7 @@ window.G = window.G || {};
     globe.position.set(cx, 17, cz - 8);
     scene.add(globe);
     G.addCollider(cx, cz - 8, 3.4, 3.4);
+    }
     var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 24, 6), G.mat(0xd0d0d0));
     pole.position.set(cx + 22, 12, cz - 14);
     scene.add(pole);
@@ -1183,7 +1221,7 @@ window.G = window.G || {};
     flag.position.set(cx + 25.6, 21.5, cz - 14);
     scene.add(flag);
     G.addCollider(cx + 22, cz - 14, 0.6, 0.6);
-    for (var f = 0; f < 6; f++) {
+    for (var f = 0; !own && f < 6; f++) {
       var bed = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.4, 10), G.mat(G.pick([0xc94b6a, 0xd9a441, 0xba4bc9])));
       bed.position.set(cx - 25 + f * 10, 0.3, cz + 8);
       scene.add(bed);
@@ -1325,6 +1363,20 @@ window.G = window.G || {};
   }
 
   function landNavoiyTeatr(scene, cx, cz) {
+    if (G.prop('teatr', cx, cz, 0)) {
+      var maydon = G.box(56, 0.12, 34, G.groundMat(0xa39b88, 'tiles', 3));
+      maydon.position.set(cx, 0.06, cz + 30); maydon.receiveShadow = true; scene.add(maydon);
+      G.addCollider(cx, cz + 2.2, 18.7, 15.6);
+      G.prop('favvora', cx, cz + 29, 0, { y: 0.1 }); G.addCollider(cx, cz + 29, 6, 6);
+      noTree.push({ x: cx, z: cz + 28, hw: 26, hd: 17 });
+      [-1, 1].forEach(function (k) {
+        for (var q = 0; q < 3; q++) G.prop('skameyka', cx + k * 11, cz + 23 + q * 6, -k * Math.PI / 2, { y: 0.12 });
+        G.prop('gulzor', cx + k * 19, cz + 24, 0, { y: 0.1 }); G.addCollider(cx + k * 19, cz + 24, 1.4, 1.4);
+        G.prop('gulzor', cx + k * 19, cz + 36, 0, { y: 0.1 }); G.addCollider(cx + k * 19, cz + 36, 1.4, 1.4);
+      });
+      G.landmarks.push({ x: cx, z: cz, name: 'Navoiy teatri', r: 36, color: '#d9cba8' });
+      return;
+    }
     var beige = G.mat(0xd9cba8, { phong: true, shininess: 20 });
     var hall = G.box(34, 14, 26, beige);
     hall.position.set(cx, 7, cz);
@@ -2038,6 +2090,29 @@ window.G = window.G || {};
 
     // Kuranty
     (function () {
+      if (G.prop('kuranty', 32, -32, 0)) {
+        G.addCollider(32, -32, 3.3, 3.3);
+        G.addCollider(40.6, -32, 5.5, 2.7);
+        noTree.push({ x: 38, z: -25, hw: 11, hd: 7 });
+        // soat millari o'yindagi vaqtni ko'rsatadi (4 tomonda)
+        var milMat = new THREE.MeshBasicMaterial({ color: 0xf2efe4 });
+        var soat = new THREE.BoxGeometry(0.15, 0.85, 0.03); soat.translate(0, 0.30, 0);
+        var minut = new THREE.BoxGeometry(0.09, 1.28, 0.03); minut.translate(0, 0.50, 0.02);
+        var millar = [];
+        for (var k = 0; k < 4; k++) {
+          var yuz = new THREE.Group(), a = k * Math.PI / 2;
+          var h1 = new THREE.Mesh(soat, milMat), h2 = new THREE.Mesh(minut, milMat);
+          yuz.add(h1); yuz.add(h2);
+          yuz.position.set(32 + Math.sin(a) * 2.7, 17.75, -32 + Math.cos(a) * 2.7); yuz.rotation.y = a;
+          h1.userData.dynamic = h2.userData.dynamic = yuz.userData.dynamic = true;
+          scene.add(yuz); millar.push([h1, h2]);
+        }
+        G.animated.push({ fn: function () {
+          var t = G.dayNight ? G.dayNight.time : 10.17;
+          for (var i = 0; i < 4; i++) { millar[i][0].rotation.z = -(t % 12) / 12 * Math.PI * 2; millar[i][1].rotation.z = -(t % 1) * Math.PI * 2; }
+        } });
+        return;
+      }
       var tower = G.box(5, 22, 5, G.mat(0xd9cba8));
       tower.position.set(32, 11, -32);
       scene.add(tower);
