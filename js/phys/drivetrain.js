@@ -29,7 +29,7 @@
     if (wr > red) D.cut = 0.05; else if (D.cut > 0) D.cut -= dt;
     var lim = D.cut > 0 ? 0 : P.smooth(1.0, 0.985, wr / red), shiftK = D.shiftT > 0 ? 0.12 : P.smooth(0, 0.06, D.sinceShift) * 0.88 + 0.12;
     var rv = D.gear === 0 ? P.smooth(1, 0.8, wr / (red * d.reverseMax)) : 1;
-    var T = d.torqueAt(D.rpm) * thr * lim * rv * (1 + d.nitroTorque * n.nitro), conv = low && wr < stall ? 1 + (d.converter - 1) * (1 - wr / stall) : 1;
+    var T = d.torqueAt(D.rpm) * thr * (1 - d.damagePower * v.damage.engine) * lim * rv * (1 + d.nitroTorque * n.nitro), conv = low && wr < stall ? 1 + (d.converter - 1) * (1 - wr / stall) : 1;
     var clutch = P.smooth(idle * 0.5, idle * 1.3, wr);
     D.torque = T; T = T * conv - d.tq * d.engineBrake * (1 - thr) * (D.rpm / red) * clutch;
     T *= shiftK * (1 - n.handbrake);

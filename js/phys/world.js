@@ -23,9 +23,9 @@
   // o: { x, y, z: markaz; hx, hy, hz: yarim o'lcham; yaw, pitch, roll; surf; tag }
   W.addBox = function (o) {
     var b = new P.RigidBody(1, [1, 1, 1]); b.setPose(o.x, o.y, o.z, o.yaw || 0, o.pitch || 0, o.roll || 0);
-    var box = { x: o.x, y: o.y, z: o.z, hx: o.hx, hy: o.hy, hz: o.hz, R: b.R, surf: P.SURF[o.surf || 'asphalt'], tag: o.tag || '', q: b.q };
+    var box = { x: o.x, y: o.y, z: o.z, hx: o.hx, hy: o.hy, hz: o.hz, R: b.R, surf: P.SURF[o.surf || 'asphalt'], tag: o.tag || '', q: b.q, wall: !!o.wall, off: false, slab: o.slab || 0, ref: o.ref || null };
     var i = this.boxes.push(box) - 1, R = b.R, ex = Math.abs(R[0]) * o.hx + Math.abs(R[3]) * o.hy + Math.abs(R[6]) * o.hz, ez = Math.abs(R[2]) * o.hx + Math.abs(R[5]) * o.hy + Math.abs(R[8]) * o.hz;
-    var x0 = Math.floor((o.x - ex - 0.5) / CELL), x1 = Math.floor((o.x + ex + 0.5) / CELL), z0 = Math.floor((o.z - ez - 0.5) / CELL), z1 = Math.floor((o.z + ez + 0.5) / CELL);
+    var x0 = Math.floor((o.x - ex - 1.5) / CELL), x1 = Math.floor((o.x + ex + 1.5) / CELL), z0 = Math.floor((o.z - ez - 1.5) / CELL), z1 = Math.floor((o.z + ez + 1.5) / CELL);
     for (var a = x0; a <= x1; a++) for (var c = z0; c <= z1; c++) {
       var k = a * 100003 + c, l = this.grid.get(k);
       if (!l) this.grid.set(k, l = []);
@@ -33,9 +33,21 @@
     }
     return box;
   };
+  // vertikal devor/ustun (AABB yoki burilgan): faqat yon tomondan to'qnashadi
+  W.addWall = function (x, z, hx, hz, h, yaw, ref) { return this.addBox({ x: x, y: (h || 3) / 2, z: z, hx: hx, hy: (h || 3) / 2, hz: hz, yaw: yaw || 0, wall: true, tag: 'wall', ref: ref }); };
+  // trotuar: tekis plita, cheti `bevel` metr qiya — past mashina ham bamper bilan urilmay chiqadi
+  W.addSlab = function (x0, x1, z0, z1, h, bevel, surf) { return this.addBox({ x: (x0 + x1) / 2, y: h / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hy: h / 2, hz: (z1 - z0) / 2, slab: bevel, surf: surf || 'asphalt', tag: 'slab' }); };
+  // plita balandligi va normali: h.y, h.nx, h.nz
+  function slabAt(b, x, z, h) {
+    var dx = b.hx - Math.abs(x - b.x), dz = b.hz - Math.abs(z - b.z); if (dx <= 0 || dz <= 0) return 0;
+    var H = b.hy * 2, m = dx < dz ? dx : dz, t = m / b.slab; h.nx = h.nz = 0; h.ny = 1; if (t >= 1) return H;
+    var g = H / b.slab, q = 1 / Math.sqrt(1 + g * g); h.ny = q; if (dx < dz) h.nx = (x > b.x ? 1 : -1) * g * q; else h.nz = (z > b.z ? 1 : -1) * g * q; return H * t;
+  }
+  var sl = { nx: 0, ny: 1, nz: 0 };
   W.addZone = function (x0, x1, z0, z1, surf) { this.zones.push({ x0: x0, x1: x1, z0: z0, z1: z1, surf: P.SURF[surf] }); };
   W.cell = function (x, z) { return this.grid.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || this.none; };
   W.surfaceAt = function (x, z) {
+    if (this.surfaceFn) return this.surfaceFn(x, z);
     for (var i = this.zones.length - 1; i >= 0; i--) { var s = this.zones[i]; if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) return s.surf; }
     return this.ground;
   };
@@ -49,7 +61,12 @@
     }
     var l = this.cell(ox + dx * len * 0.5, oz + dz * len * 0.5);
     for (var i = 0; i < l.length; i++) {
-      var b = this.boxes[l[i]], R = b.R, px = ox - b.x, py = oy - b.y, pz = oz - b.z, t0 = -1e9, t1 = h.t, ax = -1, sg = 0, ok = true;
+      var b = this.boxes[l[i]]; if (b.off) continue;
+      if (b.slab) {                                           // qiya chetli plita: nur kesishgan nuqtadagi balandlik
+        if (dy > -0.2) continue; var ts = (oy - b.hy * 2) / -dy, hs = slabAt(b, ox + dx * ts, oz + dz * ts, sl); if (hs <= 0) { ts = oy / -dy; hs = slabAt(b, ox + dx * ts, oz + dz * ts, sl); if (hs <= 0) continue; } ts = (oy - hs) / -dy;
+        if (ts >= 0 && ts < h.t) { h.hit = true; h.t = ts; h.nx = sl.nx; h.ny = sl.ny; h.nz = sl.nz; h.surf = b.surf; h.box = l[i]; } continue;
+      }
+      var R = b.R, px = ox - b.x, py = oy - b.y, pz = oz - b.z, t0 = -1e9, t1 = h.t, ax = -1, sg = 0, ok = true;
       for (var a = 0; a < 3; a++) {
         var j = a * 3, o = R[j] * px + R[j + 1] * py + R[j + 2] * pz, d = R[j] * dx + R[j + 1] * dy + R[j + 2] * dz, e = a === 0 ? b.hx : a === 1 ? b.hy : b.hz;
         if (Math.abs(d) < 1e-9) { if (Math.abs(o) > e) { ok = false; break; } continue; }
@@ -67,11 +84,14 @@
   };
 
   // nuqta kontakti: h = { depth, nx, ny, nz, surf }; depth > 0 — ichkarida
-  W.pointContact = function (x, y, z, h) {
+  // noSlab: mashina g'ildiraklarida turganda bamper trotuar chetiga ilinmaydi (g'ildiraklar olib chiqadi)
+  W.pointContact = function (x, y, z, h, noSlab) {
     h.depth = -y; h.nx = 0; h.ny = 1; h.nz = 0; h.box = -1;
     var l = this.cell(x, z);
     for (var i = 0; i < l.length; i++) {
-      var b = this.boxes[l[i]], R = b.R, px = x - b.x, py = y - b.y, pz = z - b.z;
+      var b = this.boxes[l[i]]; if (b.wall || b.off) continue;
+      if (b.slab) { if (!noSlab && y < b.hy * 2) { var hs = slabAt(b, x, z, sl) - y; if (hs > h.depth) { h.depth = hs; h.nx = sl.nx; h.ny = sl.ny; h.nz = sl.nz; h.box = l[i]; } } continue; }
+      var R = b.R, px = x - b.x, py = y - b.y, pz = z - b.z;
       var a = R[0] * px + R[1] * py + R[2] * pz, c = R[3] * px + R[4] * py + R[5] * pz, d = R[6] * px + R[7] * py + R[8] * pz;
       var da = b.hx - Math.abs(a), dc = b.hy - Math.abs(c), dd = b.hz - Math.abs(d);
       if (da <= 0 || dc <= 0 || dd <= 0) continue;

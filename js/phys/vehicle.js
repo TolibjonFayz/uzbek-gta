@@ -12,7 +12,7 @@
     this.ext = new Float64Array(3); this.extAtGround = false;    // sinov kuchi (N): poligondagi "surish" tugmalari
     this.nHull = this.d.hull.length / 3;
     this.jn = new Float64Array(this.nHull); this.cp = new Float64Array(this.nHull * 7);
-    P.initVehicleState(this);
+    P.initVehicleState(this); P.initCollision(this);
     this.reset(0, 0, 0);
   }
   var V = Vehicle.prototype;
@@ -51,18 +51,17 @@
       else B.addForce(e[0], e[1], e[2]);
     }
     B.integrateVel(dt);
-    this.solveHull(dt);
-    B.integratePos(dt);
+    P.advance(this, dt);
     this.time += dt; this.steps++;
   };
 
   // kuzov qobig'i <-> dunyo: ketma-ket impulslar, past ishqalanish (kuzov ilinib qolmasin)
-  V.solveHull = function (dt) {
+  V.solveHull = function (dt, sub) {
     var B = this.body, d = this.d, H = d.hull, K = P.CONST, n = this.nHull, cp = this.cp, jn = this.jn, m = 0, i, k;
-    this.hullHit = 0;
+    if (!sub) this.hullHit = 0;
     for (i = 0; i < n; i++) {
       B.toWorld(a3, H[i * 3], H[i * 3 + 1], H[i * 3 + 2]);
-      if (!this.world.pointContact(a3[0], a3[1], a3[2], hc)) continue;
+      if (!this.world.pointContact(a3[0], a3[1], a3[2], hc, B.R[4] > 0.6)) continue;
       k = m * 7; cp[k] = a3[0] - B.p[0]; cp[k + 1] = a3[1] - B.p[1]; cp[k + 2] = a3[2] - B.p[2]; cp[k + 3] = hc.nx; cp[k + 4] = hc.ny; cp[k + 5] = hc.nz;
       B.velAt(v3, a3[0], a3[1], a3[2]);
       var vn = v3[0] * hc.nx + v3[1] * hc.ny + v3[2] * hc.nz, push = K.hullBaumgarte * (hc.depth - K.hullSlop) / dt;

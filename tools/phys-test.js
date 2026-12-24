@@ -3,9 +3,17 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = path.join(__dirname, '..', 'js', 'phys');
 globalThis.G = {};
-['handling', 'body', 'world', 'suspension', 'input', 'steering', 'drivetrain', 'tire', 'aero', 'drift', 'assists', 'vehicle', 'track'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(DIR, f + '.js'), 'utf8'), { filename: f + '.js' }));
-const P = G.Phys, NAMES = Object.keys(P.HANDLING), H = 1 / P.CONST.stepHz, D2R = Math.PI / 180, g = P.CONST.gravity;
-let fails = 0, only = process.argv[2];
+['handling', 'body', 'world', 'suspension', 'input', 'steering', 'drivetrain', 'tire', 'aero', 'drift', 'assists', 'collision', 'vehicle', 'track'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(DIR, f + '.js'), 'utf8'), { filename: f + '.js' }));
+const P = G.Phys, ALL = Object.keys(P.HANDLING), NAMES = process.env.PHYS_CAR ? [process.env.PHYS_CAR] : ALL, H = 1 / P.CONST.stepHz, D2R = Math.PI / 180, g = P.CONST.gravity;
+// parametrsiz: har mashina alohida jarayonda parallel sinaladi, natijalar bo'limlar bo'yicha yig'iladi
+if (!process.env.PHYS_CAR) {
+  const { spawn } = require('child_process'), out = {}, t0 = Date.now(); let left = ALL.length, bad = 0;
+  ALL.forEach(n => { const c = spawn(process.execPath, ['--expose-gc', __filename], { env: { ...process.env, PHYS_CAR: n } }); out[n] = ''; c.stdout.on('data', d => out[n] += d); c.stderr.on('data', d => out[n] += d); c.on('close', code => { if (code) bad++; if (--left) return;
+    const sec = new Map(); ALL.forEach(m => out[m].split(/\n(?=\d+\. )/).forEach(b => { const l = b.split('\n').filter(x => x.trim()), h = l.shift(); if (!h) return; if (!sec.has(h)) sec.set(h, []); sec.get(h).push(...l.filter(x => !/^(Hammasi|\d+ ta test)/.test(x))); }));
+    sec.forEach((l, h) => console.log('\n' + h + '\n' + l.join('\n'))); const x = [...sec.values()].flat().filter(l => /XATO|Error/.test(l)).length; console.log(`\n${bad ? x + ' ta test yiqildi' : "Hammasi o'tdi"} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); process.exitCode = bad ? 1 : 0; }); });
+  return;
+}
+let fails = 0;
 const f = (v, n = 2) => (typeof v === 'number' ? v.toFixed(n) : String(v));
 function check(name, ok, info) { if (!ok) fails++; console.log((ok ? '  OK   ' : '  XATO ') + name.padEnd(12) + info); }
 const flat = () => new P.World('asphalt');
@@ -49,13 +57,13 @@ console.log('\n9. Tomi bilan yiqilish: yerga botmaydi, tinchlanadi');
 NAMES.forEach(n => { const v = mk(n, null, { flipTorque: 0 }); v.reset(0, 0, 0, 0.6, 0.1, Math.PI - 0.15); run(v, 6); const o = new Float64Array(3); let sink = 0; for (let i = 0; i < v.nHull; i++) { v.body.toWorld(o, v.d.hull[i * 3], v.d.hull[i * 3 + 1], v.d.hull[i * 3 + 2]); sink = Math.max(sink, -o[1]); } check(n, sink < 0.03 && v.speed() < 0.05, `botish ${f(sink * 1000, 1)} mm  tezlik ${f(v.speed(), 3)} m/s  ustun yo'nalishi ${f(v.body.R[4])}`); });
 
 console.log('\n10. Energiya: so\'ndirishsiz erkin aylanish (integrator aniqligi)');
-{ const v = mk('sport', null, { airControl: 0 }); v.d.dragK = 0; v.reset(0, 0, 0, 500); v.body.w.set([1.2, 2.0, 0.7]); const e0 = v.body.energy(); let e = 0; const T = 8; run(v, T); const vy = v.body.v[1]; v.body.v.fill(0); e = v.body.energy(); check('sport', Math.abs(e / e0 - 1) < 0.02 && Math.abs(vy + g * T) < 1e-6, `aylanish energiyasi ${f((e / e0 - 1) * 100, 3)}%  erkin tushish xatosi ${f(Math.abs(vy + g * T), 9)}`); }
+if (NAMES.includes('sport')) { const v = mk('sport', null, { airControl: 0 }); v.d.dragK = 0; v.reset(0, 0, 0, 500); v.body.w.set([1.2, 2.0, 0.7]); const e0 = v.body.energy(); let e = 0; const T = 8; run(v, T); const vy = v.body.v[1]; v.body.v.fill(0); e = v.body.energy(); check('sport', Math.abs(e / e0 - 1) < 0.02 && Math.abs(vy + g * T) < 1e-6, `aylanish energiyasi ${f((e / e0 - 1) * 100, 3)}%  erkin tushish xatosi ${f(Math.abs(vy + g * T), 9)}`); }
 
 console.log('\n11. 10 daqiqa tasodifiy zarbalar: NaN yo\'q, yerdan o\'tib ketmaydi');
 NAMES.forEach((n, k) => { let s = 12345 + k; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff * 2 - 1; const v = mk(n, P.buildTestTrack()); let bad = 0, minY = 9, maxV = 0; const N = 600 / H; for (let i = 0; i < N; i++) { if (i % 60 === 0) { v.ext[0] = rnd() * v.d.mass * 9; v.ext[1] = rnd() * v.d.mass * 6; v.ext[2] = rnd() * v.d.mass * 9; } if (i % 45 === 0) { const r = v.raw; r.steer = rnd(); r.throttle = rnd() > -0.3 ? 1 : 0; r.brake = rnd() > 0.6 ? 1 : 0; r.handbrake = rnd() > 0.7 ? 1 : 0; r.nitro = rnd() > 0.5 ? 1 : 0; } if (i % 700 === 0) { v.body.w[0] += rnd() * 3; v.body.w[2] += rnd() * 3; } if (i % 2400 === 0) v.reset(rnd() * 120 + 60, rnd() * 80, rnd() * 3, 0.5, rnd(), rnd() * 3); v.step(H); const y = v.body.p[1]; if (!(y === y) || !isFinite(v.speed())) { bad++; break; } minY = Math.min(minY, y); maxV = Math.max(maxV, v.speed()); } check(n, !bad && minY > -0.1, `${N} qadam  eng past markaz ${f(minY)} m  maks. ${f(maxV * 3.6, 0)} km/soat`); });
 
 console.log('\n12. Narxi va xotira');
-{ const v = mk('sport', P.buildTestTrack()); run(v, 900); const heap = () => { if (global.gc) gc(); return process.memoryUsage().heapUsed; }; const m0 = heap(), t0 = process.hrtime.bigint(), N = 2000000; for (let i = 0; i < N; i++) v.step(H); const us = Number(process.hrtime.bigint() - t0) / N / 1000, kb = (heap() - m0) / 1024; check('sport', us < 40 && kb < 50, `${f(us, 2)} µs/qadam = kadrga ${f(us * 2 / 1000, 4)} ms (60 FPS)  ${N / 1e6} mln qadamdan keyin qolgan xotira ${f(kb, 0)} KB`); }
+if (NAMES.includes('sport')) { const v = mk('sport', P.buildTestTrack()); run(v, 900); const heap = () => { if (global.gc) gc(); return process.memoryUsage().heapUsed; }; const m0 = heap(), t0 = process.hrtime.bigint(), N = 2000000; for (let i = 0; i < N; i++) v.step(H); const us = Number(process.hrtime.bigint() - t0) / N / 1000, kb = (heap() - m0) / 1024; check('sport', us < 40 && kb < 50, `${f(us, 2)} µs/qadam = kadrga ${f(us * 2 / 1000, 4)} ms (60 FPS)  ${N / 1e6} mln qadamdan keyin qolgan xotira ${f(kb, 0)} KB`); }
 
 const kmh = 3.6, setV = (v, k) => P.setSpeed(v, k / kmh);
 const TARGET = { compact: [8.0, 205, 38, 42], sport: [4.2, 280, 30, 34], muscle: [4.6, 265, 35, 39], supercar: [3.0, 340, 27, 31], suv: [7.0, 225, 40, 45] };
@@ -86,6 +94,18 @@ NAMES.forEach(n => { let b = 0, dr = 0; ['casual', 'balanced', 'pro'].forEach(m 
 console.log('\n20. Drift ulanishi, spin bo\'lishi mumkinligi, chiqishi');
 NAMES.forEach(n => { const go = (over, fn) => { const v = mk(n, null, over); setV(v, 100); let mx = 0; run(v, 7, (q, t) => { fn(q.raw, t, q); mx = Math.max(mx, Math.abs(q.fr.beta)); }); return [v, mx / D2R]; }; const base = (r, t) => { r.steer = t < 0.3 ? 0 : 1; r.throttle = 0.55; r.handbrake = t > 0.45 && t < 0.85 ? 1 : 0; };
   let l1 = 0, l2 = 0; go(null, (r, t, q) => { base(r, t); if (t > 2) r.steer = -0.8; if (t > 1.2 && t < 2) l1 = Math.max(l1, -q.fr.beta / D2R); if (t > 3.5) l2 = Math.max(l2, q.fr.beta / D2R); }); const ex = go(null, (r, t) => { base(r, t); if (t > 2) { r.throttle = 0; r.steer = 0; } })[0]; const sp = go(P.ASSISTS.pro, (r, t) => { base(r, t); if (t > 0.9) r.throttle = 1; })[1]; const pr = NAMES.indexOf(n) === 0 ? 0 : 25; check(n, l1 > 15 && l2 > 15 && ex.drift.state === 0 && Math.abs(ex.fr.beta) < 0.05 && sp > pr, `ulanish ${f(l1, 0)}° -> -${f(l2, 0)}°  gaz qo'yilsa ${P.DRIFT_NAMES[ex.drift.state]}  yordamsiz xato: ${f(sp, 0)}°`); });
+
+console.log('\n21. Devorga 20° burchakda 200 km/soat: tezlikning >= 85% i qoladi, aylanib ketmaydi');
+NAMES.forEach(n => { const w = flat(), a = 20 * D2R; w.addWall(120, 40, 200, 0.5, 1.4, a); const v = mk(n, w); setV(v, Math.min(200, TARGET[n][1] * 0.95)); const v0 = v.fr.speed || v.speed(); v.raw.throttle = 0.6; let b = 0, hit = 0, va = 0, yw = 0; run(v, 4, (q, t) => { if (q.hit.seq && !hit) hit = t; if (hit && t > hit) { b = Math.max(b, Math.abs(q.fr.beta)); if (!va && t > hit + 0.5) va = q.fr.speed; } if (!hit) va = 0; else yw = Math.max(yw, Math.abs(q.fr.yaw)); }); check(n, hit && va / v0 >= 0.85 && b < 35 * D2R, `qoldi ${f(va / v0 * 100, 1)}%  eng katta og'ish ${f(b / D2R, 0)}°  burilish ${f(yw / D2R, 0)}°/s  urilish ${f(v.hit.vn, 0)} m/s`); });
+
+console.log('\n22. To\'g\'ri devorga va yupqa ustunga 350 km/soat: o\'tib ketmaydi');
+NAMES.forEach(n => { const r = [[40, 0, 0.1, 6, 'devor 20 sm'], [40, 0, 0.12, 0.12, 'ustun 24 sm']].map(q => { const w = flat(); w.addWall(q[0], q[1], q[2], q[3], 4); const v = mk(n, w); P.setSpeed(v, 97.2); let mx = -99, side = 0; run(v, 2, u => { if (Math.abs(u.body.p[2]) < 1) mx = Math.max(mx, u.body.p[0]); }); return [mx < 40, q[4], v.speed() * 3.6]; }); check(n, r.every(q => q[0]), r.map(q => `${q[1]}: to'xtadi, qaytish ${f(q[2], 0)} km/soat`).join('  ')); });
+
+console.log('\n23. Trotuar (24 sm, qiya chet) 50 km/soat: hamma mashina chiqadi');
+NAMES.forEach(n => { const w = flat(); w.addSlab(8, 40, -20, 20, 0.24, 1.5); const v = mk(n, w); setV(v, 50); let up = 0, az = 0, pv = 0; run(v, 1.7, q => { up = Math.max(up, q.body.p[1] - q.d.comHeight); az = Math.max(az, Math.abs(q.body.v[1] - pv) / H / g); pv = q.body.v[1]; }); check(n, Math.abs(v.body.p[1] - v.d.comHeight - 0.24) < 0.05 && v.fr.vx > 11 && Math.abs(v.roll()) < 0.05 && az < 9 && up < 0.5, `ustida ${f((v.body.p[1] - v.d.comHeight) * 100, 0)} sm  eng yuqori ${f(up * 100, 0)} sm  ${f(az, 1)} g  tezlik 50 -> ${f(v.fr.vx * 3.6, 0)}`); });
+
+console.log('\n24. Ag\'darilish: keskin slalomda SUV ag\'darilishi mumkin, past mashina yo\'q; tomdan turib oladi');
+NAMES.forEach(n => { const v = mk(n, null, Object.assign({}, P.ASSISTS.pro, { muMax: P.HANDLING[n].muMax * (n === 'suv' ? 1.35 : 1) })); setV(v, 110); let mr = 0; run(v, 6, (q, t) => { q.raw.steer = Math.floor(t / 0.9) % 2 ? 1 : -1; mr = Math.max(mr, Math.abs(q.roll())); }); const u = mk(n); u.reset(0, 0, 0, 0.5, 0, Math.PI - 0.1); let up = 0; run(u, 12, (q, t) => { if (!up && q.fr.up > 0.9) up = t; }); check(n, up > 0 && (n === 'suv' || mr < 0.5), `slalomda eng katta qiyshayish ${f(mr / D2R, 0)}°  tomdan turdi: ${f(up, 1)} s`); });
 
 //NEXT
 console.log(fails ? `\n${fails} ta test yiqildi` : '\nHammasi o\'tdi'); process.exit(fails ? 1 : 0);

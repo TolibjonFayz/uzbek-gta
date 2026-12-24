@@ -13,6 +13,7 @@
     // tekshiriladi, shuning uchun bordyurga zinapoyadek emas, aylanib chiqadi
     rayOffsets: [-0.85, -0.5, 0, 0.5, 0.85],
     minGroundCos: 0.35,       // nur normali shundan tikroq bo'lsa — bu devor, yer emas
+    ccdStep: 0.2,             // m: bitta ichki siljish shundan oshmaydi
     hullIterations: 6,
     hullBaumgarte: 0.18, hullSlop: 0.01, hullMaxPush: 0.5
   };
@@ -118,6 +119,10 @@
     driftKp: 3.2, driftKr: 9, driftCap: 5.5,             // burchak xatosi -> burilish tezligi -> moment (cheklov rad/s²)
     // --- havo, qo'nish, ag'darilish ---
     airControl: 1.0, landSoft: 0.18, flipTorque: 11,
+    // --- to'qnashuv ---
+    glanceTan: 0.466,         // tan 25°: shundan yotiq urilish — ishqalanib o'tish
+    wallRestitution: 0.12, wallFriction: 0.04, wallFrictionHard: 0.30, wallYaw: 0.35,
+    damagePower: 0.35, damagePull: 2.0,                  // to'liq shikastda quvvat yo'qolishi va rul tortishi (daraja)
     hullFriction: 0.22, hullRestitution: 0.06
   };
 

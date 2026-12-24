@@ -12,7 +12,7 @@
     var over = Math.abs(f.beta) - d.counterFrom * D, cs = over > 0 ? f.betaF * P.smooth(0, 8 * D, over) * d.counterSteer : 0;
     if (dr > 0 && d.driftAssist > 0) { var cd = f.betaF * (0.80 + 0.18 * d.gripDriftBalance); cs += (cd - cs) * dr * d.driftAssist; full += (d.aPk[0] * 0.85 + 6 * D * d.gripDriftBalance - full) * dr; }
     else if (over > 0 && full < 0.1) full = 0.1;
-    var t = cs + sg * a * full; t = t > lock ? lock : t < -lock ? -lock : t;
+    var t = cs + sg * a * full + d.damagePull * D * v.damage.steer * m; t = t > lock ? lock : t < -lock ? -lock : t;
     var rate = (d.steerIn * 0.9 + 2.5) * dt; s.angle += t - s.angle > rate ? rate : t - s.angle < -rate ? -rate : t - s.angle;
     // Akkerman: ichki g'ildirak ko'proq buriladi
     var q = s.angle, L = d.wheelbase, tr = d.track[0] / 2 * d.ackermann, tn = Math.tan(q);

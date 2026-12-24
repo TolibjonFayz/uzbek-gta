@@ -20,7 +20,7 @@
     W.addBox({ x: r.x + cx, y: cy, z: r.z, hx: r.len / 2, hy: t, hz: r.w / 2, pitch: a, tag: 'ramp' });
     var s = T.slope; a = s.deg * D;
     W.addBox({ x: s.x + s.len / 2 * Math.cos(a) + t * Math.sin(a), y: s.len / 2 * Math.sin(a) - t * Math.cos(a), z: s.z, hx: s.len / 2, hy: t, hz: s.w / 2, pitch: a, tag: 'slope' });
-    W.addBox({ x: T.wall.x, y: T.wall.h / 2, z: T.wall.z, hx: T.wall.len / 2, hy: T.wall.h / 2, hz: 0.5, yaw: T.wall.deg * D, tag: 'wall' });
+    W.addBox({ x: T.wall.x, y: T.wall.h / 2, z: T.wall.z, hx: T.wall.len / 2, hy: T.wall.h / 2, hz: 0.5, yaw: T.wall.deg * D, wall: true, tag: 'wall' });
     // shpilka (hairpin) bordyurlari: ichki va tashqi yoy
     var h = T.hairpin;
     for (i = 0; i <= 12; i++) { var g = -Math.PI / 2 + Math.PI * i / 12; [h.r - 4.5, h.r + 4.5].forEach(function (R) { W.addBox({ x: h.x + R * Math.cos(g), y: 0.06, z: h.z + R * Math.sin(g), hx: 0.2, hy: 0.06, hz: R * Math.PI / 24 + 0.05, yaw: g, tag: 'curb' }); }); }
