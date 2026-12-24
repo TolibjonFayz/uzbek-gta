@@ -12,6 +12,7 @@
     this.ext = new Float64Array(3); this.extAtGround = false;    // sinov kuchi (N): poligondagi "surish" tugmalari
     this.nHull = this.d.hull.length / 3;
     this.jn = new Float64Array(this.nHull); this.cp = new Float64Array(this.nHull * 7);
+    P.initVehicleState(this);
     this.reset(0, 0, 0);
   }
   var V = Vehicle.prototype;
@@ -28,14 +29,23 @@
   V.reset = function (x, z, yaw, lift, pitch, roll, groundY) {
     var d = this.d; this.body.setPose(x, (groundY || 0) + d.comHeight + (lift || 0), z, yaw || 0, pitch || 0, roll || 0);
     for (var i = 0; i < 4; i++) { var w = this.wheels[i]; w.c = lift > 0.02 ? 0 : d.x0[w.axle]; w.vis = w.c; w.cv = 0; w.fz = 0; w.grounded = false; }
+    if (this.dt) P.resetVehicleState(this);
     this.ext.fill(0); this.acc = 0; this.hullHit = 0; this.snap(); this.interpolate(1);
   };
   V.snap = function () { this.prevP.set(this.body.p); this.prevQ.set(this.body.q); for (var i = 0; i < 4; i++) this.prevVis[i] = this.wheels[i].vis; };
 
   V.step = function (dt) {
     var B = this.body, d = this.d, e = this.ext;
+    P.stepInput(this, dt);
+    P.stepFrame(this, dt);
+    P.stepSteering(this, dt);
     B.addForce(0, -d.mass * P.CONST.gravity, 0);
     P.stepSuspension(this, dt);
+    P.stepDrivetrain(this, dt);
+    P.stepTires(this, dt);
+    P.stepAero(this, dt);
+    P.stepDrift(this, dt);
+    P.stepAssists(this, dt);
     if (e[0] || e[1] || e[2]) {
       if (this.extAtGround) for (var i = 0; i < 4; i++) { var w = this.wheels[i], s = w.fz / (d.mass * P.CONST.gravity); if (w.grounded) B.addForceAt(e[0] * s, e[1] * s, e[2] * s, w.px, w.py, w.pz); }
       else B.addForce(e[0], e[1], e[2]);
