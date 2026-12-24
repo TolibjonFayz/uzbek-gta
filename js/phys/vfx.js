@@ -13,6 +13,7 @@
   }
   var pi = 0;
   function puff(x, y, z, vx, vy, vz, size, grow, life, op, color, add) { var p = parts[pi]; pi = (pi + 1) % pool; p.t = 0; p.life = life; p.vx = vx; p.vy = vy; p.vz = vz; p.g = grow; p.z = size; p.o = op; var m = p.s.material; m.color.setHex(color); m.blending = add ? THREE.AdditiveBlending : THREE.NormalBlending; p.s.position.set(x, y, z); p.s.scale.setScalar(size); p.s.visible = true; }
+  P.puff = puff;
   P.stepParticles = function (dt) { for (var i = 0; i < parts.length; i++) { var p = parts[i]; if (!p.s.visible) continue; p.t += dt; var k = p.t / p.life; if (k >= 1) { p.s.visible = false; continue; } var o = p.s.position; o.x += p.vx * dt; o.y += p.vy * dt; o.z += p.vz * dt; p.vx *= 1 - 1.5 * dt; p.vz *= 1 - 1.5 * dt; p.s.scale.setScalar(p.z + p.g * k); p.s.material.opacity = p.o * (1 - k) * Math.min(1, k * 8); } };
   function mark(l, w, x, y, z, a, hw) {
     var dx = x - l.x, dz = z - l.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 0.001) return; var px = -dz / d * hw, pz = dx / d * hw, A = pos.array, C = col.array, o = head * 12, c = head * 16;

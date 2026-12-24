@@ -121,7 +121,7 @@
     if (car.nitro === undefined) car.nitro = 1; if (car.nitro <= 0.01) v.nLock = true; if (v.nLock && car.nitro > 0.2) v.nLock = false; if (v.nLock) r.nitro = 0; car.nitro = Math.max(0, Math.min(1, car.nitro + (v.in.nitro > 0.1 && r.nitro ? -dt / 5 : dt / 22)));
     v.dt.manual = SET.manual; v.hit.n = 0; v.hit.vn = 0; if (!SET.damage) { v.damage.engine = v.damage.steer = 0; }
     draft(car, v, dt); breakProps(car, v); var t0 = performance.now(); v.update(dt); v.cost = (v.cost || 0) * 0.95 + (performance.now() - t0) * 0.05; publish(car);
-    var h = v.hit, out = 0; if (h.n && h.vn > 1.5) { h.pulse = Math.min(1, h.vn / 14); out = h.vn; P.VehicleVFX.sparks(h.x, h.y, h.z, h.nx, h.nz, B.v[0], B.v[2], Math.min(12, 2 + h.vn | 0)); if (P.camera) P.camera.kick(h.vn / (h.glance ? 26 : 12)); if (h.vn > 4 && SET.damage) { var sd = (h.x - B.p[0]) * R[6] + (h.z - B.p[2]) * R[8]; P.addDamage(v, Math.min(0.12, (h.vn - 4) * 0.010), sd > 0 ? 1 : -1); } }
+    var h = v.hit, out = 0; if (h.n && h.vn > 1.5) { h.pulse = Math.min(1, h.vn / 14); out = h.vn; P.VehicleVFX.sparks(h.x, h.y, h.z, h.nx, h.nz, B.v[0], B.v[2], Math.min(12, 2 + h.vn | 0)); if (P.camera) P.camera.kick(h.vn / (h.glance ? 26 : 12)); }
     else if (h.glance && h.n && v.fr.speed > 8 && Math.random() < 0.3) P.VehicleVFX.sparks(h.x, h.y, h.z, h.nx, h.nz, B.v[0], B.v[2], 1);
     if (v.hullHit > 2.5) { h.pulse = Math.max(h.pulse || 0, Math.min(1, v.hullHit / 10)); if (P.camera) P.camera.kick(v.hullHit / 14); if (G.sfx && !(v.hcd > 0)) { G.sfx.thud(); v.hcd = 0.25; } } v.hcd = (v.hcd || 0) - dt;
     P.VehicleVFX.update(v, car.mesh, dt); P.VehicleAudio.update(v, dt); P.haptics(v, dt);

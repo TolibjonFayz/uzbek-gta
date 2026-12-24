@@ -128,7 +128,7 @@
     // --- to'qnashuv ---
     glanceTan: 0.466,         // tan 25°: shundan yotiq urilish — ishqalanib o'tish
     wallRestitution: 0.12, wallFriction: 0.04, wallFrictionHard: 0.30, wallYaw: 0.35,
-    damagePower: 0.35, damagePull: 2.0,                  // to'liq shikastda quvvat yo'qolishi va rul tortishi (daraja)
+    damagePower: 0.62, damagePull: 3.2,                  // to'liq shikastda quvvat yo'qolishi va rul tortishi (daraja)
     hullFriction: 0.22, hullRestitution: 0.06
   };
 

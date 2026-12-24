@@ -300,6 +300,7 @@ window.G = window.G || {};
         }
       }
 
+      if (car.stun > 0) { car.stun -= dt; desired = 0; }   // avariyadan keyin to'xtab turadi
       // tezlik
       if (car.speed < desired) car.speed = Math.min(desired, car.speed + 7 * dt);
       else car.speed = Math.max(desired, car.speed - 15 * dt);
@@ -406,9 +407,9 @@ window.G = window.G || {};
             applyImpulse(b, vb, J / mb * nX, J / mb * nZ, cX, cZ);
           }
           if (impact > 3.5 && G.onCarCrash) G.onCarCrash(a, b, impact);
-          if (impact > 4.5 && G.damageCar) {
-            var dmg = Math.min(0.16, impact * 0.007); // ~6 urishda portlaydi
-            G.damageCar(a, dmg); G.damageCar(b, dmg);
+          if (vn > 2.6 && G.carImpact) {
+            var hy = 0.35 + (a.mesh.position.y + b.mesh.position.y) / 2 + 0.2;   // bamper balandligi
+            G.carImpact(a, cX, hy, cZ, -nX, -nZ, impact * mb / (ma + mb) * 2, va.x, va.z); G.carImpact(b, cX, hy, cZ, nX, nZ, impact * ma / (ma + mb) * 2, vb.x, vb.z);
           }
           G.updateCarMesh(a);
           G.updateCarMesh(b);

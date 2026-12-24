@@ -843,7 +843,7 @@ G.whenModelsReady(function () {
     updateDriftScore(car, dt);
     if (hit > 4) {   // kuch — devorga TIK tezlik bo'yicha: yonboshlab ishqalansa shikast yo'q
       G.sfx.crash(hit * 0.9);
-      G.damageCar(car, Math.min(0.15, hit * 0.011));
+      var hv = car.phys.hit; G.carImpact(car, hv.x, car.phys.body.p[1] - car.phys.d.comHeight + 0.55, hv.z, hv.nx, hv.nz, hit, car.phys.body.v[0], car.phys.body.v[2]);
     }
     G.updateCarMesh(car);
 
