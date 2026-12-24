@@ -102,6 +102,8 @@
     // --- rul ---
     steerCurve: [[0, 35], [50, 25], [100, 15], [200, 6], [300, 4]],   // km/soat -> daraja
     steerOut: 1.7,            // markazga qaytish tezligi / burish tezligi
+    analogRate: 14,           // stik/joystik ortidan ergashish tezligi (1/s)
+    analogExpo: [1.45, 1.45], // stik egri chizig'i: past / yuqori tezlikda (katta = markazda yumshoqroq)
     steerSpeedSlow: 0.35,     // yuqori tezlikda burish tezligi shuncha kamayadi
     slipAim: 0.95,            // to'liq burishda old shina sirpanishi (cho'qqi ulushida)
     counterSteer: 0.5, counterFrom: 4, steerLock: 42,    // qarshi rul yordami, daraja

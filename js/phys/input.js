@@ -28,10 +28,11 @@
     var g = 1; while (g < d.gears.length && speed / d.wheelR * d.gears[g - 1] * d.final * 30 / Math.PI > d.rpm[2] * 0.8) g++; v.dt.gear = v.dt.nextGear = g; v.snap();
   };
 
+  P.stickCurve = function (x, v) { var h = v.fr.speed / 40, e = v.d.analogExpo; if (h > 1) h = 1; return (x < 0 ? -1 : 1) * Math.pow(Math.abs(x), e[0] + (e[1] - e[0]) * h); };
   P.stepInput = function (v, dt) {
     var r = v.raw, n = v.in, d = v.d, D = v.dt, f = v.fr, hs = f.speed / 55; if (hs > 1) hs = 1;
     // rul: klaviatura va sensor — tezlikka bog'liq silliq o'sish; analog (stik) — deyarli to'g'ridan-to'g'ri
-    var t = r.steer, back = t === 0 || t * n.steer < 0 || Math.abs(t) < Math.abs(n.steer), rate = r.analog ? 14 : d.steerIn * (1 - d.steerSpeedSlow * hs) * (back ? d.steerOut : 1);
+    var t = r.steer, back = t === 0 || t * n.steer < 0 || Math.abs(t) < Math.abs(n.steer), rate = r.analog ? d.analogRate * (1 - d.steerSpeedSlow * hs) : d.steerIn * (1 - d.steerSpeedSlow * hs) * (back ? d.steerOut : 1);
     n.steer = toward(n.steer, t, rate * dt);
     // gaz/tormoz: to'xtab turib tormozni ushlab turish -> orqaga; orqaga ketayotib gaz -> tormoz
     var gas = r.throttle, brk = r.brake, rev = D.gear === 0;

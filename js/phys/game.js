@@ -35,7 +35,7 @@
     return 'oson';
   };
   P.cityTune = function (h, name, s, base, dt) {
-    var k = P.levelFor(name, s, base, dt), L = P.LEVELS[k]; h.level = k; h.muMax *= L.grip; h.brakeGrip = L.brake; h.brakeG = 3.0; h.steerIn = Math.max(5.2, h.steerIn) * L.steer; h.steerSpeedSlow = 0.15; h.escMin = L.esc; h.gripDriftBalance = Math.max(0, Math.min(1, h.gripDriftBalance + L.bal));
+    var k = P.levelFor(name, s, base, dt), L = P.LEVELS[k]; h.level = k; h.muMax *= L.grip; h.brakeGrip = L.brake; h.brakeG = 3.0; h.steerIn = Math.max(5.2, h.steerIn) * L.steer; h.steerSpeedSlow = 0.62; h.analogRate = 9; h.analogExpo = [1.2, 2.0];   // tezlikda rul og'irroq va silliqroq h.escMin = L.esc; h.gripDriftBalance = Math.max(0, Math.min(1, h.gripDriftBalance + L.bal));
     h.forceHeight = [s.type === 'van' && !s.service ? 0.58 : Math.max(0.30, 1.25 * h.comHeight - 0.35), 0.50];   // ilashish oshgani uchun baland mashina ag'darilmasin, burni haddan tashqari tushmasin
     h.steerCurve = [[0, 36], [50, 28], [100, 18], [200, 9], [300, 5]];
   };
@@ -114,7 +114,7 @@
     var v = car.phys || P.attach(car), r = v.raw, q = v.pub, B = v.body, R = B.R; if (v.world !== world || worldN !== G.colliders.length) v.world = P.cityWorld();
     // tashqaridan o'zgartirilgan joy/tezlik (mashina-mashina itarishi, teleport) — impuls sifatida qabul qilinadi
     var ex = car.x - q.x, ez = car.z - q.z, es = car.speed - q.s, el = car.lat - q.l, dh = car.heading - q.h; if (ex * ex + ez * ez > 9 || Math.abs(dh) > 0.02) { v.reset(car.x - Math.cos(car.heading) * v.off, car.z - Math.sin(car.heading) * v.off, car.heading, 0, 0, 0, 0.03); P.setSpeed(v, car.speed); } else { if (ex || ez) { B.p[0] += ex; B.p[2] += ez; v.prevP[0] += ex; v.prevP[2] += ez; } if (es || el) { B.v[0] += R[0] * es + R[6] * el; B.v[2] += R[2] * es + R[8] * el; } }
-    r.analog = !!inp.analog; r.steer = inp.analog ? (inp.steer < 0 ? -1 : 1) * Math.pow(Math.abs(inp.steer), 1.15) : inp.steer; r.throttle = Math.max(0, inp.fwd); r.brake = Math.max(0, -inp.fwd); r.handbrake = inp.hb ? 1 : 0; r.nitro = inp.nitro ? 1 : 0;
+    r.analog = !!inp.analog; r.steer = inp.analog ? P.stickCurve(inp.steer, v) : inp.steer; r.throttle = Math.max(0, inp.fwd); r.brake = Math.max(0, -inp.fwd); r.handbrake = inp.hb ? 1 : 0; r.nitro = inp.nitro ? 1 : 0;
     var g = pad(); if (g) { var x = g.axes[0] || 0, dz = 0.12; if (Math.abs(x) > dz) { r.steer = (x < 0 ? -1 : 1) * Math.pow((Math.abs(x) - dz) / (1 - dz), 1.6); r.analog = true; } r.throttle = Math.max(r.throttle, g.buttons[7].value); r.brake = Math.max(r.brake, g.buttons[6].value); if (g.buttons[0].pressed) r.handbrake = 1; if (g.buttons[2] && g.buttons[2].pressed) r.nitro = 1; if (edge(g, 5)) r.shift = 1; if (edge(g, 4)) r.shift = -1; if (edge(g, 3)) P.upright(car); }
     if (inp.noFuel) { if (v.dt.gear === 0) r.brake = v.fr.vx < -0.5 ? 0 : r.brake; r.throttle = 0; r.nitro = 0; }
     // nitro bak: 5 s yetadi, sekin to'ladi
