@@ -168,7 +168,7 @@ window.G = window.G || {};
       return null;
     });
     // o'zimiz Blender'da yasagan modellar (tools/pack-blender.js) — ixtiyoriy
-    var own = getPack('assets/models/blender.pack.gz?v=19').catch(function (e) {
+    var own = getPack('assets/models/blender.pack.gz?v=20').catch(function (e) {
       console.warn('[models] blender.pack yuklanmadi:', e && e.message);
       return null;
     });
