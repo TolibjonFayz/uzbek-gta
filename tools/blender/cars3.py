@@ -839,6 +839,12 @@ for g in C['grilles']:
                 z = lerp(min(zs), max(zs), i / (n + 1)); xs = [min(p[0] for p in q) + j * 0.02 for j in range(int((max(p[0] for p in q) - min(p[0] for p in q)) / 0.02) + 1)]
                 P = [pr.ray((x, z)) - pr.d * 0.014 for x in xs if inside((x, z), q) and pr.ray((x, z))]
                 if len(P) > 1: tube('uya', P, g.get('barw', 0.006), M[g.get('barm', 'Qora_yaltiroq')])
+        elif k == 'vbars':                               # tik panjaralar (BMW "buyragi")
+            xs_ = [p[0] for p in q]; n = g.get('n', 8)
+            for i in range(1, n + 1):
+                x = lerp(min(xs_), max(xs_), i / (n + 1)); zs_ = [min(p[1] for p in q) + j * 0.02 for j in range(int((max(p[1] for p in q) - min(p[1] for p in q)) / 0.02) + 1)]
+                P = [pr.ray((x, z)) - pr.d * 0.014 for z in zs_ if inside((x, z), q) and pr.ray((x, z))]
+                if len(P) > 1: tube('uya', P, g.get('barw', 0.006), M[g.get('barm', 'Qora_yaltiroq')])
         elif k == 'fog':
             x, z = centre(q); h = pr.ray((x, z))
             if g.get('slim'):
@@ -879,6 +885,35 @@ def badge(kind, x, z, s, m='Oltin'):
         N = 20 if GAME else 48; el = [(math.cos(2 * math.pi * i / N), 0.56 * math.sin(2 * math.pi * i / N)) for i in range(N)]
         tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.007)) for a, b_ in el], s * 0.075, M['Xrom'], True)
         prism('nishon', [((a * 0.92 + b_ * 0.34) * s * 0.86, b_ * 0.50 * s * 1.25) for a, b_ in H_EMB], h[0], B, -0.012, 0.011, M['Xrom'])
+        return
+    N = 20 if GAME else 48
+    ring = [(math.cos(2 * math.pi * i / N), math.sin(2 * math.pi * i / N)) for i in range(N)]
+    if C.get('emblem') == 'mercedes':                    # halqa ichida uch qirrali yulduz
+        tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.008)) for a, b_ in ring], s * 0.07, M['Xrom'], True)
+        star = []
+        for k in range(3):
+            t = math.pi / 2 + k * 2 * math.pi / 3
+            star += [(math.cos(t) * 0.97, math.sin(t) * 0.97), (math.cos(t + math.pi / 3) * 0.17, math.sin(t + math.pi / 3) * 0.17)]
+        prism('nishon', [(a * s, b_ * s) for a, b_ in star], h[0], B, -0.012, 0.012, M['Xrom'])
+        return
+    if C.get('emblem') == 'bmw':                         # qora halqa, ko'k-oq choraklar
+        prism('nishon', [(a * s, b_ * s) for a, b_ in ring], h[0], B, -0.012, 0.004, M['Qora_yaltiroq'])
+        for q in range(4):
+            arc = [(0, 0)] + [(math.cos(t) * 0.62, math.sin(t) * 0.62) for t in [math.pi / 2 * q + math.pi / 2 * j / 6 for j in range(7)]]
+            prism('nishon', [(a * s, b_ * s) for a, b_ in arc], h[0], B, -0.012, 0.006, M['Kok' if q % 2 == 0 else 'Raqam_foni'])
+        for r_ in (1.0, 0.64):
+            tube('nishon', [h[0] + B @ Vector((a * s * r_, b_ * s * r_, 0.006)) for a, b_ in ring], s * 0.05, M['Xrom'], True)
+        return
+    if C.get('emblem') == 'audi':                        # to'rtta halqa (s — bitta halqa radiusi)
+        for k in range(4):
+            cx = (k - 1.5) * 1.42
+            tube('nishon', [h[0] + B @ Vector(((a + cx) * s, b_ * s, 0.008)) for a, b_ in ring], s * 0.13, M['Xrom'], True)
+        return
+    if C.get('emblem') == 'vw':                          # halqa ichida V va W
+        prism('nishon', [(a * s, b_ * s) for a, b_ in ring], h[0], B, -0.012, 0.004, M['Qora_yaltiroq'])
+        tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.007)) for a, b_ in ring], s * 0.08, M['Xrom'], True)
+        for pl in ([(-0.50, 0.72), (0.0, -0.20), (0.50, 0.72)], [(-0.86, 0.36), (-0.44, -0.74), (0.0, 0.10), (0.44, -0.74), (0.86, 0.36)]):
+            tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.007)) for a, b_ in pl], s * 0.07, M['Xrom'])
         return
     if C.get('emblem') == 'kia':                         # qora oval ichida KIA
         N = 20 if GAME else 48; el = [(math.cos(2 * math.pi * i / N), 0.52 * math.sin(2 * math.pi * i / N)) for i in range(N)]
@@ -1035,6 +1070,13 @@ if C.get('exhaust'):
     p = Vector((x, -FN - 0.17, c_zb(FN) - 0.005))
     o = lathe('egzoz', [(0.024, 0.09), (0.03, 0.09), (0.03, -0.12)], 0, 0, 0, M['Alyuminiy'], 1, 24)
     o.rotation_euler = (0, 0, math.pi / 2); o.location = p; DET.append(o)
+if C.get('spare'):                                      # orqa eshikdagi zapaska (G-klass)
+    z, rr = C['spare']; h = hrear(0, z)
+    if h:
+        n = Vector((0, h[1].y, 0)).normalized()
+        disc('zapaska', rr, 0.24, h[0] + n * 0.13, n, M['Rezina'], 40, 0.035)
+        disc('zapaska_qopqoq', rr * 0.84, 0.03, h[0] + n * 0.255, n, M[C.get('spare_m', 'Qora_yaltiroq')], 40, 0.01)
+        disc('zapaska_halqa', rr * 0.88, 0.02, h[0] + n * 0.25, n, M['Xrom'], 40, 0.004)
 for f in C.get('washers', []):
     for sx in (1, -1):
         h = htop(sx * 0.3, f)
