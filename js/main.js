@@ -354,8 +354,9 @@ G.whenModelsReady(function () {
   function showCarInfo(car) {
     var s = car.spec;
     var kmh = Math.round(s.maxSpeed * 3.6);
+    var lv = G.Phys.LEVELS[(car.phys || G.Phys.attach(car)).data.level];
     el.carInfo.innerHTML = '<b>' + s.brand + ' ' + car.name + '</b> &nbsp; <span>' +
-      s.typeUz + ' • ' + s.len.toFixed(2) + ' m • max ' + kmh + ' km/soat</span>';
+      s.typeUz + ' • ' + s.len.toFixed(2) + ' m • max ' + kmh + ' km/soat</span>' + (lv ? ' &nbsp;<span class="lv-' + car.phys.data.level + '" style="opacity:1">Boshqarish: ' + lv.label + '</span>' : '');
     el.carInfo.style.display = 'block';
     carInfoTimer = 5;
   }

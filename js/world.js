@@ -1051,52 +1051,58 @@ window.G = window.G || {};
   }
 
   // ---------- ANHOR KANALI (burilish bilan) ----------
+  // yer tekisligi: kanal o'rni kesilgan (shakl y = -z, chunki tekislik yotqiziladi)
+  function groundWithCanal() {
+    var E = MAP + 300, a = 195, b = 209, c = 513, d = 527, sh = new THREE.Shape(), h = new THREE.Path();
+    sh.moveTo(-E, -E); sh.lineTo(E, -E); sh.lineTo(E, E); sh.lineTo(-E, E); sh.lineTo(-E, -E);
+    h.moveTo(a, MAP); h.lineTo(b, MAP); h.lineTo(b, -c); h.lineTo(MAP, -c); h.lineTo(MAP, -d); h.lineTo(a, -d); h.lineTo(a, MAP); sh.holes.push(h);
+    return new THREE.ShapeGeometry(sh);
+  }
   function buildCanal(scene) {
-    var CX = 202, W = 14, BEND_Z = 520;
-    var waterMat = new THREE.MeshPhongMaterial({ color: 0x2f7fb8, shininess: 140, transparent: true, opacity: 0.9 });
-    // vertikal qism
-    var seg1 = new THREE.Mesh(new THREE.PlaneGeometry(W, BEND_Z + MAP), waterMat);
-    seg1.rotation.x = -Math.PI / 2;
-    seg1.position.set(CX, 0.06, (BEND_Z - MAP) / 2);
-    scene.add(seg1);
-    // gorizontal qism (sharqqa)
-    var seg2 = new THREE.Mesh(new THREE.PlaneGeometry(MAP - CX, W), waterMat);
-    seg2.rotation.x = -Math.PI / 2;
-    seg2.position.set((CX + MAP) / 2, 0.06, BEND_Z);
-    scene.add(seg2);
-    // qirg'oqlar
-    var bankMat = G.mat(0xa8a094);
-    [-1, 1].forEach(function (s) {
-      var bank = G.box(1.6, 0.5, BEND_Z + MAP, bankMat);
-      bank.position.set(CX + s * (W / 2 + 0.8), 0.25, (BEND_Z - MAP) / 2);
-      scene.add(bank);
-      var bank2 = G.box(MAP - CX, 0.5, 1.6, bankMat);
-      bank2.position.set((CX + MAP) / 2, 0.25, BEND_Z + s * (W / 2 + 0.8));
-      scene.add(bank2);
-    });
-    // ko'prik panjaralari
-    G.ROADS.h.forEach(function (r) {
-      if (r.z > BEND_Z) return;
-      [-1, 1].forEach(function (s) {
-        var rail = G.box(W + 4, 1, 0.3, G.mat(0x7f8c99));
-        rail.position.set(CX, 0.9, r.z + s * (r.halfW + 0.3));
-        scene.add(rail);
+    var CX = 202, W = 14, BEND_Z = 520, x0 = CX - W / 2, x1 = CX + W / 2, z0 = BEND_Z - W / 2, z1 = BEND_Z + W / 2, DEPTH = 1.5, SWK = 4.5;
+    // suv yer sathidan pastda (yer tekisligida teshik: buildWorld), yo'llar ustidan ko'prik bo'lib o'tadi
+    var cv = document.createElement('canvas'); cv.width = cv.height = 256; var c2 = cv.getContext('2d'); c2.fillStyle = '#d6e6ee'; c2.fillRect(0, 0, 256, 256);
+    for (var q = 0; q < 260; q++) { c2.strokeStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(70,120,150,.28)'; c2.lineWidth = 1 + Math.random() * 2; var wx = Math.random() * 256, wy = Math.random() * 256, wl = 10 + Math.random() * 34; c2.beginPath(); c2.moveTo(wx, wy); c2.quadraticCurveTo(wx + wl / 2, wy - 5, wx + wl, wy); c2.stroke(); }
+    function water(w, d, x, z) {
+      var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 7, d / 7);
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshPhongMaterial({ color: 0x2f6f8c, map: t, shininess: 70, specular: 0x4a6470 }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, -DEPTH + 0.35, z); m.receiveShadow = true;
+      m.onBeforeRender = function () { var T = performance.now() * 0.00006; if (w > d) t.offset.x = -T % 1; else t.offset.y = T % 1; }; scene.add(m);
+    }
+    water(W, z1 + MAP, CX, (z1 - MAP) / 2); water(MAP - x1, W, (x1 + MAP) / 2, BEND_Z);
+    var stone = G.mat(0xa8a094), metal = G.mat(0x4f5f6c), under = G.mat(0x77756f);
+    // qirg'oq: ichki devor + parapet + panjara, ko'priklarda uzilgan. Panjara — to'siq (mashina ham, odam ham o'tmaydi)
+    function bank(vertical, at, a, b, side) {
+      var roads = (vertical ? G.ROADS.h : G.ROADS.v).map(function (r) { return [(vertical ? r.z : r.x) - r.halfW - SWK, (vertical ? r.z : r.x) + r.halfW + SWK]; }).filter(function (g) { return g[1] > a && g[0] < b; }).sort(function (m, n) { return m[0] - n[0]; });
+      function bx(w, h, len, off, y, mat, mid) { var m = vertical ? G.box(w, h, len, mat) : G.box(len, h, w, mat); if (vertical) m.position.set(at + side * off, y, mid); else m.position.set(mid, y, at + side * off); m.receiveShadow = true; scene.add(m); }
+      bx(0.6, DEPTH + 0.02, b - a, 0.3, -DEPTH / 2 - 0.01, stone, (a + b) / 2);           // suv ichidagi devor (ko'prik ostida ham)
+      var from = a; roads.concat([[b, b]]).forEach(function (g) {
+        var len = g[0] - from, mid = (g[0] + from) / 2;
+        if (len > 0.5) {
+          bx(0.7, 0.45, len, 0.35, 0.225, stone, mid); bx(0.08, 0.08, len, 0.35, 1.08, metal, mid); bx(0.05, 0.05, len, 0.35, 0.76, metal, mid);
+          var n = Math.max(1, Math.round(len / 3.2)), geo = new THREE.BoxGeometry(0.09, 0.62, 0.09), im = new THREE.InstancedMesh(geo, metal, n + 1), M = new THREE.Matrix4();
+          for (var k = 0; k <= n; k++) { var u = from + 0.06 + (len - 0.12) * k / n; M.makeTranslation(vertical ? at + side * 0.35 : u, 0.76, vertical ? u : at + side * 0.35); im.setMatrixAt(k, M); } im.frustumCulled = false; scene.add(im);
+          if (vertical) G.addCollider(at + side * 0.35, mid, 0.35, len / 2); else G.addCollider(mid, at + side * 0.35, len / 2, 0.35);
+        } from = g[1];
       });
-    });
-    G.ROADS.v.forEach(function (r) {
-      if (r.x < CX + 10) return;
-      [-1, 1].forEach(function (s) {
-        var rail = G.box(0.3, 1, W + 4, G.mat(0x7f8c99));
-        rail.position.set(r.x + s * (r.halfW + 0.3), 0.9, BEND_Z);
-        scene.add(rail);
+    }
+    bank(true, x0, -MAP, z1 + 0.7, -1); bank(true, x1, -MAP, z0, 1); bank(false, z0, x1, MAP, -1); bank(false, z1, x0, MAP, 1);
+    // ko'priklar: chet to'sini va panjarasi (trotuarning tashqi chetida)
+    function bridge(vertical, pos, halfW) {
+      [-1, 1].forEach(function (s) { var o = pos + s * (halfW + SWK - 0.15), L = W + 1.4;
+        [[0.35, 0.75, -0.13, under], [0.3, 0.35, 0.40, stone], [0.1, 0.1, 1.12, metal], [0.06, 0.06, 0.82, metal]].forEach(function (g) { var m = vertical ? G.box(g[0], g[1], L, g[3]) : G.box(L, g[1], g[0], g[3]); m.position.set(vertical ? o : CX, g[2], vertical ? BEND_Z : o); m.castShadow = true; scene.add(m); });
+        for (var k = -4; k <= 4; k++) { var p = G.box(0.09, 0.6, 0.09, metal); p.position.set(vertical ? o : CX + k * L / 8.4, 0.82, vertical ? BEND_Z + k * L / 8.4 : o); scene.add(p); }
+        if (vertical) G.addCollider(o, BEND_Z, 0.17, L / 2); else G.addCollider(CX, o, L / 2, 0.17);
       });
-    });
+    }
+    G.ROADS.h.forEach(function (r) { if (r.z < z0) bridge(false, r.z, r.halfW); });
+    G.ROADS.v.forEach(function (r) { if (r.x > x1) bridge(true, r.x, r.halfW); });
     // kanal bo'yi daraxtlari
     for (var z = -MAP + 30; z < BEND_Z - 10; z += 32) {
       var nearRoad = G.ROADS.h.some(function (r) { return Math.abs(z - r.z) < 18; });
       if (!nearRoad) {
         plantTree(CX - W / 2 - 5, z, true);
-        plantTree(CX + W / 2 + 5, z + 14, true);
+        if (z + 14 < z0 - 4) plantTree(CX + W / 2 + 5, z + 14, true);   // burilishda suvga tushib qolmasin
       }
     }
     for (var x = CX + 30; x < MAP - 30; x += 32) {
@@ -1447,7 +1453,7 @@ window.G = window.G || {};
   G.buildWorld = function (scene) {
     buildTrafficRoads();
 
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP * 2 + 600, MAP * 2 + 600), G.groundMat(0x5e7049, 'grass', 7));
+    var ground = new THREE.Mesh(groundWithCanal(), G.groundMat(0x5e7049, 'grass', 7));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.05;
     ground.receiveShadow = true;

@@ -32,12 +32,12 @@
       for (k = 0; k < N; k++) {
         // yarim-oshkormas integratsiya: bo'ylama shina juda qattiq prujina, oddiy usul tebranib ketadi
         var ar = om * r, ab = ar < 0 ? -ar : ar, den = av > ab ? av : ab; if (den < d.vMin) den = d.vMin;
-        sx = (ar - vx) / den / kp; s = Math.sqrt(sx * sx + sy * sy); var f0 = muOverS(s, mu, d.muSlide, d.slideAt) * F * sx;
+        sx = (ar - vx) / den / kp; s = Math.sqrt(sx * sx + sy * sy); var f0 = muOverS(s, mu, d.muSlide, d.slideAt) * F * sx * (sx < 0 && w.Tb > 5 ? d.brakeGrip : 1);
         var a2 = ar + 0.2, b2 = a2 < 0 ? -a2 : a2, d2 = av > b2 ? av : b2; if (d2 < d.vMin) d2 = d.vMin;
-        var s2 = (a2 - vx) / d2 / kp, f2 = muOverS(Math.sqrt(s2 * s2 + sy * sy), mu, d.muSlide, d.slideAt) * F * s2, dF = (f2 - f0) / 0.2 * r; if (dF < 0) dF = 0;
+        var s2 = (a2 - vx) / d2 / kp, f2 = muOverS(Math.sqrt(s2 * s2 + sy * sy), mu, d.muSlide, d.slideAt) * F * s2 * (s2 < 0 && w.Tb > 5 ? d.brakeGrip : 1), dF = (f2 - f0) / 0.2 * r; if (dF < 0) dF = 0;
         var Ie = I + h * r * dF; om += h * (w.Td - r * f0) / Ie; x = Tb * h / Ie; om = om > x ? om - x : om < -x ? om + x : 0;
         ar = om * r; ab = ar < 0 ? -ar : ar; den = av > ab ? av : ab; if (den < d.vMin) den = d.vMin;
-        sx = (ar - vx) / den / kp; s = Math.sqrt(sx * sx + sy * sy); q = muOverS(s, mu, d.muSlide, d.slideAt) * F; Fx += q * sx; Fy -= q * sy;
+        sx = (ar - vx) / den / kp; s = Math.sqrt(sx * sx + sy * sy); q = muOverS(s, mu, d.muSlide, d.slideAt) * F; Fx += q * sx * (sx < 0 && w.Tb > 5 ? d.brakeGrip : 1); Fy -= q * sy;
       }
       Fx /= N; Fy *= latK / N;
       // past tezlik: haqiqiy turish ishqalanishi (prujina-dempfer), mu*Fz bilan cheklangan

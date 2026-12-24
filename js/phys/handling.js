@@ -91,6 +91,7 @@
     // --- shina (4-bo'lim) ---
     muSlide: 0.82,            // to'liq sirpanishdagi ilashish / eng katta ilashish
     slideAt: 3.0,             // birlashgan sirpanish s shu qiymatga yetganda to'liq sirpanish
+    brakeGrip: 1,             // tormozda bo'ylama ilashish ko'paytuvchisi (shahar mashinalarida > 1)
     kappaPeak: 0.12,          // bo'ylama sirpanish cho'qqisi
     loadSens: 0.045,           // yuk ortganda ilashish koeffitsiyentining pasayishi
     relaxLen: 0.30,           // m: yon kuch shuncha yo'lda to'planadi
@@ -114,6 +115,7 @@
     // --- yordamchilar --- (0..1)
     abs: 1, tc: 0.7, esc: 0.6, driftAssist: 1,
     // --- drift (8-bo'lim) --- umumiy slayder: gripDriftBalance (0 — ilashish, 1 — drift)
+    driftAuto: 1,             // 1 — har usulda kiradi; 0 — faqat qo'l tormozi (Drift tugmasi) bilan
     driftMinSpeed: 45, driftTapMax: 0.50, driftExit: 0.45,
     driftGrip: [0.85, 0.72],  // drift paytida orqa yon ilashish: balans 0 -> 1
     driftAngle: [13, 30, 44], // qarshi rul / rul markazda / to'liq ichkariga, daraja

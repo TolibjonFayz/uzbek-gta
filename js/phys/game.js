@@ -17,12 +17,29 @@
     var exact = B.model === name, vol = s.len * s.wid * s.roofH; h.mass = exact ? B.mass : Math.round(vol * (s.type === 'van' && !s.service ? 95 : 114));
     var t = P.curve(T100, s.accel), e = 0.5 * h.mass * 771.6; if (!exact || base === 'muscle' || base === 'suv') { h.power = Math.round(e / (t * (t < 5 ? 0.45 : t < 8.5 ? 0.47 : 0.42)) / 1000); h.topSpeed = Math.round(s.maxSpeed * 3.6); }
     h.comHeight = B.comHeight * Math.pow(s.roofH / B.height, 0.6); if (s.type === 'van') { h.comHeight = 0.29 * s.roofH; h.muMax = 0.95; } if (s.service) { h.comHeight = 0.30 * s.roofH; h.clearance = 0.32; h.muMax = 0.88; h.rideHz = [1.7, 1.8]; h.arb = [0.3, 0.3]; h.bumpTravel = 0.12; h.steerIn = 3.4; }
-    h.frontShare = dt === 'fwd' ? 1 : dt === 'rwd' ? 0 : B.frontShare > 0 ? B.frontShare : 0.4; if (dt === 'awd' && base === 'sport') { h.lsd = [0.25, 0.45]; h.gripDriftBalance = 0.4; } if (dt === 'rwd' && base === 'compact') { h.lsd = [0, 0.2]; h.frontWeight = 0.5; } if (dt === 'fwd') { h.lsd = [0.2, 0]; if (base !== 'compact') h.frontWeight = 0.59; }
+    h.frontShare = dt === 'fwd' ? 1 : dt === 'rwd' ? 0 : B.frontShare > 0 ? B.frontShare : 0.4; if (dt === 'awd' && base === 'sport') { h.lsd = [0.25, 0.45]; h.gripDriftBalance = 0.4; } if (dt === 'rwd' && base === 'compact') { h.lsd = [0, 0.2]; h.frontWeight = 0.5; h.gripRear = 1.16; } if (dt === 'fwd') { h.lsd = [0.2, 0]; if (base !== 'compact') h.frontWeight = 0.59; }
     if (base === 'compact' && !exact && s.type !== 'van') h.muMax = 1.02 + Math.max(0, s.accel - 7) * 0.02;
     if (base === 'sport' && s.accel < 12) { h.muMax = 1.18; h.rideHz = [1.6, 1.65]; h.arb = [0.2, 0.12]; h.gripDriftBalance = 0.45; h.bumpTravel = 0.095; }
-    P.applySettings(h); return h;
+    P.cityTune(h, name, s, base, dt); P.applySettings(h); return h;
   };
-  P.applySettings = function (h) { var a = P.ASSISTS[SET.assist] || P.ASSISTS.balanced, b = P.HANDLING[h.base || 'sport']; for (var k in a) h[k] = a[k]; if (h.bal0 === undefined) { h.bal0 = h.gripDriftBalance; h.gr0 = h.gripRear; } h.gripDriftBalance = Math.max(0, Math.min(1, h.bal0 + SET.drift)); h.gripRear = h.gr0 * (1 - 0.10 * SET.drift); h.counterSteer = Math.max(0, h.counterSteer + (h.counterSteer > 0 ? 0.2 * SET.drift : 0)); };
+  // shahar uchun qulay sozlash: kuchli tormoz, tez javob beradigan rul; mashinaning boshqarish darajasi
+  // grip: yon ilashish, brake: tormoz, steer: rul tezligi, esc: barqarorlik (eng kami), bal: driftga moyillik
+  P.LEVELS = {
+    oson: { label: 'Oson', stars: 1, grip: 1.50, brake: 1.22, steer: 1.45, esc: 1.0, bal: -0.10 },
+    orta: { label: "O'rta", stars: 2, grip: 1.38, brake: 1.20, steer: 1.30, esc: 0.75, bal: 0 },
+    qiyin: { label: 'Qiyin', stars: 3, grip: 1.26, brake: 1.18, steer: 1.12, esc: 0.45, bal: 0.10 }
+  };
+  P.levelFor = function (name, s, base, dt) {
+    if (s.service || base === 'muscle' || /Lamborghini|Mazda|quattro/.test(name)) return 'qiyin';
+    if (dt === 'rwd' && base === 'sport' || base === 'suv' && s.len > 4.6 || base === 'supercar' || s.type === 'van') return 'orta';
+    return 'oson';
+  };
+  P.cityTune = function (h, name, s, base, dt) {
+    var k = P.levelFor(name, s, base, dt), L = P.LEVELS[k]; h.level = k; h.muMax *= L.grip; h.brakeGrip = L.brake; h.brakeG = 3.0; h.steerIn = Math.max(5.2, h.steerIn) * L.steer; h.steerSpeedSlow = 0.15; h.escMin = L.esc; h.gripDriftBalance = Math.max(0, Math.min(1, h.gripDriftBalance + L.bal));
+    h.forceHeight = [s.type === 'van' && !s.service ? 0.58 : Math.max(0.30, 1.25 * h.comHeight - 0.35), 0.50];   // ilashish oshgani uchun baland mashina ag'darilmasin, burni haddan tashqari tushmasin
+    h.steerCurve = [[0, 36], [50, 28], [100, 18], [200, 9], [300, 5]];
+  };
+  P.applySettings = function (h) { var a = P.ASSISTS[SET.assist] || P.ASSISTS.balanced, b = P.HANDLING[h.base || 'sport']; for (var k in a) h[k] = a[k]; if (SET.assist !== 'pro' && h.escMin) h.esc = Math.max(h.esc, h.escMin); if (h.bal0 === undefined) { h.bal0 = h.gripDriftBalance; h.gr0 = h.gripRear; } h.gripDriftBalance = Math.max(0, Math.min(1, h.bal0 + SET.drift)); h.gripRear = h.gr0 * (1 - 0.10 * SET.drift); h.driftAuto = !h.level || h.level === 'qiyin' || SET.drift > 0 ? 1 : 0; h.counterSteer = Math.max(0, h.counterSteer + (h.counterSteer > 0 ? 0.2 * SET.drift : 0)); };
 
   // --- shahar dunyosi: devorlar (G.colliders), trotuar plitalari, yuza turi, sinadigan buyumlar ---
   var paved = {}, PC = 48;
@@ -97,7 +114,7 @@
     var v = car.phys || P.attach(car), r = v.raw, q = v.pub, B = v.body, R = B.R; if (v.world !== world || worldN !== G.colliders.length) v.world = P.cityWorld();
     // tashqaridan o'zgartirilgan joy/tezlik (mashina-mashina itarishi, teleport) — impuls sifatida qabul qilinadi
     var ex = car.x - q.x, ez = car.z - q.z, es = car.speed - q.s, el = car.lat - q.l, dh = car.heading - q.h; if (ex * ex + ez * ez > 9 || Math.abs(dh) > 0.02) { v.reset(car.x - Math.cos(car.heading) * v.off, car.z - Math.sin(car.heading) * v.off, car.heading, 0, 0, 0, 0.03); P.setSpeed(v, car.speed); } else { if (ex || ez) { B.p[0] += ex; B.p[2] += ez; v.prevP[0] += ex; v.prevP[2] += ez; } if (es || el) { B.v[0] += R[0] * es + R[6] * el; B.v[2] += R[2] * es + R[8] * el; } }
-    r.analog = !!inp.analog; r.steer = inp.analog ? (inp.steer < 0 ? -1 : 1) * Math.pow(Math.abs(inp.steer), 1.45) : inp.steer; r.throttle = Math.max(0, inp.fwd); r.brake = Math.max(0, -inp.fwd); r.handbrake = inp.hb ? 1 : 0; r.nitro = inp.nitro ? 1 : 0;
+    r.analog = !!inp.analog; r.steer = inp.analog ? (inp.steer < 0 ? -1 : 1) * Math.pow(Math.abs(inp.steer), 1.15) : inp.steer; r.throttle = Math.max(0, inp.fwd); r.brake = Math.max(0, -inp.fwd); r.handbrake = inp.hb ? 1 : 0; r.nitro = inp.nitro ? 1 : 0;
     var g = pad(); if (g) { var x = g.axes[0] || 0, dz = 0.12; if (Math.abs(x) > dz) { r.steer = (x < 0 ? -1 : 1) * Math.pow((Math.abs(x) - dz) / (1 - dz), 1.6); r.analog = true; } r.throttle = Math.max(r.throttle, g.buttons[7].value); r.brake = Math.max(r.brake, g.buttons[6].value); if (g.buttons[0].pressed) r.handbrake = 1; if (g.buttons[2] && g.buttons[2].pressed) r.nitro = 1; if (edge(g, 5)) r.shift = 1; if (edge(g, 4)) r.shift = -1; if (edge(g, 3)) P.upright(car); }
     if (inp.noFuel) { if (v.dt.gear === 0) r.brake = v.fr.vx < -0.5 ? 0 : r.brake; r.throttle = 0; r.nitro = 0; }
     // nitro bak: 5 s yetadi, sekin to'ladi

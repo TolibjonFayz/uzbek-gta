@@ -23,9 +23,9 @@
       var need = 0.75 - 0.35 * bal;                                        // kerakli rul: driftga moyil mashinada kamroq
       if (ok && A > 0) {
         if (n.handbrake > 0.5 && as > 0.3) enter(s, 'handbrake', dir);
-        else if (s.tap < 0 && as > need) { enter(s, 'brake', dir); s.tap = 0; }
-        else if (s.lift < 0 && as > need) { enter(s, 'throttle', dir); s.lift = 0; }
-        else if (s.flick > 0 && as > need && r.throttle > 0.2) { enter(s, 'flick', dir); s.flick = 0; }
+        else if (d.driftAuto && s.tap < 0 && as > need) { enter(s, 'brake', dir); s.tap = 0; }
+        else if (d.driftAuto && s.lift < 0 && as > need) { enter(s, 'throttle', dir); s.lift = 0; }
+        else if (d.driftAuto && s.flick > 0 && as > need && r.throttle > 0.2) { enter(s, 'flick', dir); s.flick = 0; }
         else { var nd = f.beta < 0 ? 1 : -1; if (Math.abs(f.beta) > 13 * D && n.throttle > 0.4 && (st * nd > 0.2 || bal > 0.5) && n.brake < 0.1) { s.dir = nd; s.state = DRIFT; s.t = 0; s.how = 'power'; s.time = 0; } }
       }
       if (s.state === EXIT && s.t > d.driftExit) { s.state = GRIP; s.t = 0; }

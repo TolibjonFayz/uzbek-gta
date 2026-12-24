@@ -44,9 +44,9 @@
       var hb = a ? d.handbrakeG * d.mass * P.CONST.gravity * r * 0.5 * n.handbrake : 0;
       for (i = 0; i < 2; i++) {
         w = W[a * 2 + i]; var cap = w.mu * w.fz * r, sy = w.alpha / d.aPk[a], room = Math.sqrt(Math.max(0.12, 1 - Math.min(1, sy * sy) * 0.9)), b = bt * (a ? 1 - d.brakeBias : d.brakeBias) * 0.5;
-        if (a && w.grounded && w.mu > 0 && b > cap * d.rearValve) b = cap * d.rearValve;   // orqa tormoz klapani: orqa g'ildirak olddan oldin qulflanmaydi
+        if (a && w.grounded && w.mu > 0 && b > cap * d.brakeGrip * d.rearValve) b = cap * d.brakeGrip * d.rearValve;   // orqa tormoz klapani: orqa g'ildirak olddan oldin qulflanmaydi
         // ABS/TC: shina ko'tara oladigan momentdan oshirmaydi (kuch darajasi 0..1)
-        if (d.abs > 0 && w.grounded && Math.abs(w.vx) > 2 && cap > 0) { var ba = cap * 0.97 * room; if (b > ba) { b += (ba - b) * d.abs; D.absOn = 1; } }
+        if (d.abs > 0 && w.grounded && Math.abs(w.vx) > 2 && cap > 0) { var ba = cap * d.brakeGrip * 0.97 * room; if (b > ba) { b += (ba - b) * d.abs; D.absOn = 1; } }
         if (d.tc > 0 && w.grounded && share > 0 && !drifting) { var ma = cap * room * (1 - 0.55 * P.smooth(0.9, 1.7, w.kappa / d.kappaPeak)) + ie * 26; if (w.Td > ma && ratio > 0) { w.Td += (ma - w.Td) * Math.min(1, d.tc * 1.4); D.tcOn = 1; } }
         if (drifting && d.driftAssist > 0 && share > 0 && w.grounded) { var da = cap * (d.driftDrive[0] + d.driftDrive[1] * thr * thr) + ie * 10; if (w.Td > da) w.Td += (da - w.Td) * v.drift.k * d.driftAssist; }
         w.Tb = b + hb;
