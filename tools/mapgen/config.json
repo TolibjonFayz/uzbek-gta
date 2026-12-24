@@ -1,0 +1,33 @@
+{
+  "origin": {
+    "lat": 41.3111,
+    "lon": 69.2797,
+    "note": "Amir Temur maydoni; 2-qadamda OSM bilan tekshiriladi"
+  },
+  "pilot": {
+    "south": 41.3043,
+    "west": 69.2707,
+    "north": 41.3179,
+    "east": 69.2887
+  },
+  "sources": {
+    "osm": {
+      "file": "uzbekistan-261223.osm.pbf",
+      "url": "https://download.geofabrik.de/asia/uzbekistan/uzbekistan-261223.osm.pbf",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors"
+    },
+    "dem": {
+      "file": "Copernicus_DSM_COG_10_N41_00_E069_00_DEM.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E069_00_DEM/Copernicus_DSM_COG_10_N41_00_E069_00_DEM.tif",
+      "licence": "Copernicus DEM GLO-30 licence",
+      "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    },
+    "overture": {
+      "file": "overture_buildings_2026-12-16.0_pilot.parquet",
+      "release": "2026-12-16.0",
+      "licence": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; building footprints: Microsoft"
+    }
+  }
+}

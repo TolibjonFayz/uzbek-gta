@@ -22,3 +22,9 @@ art/v3/
 art/v2_backup/
 art/city/
 art/start/
+
+# Xarita: xom geodata katta, qayta yuklanadi (tools/mapgen/fetch.py), manifest saqlanadi
+data/raw/
+tools/mapgen/.venv/
+tools/mapgen/__pycache__/
+data/build/

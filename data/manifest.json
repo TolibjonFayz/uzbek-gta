@@ -1,0 +1,23 @@
+{
+ "dem": {
+  "file": "Copernicus_DSM_COG_10_N41_00_E069_00_DEM.tif",
+  "sha256": "0f272688f6528e9d4e8fbb51c4d4f081225696944c04dc7d570360170111fbe2",
+  "bytes": 41475165,
+  "downloaded": "2026-12-25",
+  "licence": "Copernicus DEM GLO-30 licence"
+ },
+ "overture": {
+  "file": "overture_buildings_2026-12-16.0_pilot.parquet",
+  "sha256": "b7b8ca625a71c56967eeea34eaa1ad26f95d2d57ad6d0e860e353c399d5763a0",
+  "bytes": 250766,
+  "downloaded": "2026-12-25",
+  "licence": "ODbL 1.0"
+ },
+ "osm": {
+  "file": "uzbekistan-261223.osm.pbf",
+  "sha256": "6bd163fde4e544d0e607238738c78a38bb21f779bb5b025a20fd5ecbb9d5c988",
+  "bytes": 126693841,
+  "downloaded": "2026-12-25",
+  "licence": "ODbL 1.0"
+ }
+}

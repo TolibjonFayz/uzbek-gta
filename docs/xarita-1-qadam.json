@@ -1,0 +1,218 @@
+{
+ "osm_snapshot": "2026-12-23T21:21:27Z",
+ "area_km2": 2.277,
+ "roads": {
+  "count": 512,
+  "km": 49.48,
+  "foot_and_other_km": 60.04,
+  "by_class": {
+   "service": [
+    294,
+    23.35
+   ],
+   "primary": [
+    103,
+    12.07
+   ],
+   "residential": [
+    67,
+    8.98
+   ],
+   "secondary": [
+    24,
+    2.4
+   ],
+   "living_street": [
+    11,
+    1.77
+   ],
+   "tertiary": [
+    5,
+    0.67
+   ],
+   "primary_link": [
+    6,
+    0.14
+   ],
+   "secondary_link": [
+    2,
+    0.1
+   ]
+  },
+  "pct_lanes": [
+   18.8,
+   25.3
+  ],
+  "pct_width": [
+   0.0,
+   0.0
+  ],
+  "pct_oneway": [
+   38.7,
+   45.9
+  ],
+  "pct_name": [
+   41.0,
+   53.7
+  ],
+  "pct_maxspeed": [
+   39.5,
+   51.1
+  ],
+  "pct_surface": [
+   26.6,
+   34.0
+  ],
+  "pct_turn:lanes": [
+   4.1,
+   5.7
+  ],
+  "pct_bridge": [
+   0.0,
+   0.0
+  ],
+  "pct_tunnel": [
+   0.0,
+   0.0
+  ],
+  "pct_layer": [
+   0.0,
+   0.0
+  ],
+  "main_roads_lanes_pct_km": 73.9
+ },
+ "buildings_osm": {
+  "count": 378,
+  "footprint_ha": 48.6,
+  "pct_height": 16.9,
+  "pct_levels": 63.5,
+  "pct_height_or_levels": 76.7,
+  "pct_name": 20.9,
+  "pct_colour": 0.0,
+  "pct_material": 2.1,
+  "roof_shape": 17,
+  "parts": 379,
+  "invalid": [],
+  "types": [
+   [
+    "yes",
+    317
+   ],
+   [
+    "apartments",
+    26
+   ],
+   [
+    "commercial",
+    8
+   ],
+   [
+    "university",
+    5
+   ],
+   [
+    "office",
+    3
+   ],
+   [
+    "roof",
+    3
+   ],
+   [
+    "garages",
+    3
+   ],
+   [
+    "carport",
+    3
+   ],
+   [
+    "school",
+    2
+   ],
+   [
+    "hotel",
+    2
+   ],
+   [
+    "civic",
+    1
+   ],
+   [
+    "museum",
+    1
+   ],
+   [
+    "retail",
+    1
+   ],
+   [
+    "kindergarten",
+    1
+   ]
+  ]
+ },
+ "overture": {
+  "in_area": 543,
+  "sources": [
+   [
+    "OpenStreetMap",
+    379
+   ],
+   [
+    "Microsoft ML Buildings",
+    164
+   ]
+  ],
+  "add_no_overlap": 164,
+  "add_sources": [
+   [
+    "Microsoft ML Buildings",
+    164
+   ]
+  ],
+  "add_with_height": 0,
+  "add_under_20m2": 34,
+  "partial_overlap_not_added": 0,
+  "osm_non_buildings_skipped": [
+   "w1474555626@2"
+  ],
+  "add_crossing_road_centerline": 0,
+  "fills_height_for_osm": 0
+ },
+ "merged_buildings": {
+  "total": 542,
+  "height_known": 290,
+  "pct_height_real": 53.5,
+  "pct_height_estimated": 46.5
+ },
+ "points": {
+  "trees": 834,
+  "traffic_signals": 54,
+  "crossings": 177,
+  "bus_stops": 21,
+  "metro_entrances": 7,
+  "shops": 73,
+  "amenities": 240,
+  "street_lamps": 2,
+  "fountains": 33
+ },
+ "lines": {
+  "tree_row_m": 1746,
+  "canal_m": 0,
+  "ditch_drain_m": 96,
+  "tram_m": 0,
+  "parks": 7
+ },
+ "dem": {
+  "crs": "EPSG:4326",
+  "cells": [
+   49,
+   65
+  ],
+  "min_m": 441.7,
+  "max_m": 485.7,
+  "median_m": 455.6,
+  "nodata": 0
+ }
+}
