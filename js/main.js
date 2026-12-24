@@ -155,7 +155,7 @@ G.whenModelsReady(function () {
   // ---------- BOSHQARUV ----------
   var keys = {};
   var joy = { x: 0, y: 0, active: false };
-  var mobile = { crouchToggle: false, brakeHeld: false, jumpPressed: false, fastTime: false };
+  var mobile = { crouchToggle: false, brakeHeld: false, gas: false, brake: false, jumpPressed: false, fastTime: false };
 
   window.addEventListener('keydown', function (e) {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight'].indexOf(e.code) >= 0) e.preventDefault();
@@ -185,7 +185,12 @@ G.whenModelsReady(function () {
     if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) turn += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) turn -= 1;
-    if (joy.active) { fwd += joy.y; turn += joy.x; }
+    if (state.mode === 'drive') {
+      // telefonda: joystik — faqat rul, gaz va tormoz alohida pedallarda (burilganda gaz kamaymaydi)
+      if (joy.active) turn += G.clamp(joy.x * 1.2, -1, 1);
+      if (mobile.gas) fwd += 1;
+      if (mobile.brake) fwd -= 1;
+    } else if (joy.active) { fwd += joy.y; turn += joy.x; }
     return { fwd: G.clamp(fwd, -1, 1), turn: G.clamp(turn, -1, 1) };
   }
   function wantJump() { return keys['Space'] || mobile.jumpPressed; }
@@ -255,6 +260,8 @@ G.whenModelsReady(function () {
     songKeyHint: document.getElementById('songKeyHint'),
     speedo: document.getElementById('speedo'),
     speedVal: document.getElementById('speedVal'),
+    gear: document.getElementById('gearVal'),
+    rpm: document.getElementById('rpmFill'),
     hint: document.getElementById('hint'),
     controlsBox: document.getElementById('controlsBox'),
     locName: document.getElementById('locName'),
@@ -347,7 +354,10 @@ G.whenModelsReady(function () {
     el.speedo.style.display = drive ? 'block' : 'none';
     fuelBar.style.display = drive ? 'block' : 'none';
     if (!drive) el.carInfo.style.display = 'none';
+    document.body.classList.toggle('driving', drive);
+    if (!drive) { mobile.gas = mobile.brake = mobile.brakeHeld = false; }
     if (G.IS_TOUCH) {
+      document.getElementById('pedals').style.display = drive ? 'flex' : 'none';
       el.songKeyHint.textContent = "[🎵 — keyingi qo'shiq]";
       document.getElementById('mbJump').style.display = drive ? 'none' : 'flex';
       document.getElementById('mbCrouch').style.display = drive ? 'none' : 'flex';
@@ -362,7 +372,7 @@ G.whenModelsReady(function () {
       el.controlsBox.style.display = 'none';
     } else {
       el.controlsBox.innerHTML = drive
-        ? "<b>W/S</b> gaz / tormoz<br><b>A/D</b> rul<br><b>Space</b> qo'l tormozi<br><b>V</b> salon kamerasi<br><b>M</b> keyingi qo'shiq<br><b>H</b> klakson<br><b>E</b> stansiya (yoqilgi/tuzatish)<br><b>X</b> xarita · <b>B</b> reyting<br><b>Enter</b> tushish"
+        ? "<b>W/S</b> gaz / tormoz<br><b>A/D</b> rul<br><b>Space</b> qo'l tormozi (drift)<br><b>V</b> salon kamerasi<br><b>M</b> keyingi qo'shiq<br><b>H</b> klakson<br><b>E</b> stansiya (yoqilgi/tuzatish)<br><b>X</b> xarita · <b>B</b> reyting<br><b>Enter</b> tushish"
         : "<b>W/S</b> oldinga / orqaga<br><b>A/D</b> burilish<br><b>Shift</b> yugurish<br><b>Space</b> sakrash<br><b>Ctrl</b> o'tirish<br><b>F</b> musht<br><b>E</b> ovqat olish<br><b>X</b> xarita · <b>B</b> reyting<br><b>Enter</b> mashinaga minish";
     }
   }
@@ -621,6 +631,13 @@ G.whenModelsReady(function () {
       document.getElementById('mbCrouch').classList.toggle('on', mobile.crouchToggle);
     });
     bindBtn('mbBrake', function () { mobile.brakeHeld = true; }, function () { mobile.brakeHeld = false; });
+    ['gas', 'brake'].forEach(function (k) {
+      var pd = document.getElementById(k === 'gas' ? 'pdGas' : 'pdBrake');
+      function set(v) { return function (e) { if (e.cancelable) e.preventDefault(); mobile[k] = v; pd.classList.toggle('on', v); }; }
+      pd.addEventListener('touchstart', set(true), { passive: false });
+      pd.addEventListener('touchend', set(false), { passive: false });
+      pd.addEventListener('touchcancel', set(false));
+    });
     bindBtn('mbView', function () { if (state.mode === 'drive') state.interiorView = !state.interiorView; });
     bindBtn('mbMusic', function () { if (state.mode === 'drive') { G.radio.next(); updateSongBar(); } });
     bindBtn('mbHorn', function () { if (state.mode === 'drive') G.sfx.horn(); });
@@ -753,8 +770,8 @@ G.whenModelsReady(function () {
   function updateBodyMotion(car, dt) {
     if (dt <= 0) return;
     // fizikadagi haqiqiy tezlanishlar: bo'ylama (_ax) — sho'ng'ish/cho'kish, ko'ndalang (_ay) — qiyshayish
-    var tp = G.clamp((car._ax || 0) * 0.0045, -0.055, 0.04);              // + burni ko'tariladi
-    var tr = G.clamp(-(car._ay || 0) * 0.0068, -0.085, 0.085);
+    var tp = G.clamp((car._ax || 0) * 0.0052, -0.075, 0.05);              // + burni ko'tariladi
+    var tr = G.clamp(-(car._ay || 0) * 0.0062, -0.095, 0.095);
     var p = spring(car.pitch, car.pitchV, tp, dt); car.pitch = p[0]; car.pitchV = p[1];
     var r = spring(car.roll, car.rollV, tr, dt); car.roll = r[0]; car.rollV = r[1];
     car.mesh.rotation.z = (car._dentZ || 0) + car.pitch;
@@ -789,6 +806,7 @@ G.whenModelsReady(function () {
   }
 
   // ---------- HAYDASH REJIMI ----------
+  var cam = { yaw: 0, dist: 0, shake: 0, t: 0, car: null };
   function updateDrive(dt) {
     var car = state.car;
     var spec = car.spec;
@@ -829,15 +847,15 @@ G.whenModelsReady(function () {
     car.z = G.clamp(car.z, -mapLim, mapLim);
 
     // binolar bilan to'qnashuv (mashina shakli bo'yicha)
-    var prevSpeed = car.speed;
+    // kuch — devorga TIK tezlik bo'yicha: devor bo'ylab ishqalanib o'tsa sekinlashmaydi va shikastlanmaydi
+    var bx = car.x, bz = car.z;
     if (G.collideCarWorld(car)) {
-      if (Math.abs(prevSpeed) > 6) {
-        G.sfx.crash(Math.abs(prevSpeed) * 0.5);
-        G.damageCar(car, Math.min(0.15, Math.abs(prevSpeed) * 0.009)); // ~6+ urishda portlaydi
+      var hit = G.carWallHit(car, car.x - bx, car.z - bz);
+      if (hit > 4) {
+        G.sfx.crash(hit * 0.9);
+        G.damageCar(car, Math.min(0.15, hit * 0.011)); // ~6+ kuchli urishda portlaydi
+        cam.shake = Math.min(1, hit / 14);
       }
-      car.speed *= (1 - 4 * dt);
-      car.lat *= (1 - 6 * dt);
-      car.yawRate *= (1 - 5 * dt);
     }
     G.updateCarMesh(car);
     updateBodyMotion(car, dt);
@@ -845,34 +863,47 @@ G.whenModelsReady(function () {
     // piyodalar bilan to'qnashuv / qo'rqitish
     G.checkPedHits(car, dt);
 
-    G.engineSound.update(Math.abs(car.speed) / spec.maxSpeed, Math.abs(ax.fwd));
-    el.speedVal.textContent = Math.round(Math.abs(car.speed) * 3.6);
+    G.engineSound.update(Math.abs(car.speed) / spec.maxSpeed, car._th || 0, car.rpm);
+    el.speedVal.textContent = Math.round(Math.hypot(car.speed, car.lat) * 3.6);
+    el.gear.textContent = car.gear === 0 ? 'R' : Math.abs(car.speed) < 0.3 ? 'N' : car.gear;
+    el.rpm.style.width = Math.round(car.rpm * 100) + '%';
+    el.rpm.className = car.rpm > 0.93 ? 'red' : '';
 
     // tezlik hissi — FOV kengayadi
-    var targetFov = BASE_FOV + Math.abs(car.speed) * 0.22;
-    if (Math.abs(camera.fov - targetFov) > 0.3) {
-      camera.fov = G.lerp(camera.fov, targetFov, Math.min(1, 3 * dt));
+    var vNow = Math.hypot(car.speed, car.lat);
+    var targetFov = BASE_FOV + 24 * Math.pow(Math.min(1, vNow / 75), 1.15) + G.clamp((car._ax || 0) * 0.35, -2, 4);
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov = G.lerp(camera.fov, targetFov, Math.min(1, 3.5 * dt));
       camera.updateProjectionMatrix();
     }
+    if (cam.car !== car) { cam.car = car; cam.yaw = car.heading; cam.dist = 0; cam.shake = 0; }
+    cam.shake = Math.max(0, cam.shake - 2.4 * dt);
 
     if (state.interiorView) {
       var eyeWorld = car.mesh.userData.driverEye.clone();
       car.mesh.localToWorld(eyeWorld);
       camera.position.copy(eyeWorld);
-      camera.lookAt(
-        eyeWorld.x + Math.cos(car.heading) * 10,
-        eyeWorld.y - 0.5,
-        eyeWorld.z + Math.sin(car.heading) * 10
-      );
+      var look = car.heading + car.steer * 0.35;   // haydovchi burilish tomonga qaraydi
+      camera.lookAt(eyeWorld.x + Math.cos(look) * 10, eyeWorld.y - 0.5, eyeWorld.z + Math.sin(look) * 10);
     } else {
-      var dist = 8.5 + Math.abs(car.speed) * 0.1;
-      var camTarget = new THREE.Vector3(
-        car.x - Math.cos(car.heading) * dist,
-        3.8 + Math.abs(car.speed) * 0.02,
-        car.z - Math.sin(car.heading) * dist
-      );
-      camera.position.lerp(camTarget, Math.min(1, 4.5 * dt));
-      camera.lookAt(car.x, 1.6, car.z);
+      // NFS kamerasi: kuzovga emas, HARAKAT yo'nalishiga ergashadi — driftda mashina yonboshi ko'rinadi.
+      // Masofa tezlanishda cho'ziladi, tormozda yaqinlashadi.
+      var drv = car.speed > 3 ? Math.atan2(car.lat, car.speed) * 0.72 : 0;
+      var dy = car.heading + drv - cam.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      cam.yaw += dy * (1 - Math.exp(-(4.2 + vNow * 0.06) * dt));
+      var big = Math.max(0, spec.len - 4.7), tall = Math.max(0, spec.roofH - 1.5);
+      var want = 6.6 + big * 1.15 + vNow * 0.028 + G.clamp((car._ax || 0) * 0.13, -1.1, 1.3);
+      cam.dist = cam.dist ? cam.dist + (want - cam.dist) * (1 - Math.exp(-4 * dt)) : want;
+      var hgt = 2.55 + tall * 1.1 + big * 0.35 + vNow * 0.006;
+      var tr1 = cam.shake * 0.28 + Math.max(0, vNow - 42) * 0.0011;   // yuqori tezlikda yengil titrash
+      cam.t += dt;
+      camera.position.set(
+        car.x - Math.cos(cam.yaw) * cam.dist + Math.sin(cam.t * 47) * tr1,
+        hgt + Math.sin(cam.t * 61 + 1) * tr1,
+        car.z - Math.sin(cam.yaw) * cam.dist + Math.cos(cam.t * 53) * tr1);
+      camera.lookAt(car.x + Math.cos(cam.yaw) * 3.2, 1.15 + tall * 0.6, car.z + Math.sin(cam.yaw) * 3.2);
     }
 
     // yoqilg'i ko'rsatkichi

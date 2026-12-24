@@ -125,7 +125,7 @@ window.G = window.G || {};
     var braking = fwd < -0.05 && car.speed > 8;                  // tormoz — hammada
     var drifting = (hb && Math.abs(car.speed) > 8) || car.drifting || car.tireNoise; // qo'l tormozi, drift yoki shina chegarada (carphysics.js)
     var burnout = (car.wheelspin && fwd > 0.3 && car.fuel > 0) || (fwd > 0.6 && car.fuel > 0 && isPowerful(spec) &&
-                  car.speed >= -0.5 && car.speed < spec.maxSpeed * 0.2);
+                  car.speed >= -0.5 && car.speed < 4);
 
     var skidding = braking || drifting || burnout;
     if (!skidding) { lastL = null; lastR = null; return false; }
@@ -155,8 +155,13 @@ window.G = window.G || {};
         smokeCd = 0.05;
         spawnSmoke(wl.x, wl.z, -cos * 2.5, -sin * 2.5);
         spawnSmoke(wr.x, wr.z, -cos * 2.5, -sin * 2.5);
+      } else if (car.drifting) {                                  // driftda ikkala orqa g'ildirakdan quyuq tutun
+        smokeCd = 0.045;
+        var tv = Math.hypot(car.speed, car.lat || 0) * 0.12;
+        spawnSmoke(wl.x, wl.z, cos * tv, sin * tv);
+        spawnSmoke(wr.x, wr.z, cos * tv, sin * tv);
       } else if (drifting && Math.abs(car.speed) > 14 && Math.random() < 0.5) {
-        smokeCd = 0.09;
+        smokeCd = 0.12;
         spawnSmoke(Math.random() < 0.5 ? wl.x : wr.x, Math.random() < 0.5 ? wl.z : wr.z, 0, 0);
       }
     }

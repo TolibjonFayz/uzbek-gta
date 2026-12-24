@@ -322,6 +322,10 @@
     background:rgba(10,20,40,.72); border-radius:16px; padding:6px 22px;
     font-size:22px; font-weight:bold; display:none; border:1px solid rgba(255,255,255,.2);
   }
+  #rpmBar { height:6px; border-radius:4px; background:rgba(255,255,255,.16); overflow:hidden; margin-bottom:4px; }
+  #rpmFill { display:block; height:100%; width:0; border-radius:4px; background:linear-gradient(90deg,#2fd0c8,#ffd23f); }
+  #rpmFill.red { background:#ff4a3d; }
+  #gearVal { display:inline-block; min-width:1.1em; margin-right:8px; padding:0 5px; border-radius:6px; background:rgba(255,210,63,.92); color:#0b1e3d; font-size:.72em; vertical-align:2px; text-align:center; }
   #speedo small { font-size:11px; font-weight:normal; opacity:.75; }
   #fuelBar {
     bottom:52px; left:50%; transform:translateX(-50%); width:150px; height:14px;
@@ -514,6 +518,23 @@
     background:rgba(10,20,40,.6); color:#fff; font-size:24px; display:flex; align-items:center; justify-content:center;
     backdrop-filter:blur(2px); user-select:none; -webkit-user-select:none;
   }
+  /* pedallar: gaz va tormoz alohida — burilayotib ham to'liq gaz bosiladi */
+  #pedals { position:fixed; right:calc(14px + env(safe-area-inset-right)); bottom:14px; z-index:31; display:none; gap:12px; align-items:flex-end; }
+  .pedal {
+    width:74px; height:96px; border-radius:16px; border:2px solid rgba(255,255,255,.45); color:#fff; font:800 11px/1 inherit; letter-spacing:.5px;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 3px, transparent 3px 13px), linear-gradient(180deg, rgba(150,30,34,.72), rgba(70,10,16,.80));
+    display:flex; align-items:flex-end; justify-content:center; padding-bottom:9px; box-sizing:border-box;
+    user-select:none; -webkit-user-select:none; touch-action:none; transform-origin:50% 100%; transition:transform .06s;
+  }
+  .pedal.gas { height:122px; background:repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 3px, transparent 3px 13px), linear-gradient(180deg, rgba(28,150,84,.75), rgba(8,70,42,.82)); }
+  .pedal.on { transform:perspective(220px) rotateX(22deg) scale(.97); border-color:#ffd23f; }
+  /* haydashda: yordamchi tugmalar bitta kichik qatorda, drift — pedallar yonida */
+  body.driving #btns { flex-direction:row; flex-wrap:nowrap; bottom:148px; max-height:none; gap:7px; }
+  body.driving #btns .mbtn { width:44px; height:44px; font-size:18px; }
+  body.driving #btns .mbtn small { font-size:7px; }
+  body.driving #btns #mbBrake { position:fixed; right:calc(188px + env(safe-area-inset-right)); bottom:16px; width:72px; height:72px; font-size:26px; background:rgba(170,95,10,.72); }
+  body.driving #btns #mbBrake small { font-size:10px; }
+  body.driving #btns #mbBrake.on, body.driving #btns #mbBrake:active { background:rgba(255,170,40,.92); }
   .mbtn:active, .mbtn.on { background:rgba(255,210,63,.8); color:#0b1e3d; }
   .mbtn small { font-size:9px; display:block; }
   .mbtn .lbl { display:flex; flex-direction:column; align-items:center; line-height:1.05; }
@@ -611,7 +632,7 @@
 <div id="wanted" class="hud"></div>
 <div id="busted" class="hud">QO'LGA OLINDINGIZ!<br><small>Militsiya sizni ushladi</small></div>
 <div id="locName" class="hud"></div>
-<div id="speedo" class="hud"><span id="speedVal">0</span> <small>km/soat</small></div>
+<div id="speedo" class="hud"><div id="rpmBar"><i id="rpmFill"></i></div><b id="gearVal">N</b><span id="speedVal">0</span> <small>km/soat</small></div>
 <div id="fuelBar" class="hud"><div id="fuelFill"></div></div>
 <div id="hint" class="hud"></div>
 <div id="controlsBox" class="hud"></div>
@@ -619,6 +640,7 @@
 <div id="orientTip" class="hud">📱 Telefonni yotiq (landscape) holatda o'ynang — zo'r bo'ladi!</div>
 
 <div id="joyZone"></div>
+<div id="pedals"><div class="pedal" id="pdBrake"><span>TORMOZ</span></div><div class="pedal gas" id="pdGas"><span>GAZ</span></div></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
 <div id="mapOverlay">
   <div id="mapHint"><b>X</b> / <b>Esc</b> — yopish &nbsp;·&nbsp; Xaritaga <b>ikki marta bosing</b> — marshrut chiziladi &nbsp;·&nbsp; o'sha joyga yana ikki marta — bekor &nbsp;·&nbsp; ⭐ — yulduzlar</div>
@@ -656,7 +678,7 @@
   <div class="mbtn" id="mbPunch"><div class="lbl">👊<small>Musht</small></div></div>
   <div class="mbtn" id="mbJump"><div class="lbl">⬆️<small>Sakrash</small></div></div>
   <div class="mbtn" id="mbCrouch"><div class="lbl">🧎<small>O'tirish</small></div></div>
-  <div class="mbtn" id="mbBrake"><div class="lbl">🅿️<small>Tormoz</small></div></div>
+  <div class="mbtn" id="mbBrake"><div class="lbl">💨<small>Drift</small></div></div>
   <div class="mbtn" id="mbView"><div class="lbl">👁️<small>Kamera</small></div></div>
   <div class="mbtn" id="mbMusic"><div class="lbl">🎵<small>Qo'shiq</small></div></div>
   <div class="mbtn" id="mbHorn"><div class="lbl">📣<small>Signal</small></div></div>
@@ -671,10 +693,10 @@
 <script src="js/util.js?v=44"></script>
 <script src="js/tg.js?v=44"></script>
 <script src="js/models.js?v=74"></script>
-<script src="js/audio.js?v=44"></script>
+<script src="js/audio.js?v=45"></script>
 <script src="js/daynight.js?v=48"></script>
 <script src="js/vehicles.js?v=46"></script>
-<script src="js/carphysics.js?v=44"></script>
+<script src="js/carphysics.js?v=45"></script>
 <script src="js/salon.js?v=45"></script>
 <script src="js/ground.js?v=3"></script>
 <script src="js/props.js?v=12"></script>
@@ -684,11 +706,11 @@
 <script src="js/train.js?v=45"></script>
 <script src="js/police.js?v=44"></script>
 <script src="js/damage.js?v=44"></script>
-<script src="js/skid.js?v=44"></script>
+<script src="js/skid.js?v=45"></script>
 <script src="js/missions.js?v=44"></script>
 <script src="js/map.js?v=44"></script>
 <script src="js/score.js?v=44"></script>
 <script src="js/race.js?v=44"></script>
-<script src="js/main.js?v=45"></script>
+<script src="js/main.js?v=46"></script>
 </body>
 </html>

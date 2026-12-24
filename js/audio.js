@@ -313,17 +313,18 @@ window.G = window.G || {};
       engine.noiseSrc = ns; engine.noiseF = nf; engine.noiseG = ng;
       engine.lfo = lfo; engine.lfoG = lfoG;
     },
-    update: function (speedRatio, throttle) {
+    update: function (speedRatio, throttle, rpmIn) {
       if (!engine.on) return;
       var t = ctx.currentTime;
       // vites qutisi: har vitesda RPM ko'tarilib, keyingisiga o'tganda tushadi
-      var frac = (speedRatio * 3.4) % 1;
-      var rpm = 850 + frac * 2900 + throttle * 500;   // 850..~4250 rpm
+      // rpmIn (0..1) — carphysics.js dagi haqiqiy uzatmalar qutisidan
+      var frac = rpmIn !== undefined ? G.clamp(rpmIn, 0, 1.05) : (speedRatio * 3.4) % 1;
+      var rpm = 800 + frac * 3900 + throttle * 250;   // 800..~4950 rpm
       var f = rpm / 30;                                // 4 silindr otashlanish chastotasi
-      engine.a.o.frequency.setTargetAtTime(f, t, 0.06);
-      engine.b.o.frequency.setTargetAtTime(f * 1.003, t, 0.06);
-      engine.sub.o.frequency.setTargetAtTime(f / 2, t, 0.06);
-      engine.hi.o.frequency.setTargetAtTime(f * 2.02, t, 0.06);
+      engine.a.o.frequency.setTargetAtTime(f, t, 0.035);
+      engine.b.o.frequency.setTargetAtTime(f * 1.003, t, 0.035);
+      engine.sub.o.frequency.setTargetAtTime(f / 2, t, 0.035);
+      engine.hi.o.frequency.setTargetAtTime(f * 2.02, t, 0.035);
       engine.lp.frequency.setTargetAtTime(240 + speedRatio * 800 + throttle * 700, t, 0.09);
       engine.gain.gain.setTargetAtTime(0.020 + speedRatio * 0.045 + throttle * 0.028, t, 0.1);
       engine.noiseG.gain.setTargetAtTime(0.003 + speedRatio * 0.016 + throttle * 0.008, t, 0.12);
