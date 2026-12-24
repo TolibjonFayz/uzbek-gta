@@ -31,6 +31,7 @@ for m in bpy.data.materials:
     m.node_tree.links.new(vc.outputs['Color'], a.inputs[0])
     mx = m.node_tree.nodes.new('ShaderNodeVectorMath'); mx.operation = 'MULTIPLY'; mx.inputs[1].default_value = c[:3]
     m.node_tree.links.new(a.outputs['Color'], mx.inputs[0]); m.node_tree.links.new(mx.outputs[0], b.inputs['Base Color'])
+    if m.name.split('.')[0] in ('win', 'winlit'): b.inputs['Roughness'].default_value = 0.15
     if m.name.split('.')[0] == 'glass': b.inputs['Alpha'].default_value = 0.35
     m.use_backface_culling = False
 gr = bpy.data.meshes.new('yer'); s = 400

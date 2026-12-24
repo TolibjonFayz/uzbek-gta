@@ -66,3 +66,4 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - Material nomlari: `paint` (o'yinda rang beriladi), `glass`, `lamp` (tunda yonadi), `leaf` (rangi vertexda).
 - O'yinda qo'yish: `G.prop(nom, x, z, burchak, {s, y, color, tint})` (js/props.js) — instancing, LOD va ko'rinmasa chizmaslik avtomatik.
 - Paket o'zgarsa: js/models.js ichidagi `city.pack.gz?v=N` va index.html'dagi `models.js?v=N` ni oshiring.
+- Binolar: `city_buildings.py` (panel5, panel9, yangiuy, ofis, minora, minora2, hovli1, hovli2); `win` — deraza, `winlit` — tunda yonadigan deraza.

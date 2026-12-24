@@ -85,7 +85,7 @@ def arc(cx, cz, r, a0, a1, n, f=0.0, axis='f'):
 
 
 # ------------------------------------------------------------------ soya pishirish
-def bake_ao(o, dist=1.6, rays=40, strength=0.75, ground=True):
+def bake_ao(o, dist=1.6, rays=40, strength=0.75, ground=True, inset=0.0, lift=0.012):
     """har burchak (corner) uchun ochiqlik: 1 — ochiq, pastroq — burchak/tagida. 'Col' ga yozadi."""
     me = o.data
     vs = [v.co.copy() for v in me.vertices]; ps = [tuple(p.vertices) for p in me.polygons]
@@ -112,7 +112,7 @@ def bake_ao(o, dist=1.6, rays=40, strength=0.75, ground=True):
             vi = me.loops[li].vertex_index
             key = (vi, round(n.x, 1), round(n.y, 1), round(n.z, 1))
             if key not in cache:
-                q = me.vertices[vi].co; q = q + (c - q) * 0.06 + n * 0.012
+                q = me.vertices[vi].co; k = max(0.06, min(0.42, inset / max(1e-6, (c - q).length))); q = q + (c - q) * k + n * lift
                 occ = 0.0
                 for d in dirs:
                     h = tree.ray_cast(q, t * d.x + b * d.y + n * d.z, dist)
@@ -189,7 +189,8 @@ def tree_build(name, trunk_pts, trunk_r, branches, blobs, leaf, leaf_n, leaf_s, 
     for lp in tr.data.loops:
         z = tr.data.vertices[lp.vertex_index].co.z
         k = 0.72 + 0.28 * min(1, z / 1.0) - 0.35 * max(0, min(1, (z - z0) / (z1 - z0) * 1.6))
-        ca.data[lp.index].color = (k, k, k, 1)
+        # ko'cha daraxtlari tanasining pasti oqlangan (ohak) — bizning ko'chalardagidek
+        ca.data[lp.index].color = (2.1, 2.2, 2.6, 1) if z < 1.0 and name in ('chinor', 'tut', 'terak') else (k, k, k, 1)
     return join([crown, tr], name)
 
 
@@ -473,7 +474,7 @@ def run(models, no_ao=(), no_lod=()):
         for lod in ((False,) if n in no_lod else (False, True)):
             LOD = lod; reset(); _mats.clear()
             o = models[n]()
-            if n not in no_ao: fill_missing_tint(o); bake_ao(o, rays=24 if lod else 40)
+            if n not in no_ao: fill_missing_tint(o); bake_ao(o, rays=24 if lod else 40, inset=0.45 if o.get('tint') else 0.0, strength=0.5 if o.get('tint') else 0.75, lift=0.08 if o.get('tint') else 0.012)
             ca = o.data.color_attributes; i = ca.find('Col'); ca.active_color_index = i; ca.render_color_index = i
             o.data.calc_loop_triangles(); rep.append(len(o.data.loop_triangles))
             dim = [round(x, 2) for x in o.dimensions]
@@ -483,7 +484,7 @@ def run(models, no_ao=(), no_lod=()):
 
 def fill_missing_tint(o):
     """join() rangsiz qismlarga 0 (qora) yoki 1 qo'yadi — 'leaf' bo'lmagan yuzlarda oq bo'lsin"""
-    if 'Col' not in o.data.color_attributes: return
+    if 'Col' not in o.data.color_attributes or o.get('tint'): return
     ca = o.data.color_attributes['Col']; ms = o.data.materials
     for p in o.data.polygons:
         if ms[p.material_index].name != 'leaf':

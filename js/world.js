@@ -415,6 +415,7 @@ window.G = window.G || {};
   function makeApartment(scene, x, z, w, d, floors, baseColor, style) {
     if (onAsphalt(x, z, w / 2, d / 2)) return null; // yo'l ustiga qurmaymiz
     var h = floors * 3;
+    if (G.prop('yangiuy', x, z, Math.PI, { sx: w / 24, sy: h / 18, sz: d / 12, color: baseColor })) { G.addCollider(x, z, w / 2, d / 2); return null; }
     var tex = G.buildingTexture(baseColor, floors, Math.max(3, Math.round(w / 4)), style || 'panelka');
     var mat = new THREE.MeshLambertMaterial({ map: tex });
     var texSide = G.buildingTexture(baseColor, floors, Math.max(3, Math.round(d / 4)), style || 'panelka');
@@ -440,6 +441,10 @@ window.G = window.G || {};
   }
 
   function makeGlassTower(scene, x, z, w, d, h, tint) {
+    var own = h >= 60 ? G.prop('minora', x, z, 0, { sx: w / 16, sy: h / 88, sz: d / 16 })
+      : h >= 38 ? G.prop('minora2', x, z, 0, { sx: w / 14, sy: h / 50, sz: d / 13, color: 0xe6e3da })
+      : G.prop('ofis', x, z, Math.PI, { sx: w / 16, sy: Math.min(1.25, h / 22), sz: d / 13, color: 0xe0d6c2 });
+    if (own) { G.addCollider(x, z, w / 2, d / 2); return null; }
     var floors = Math.round(h / 3.4);
     var tex = G.buildingTexture(tint || '#274b63', floors, Math.max(4, Math.round(w / 3)), 'glass');
     var mat = new THREE.MeshPhongMaterial({ map: tex, shininess: 120, specular: 0x88aacc });
@@ -1622,12 +1627,30 @@ window.G = window.G || {};
     if (x > 225 && x < 375 && z > 592 && z < 634) return true;        // vokzal platformasi
     return false;
   }
+  // old tomoni (balkon/darvoza) eng yaqin yo'lga qarasin
+  function faceRoad(x, z, rot90) {
+    var d = [1e9, 1e9]; // [+, -]
+    (rot90 ? G.ROADS.v : G.ROADS.h).forEach(function (r) {
+      var k = (rot90 ? r.x - x : r.z - z);
+      if (k > 0) d[0] = Math.min(d[0], k); else d[1] = Math.min(d[1], -k);
+    });
+    return (rot90 ? Math.PI / 2 : 0) + (d[0] <= d[1] ? 0 : Math.PI);
+  }
+  var PAINTS = {
+    panel5: [0xd6c8b0, 0xc9c2b4, 0xddd3c0, 0xcdb99a, 0xc2c6c2], panel9: [0xcfc0a6, 0xd9d2c4, 0xc4bcae, 0xd3c3ae],
+    yangiuy: [0xe3d3ae, 0xd9cdb8, 0xe8e1d2, 0xcbb894, 0xd2d8d8], ofis: [0xe6e0d2, 0xb98a62, 0xc8cdd0, 0x8f4a3c],
+    hovli1: [0xe2d3b0, 0xe9e2d2, 0xd8c49a, 0xd6ccba], hovli2: [0xe9e2d2, 0xe2cfa4, 0xd5dad6, 0xe6d6c4]
+  };
+  var OWN = { pan5: 'panel5', pan9: 'panel9', flatA: 'yangiuy', offG: 'ofis' };
   function tryPlace(type, x, z, rot90) {
-    var dims = INST_DIMS[type];
+    var own = type === 'house' ? (Math.random() < 0.6 ? 'hovli1' : 'hovli2') : OWN[type];
+    if (!G.hasProp(own)) own = null;
+    var dims = own && type === 'house' ? [7, 6.5] : INST_DIMS[type];
     var hw = rot90 ? dims[1] : dims[0];
     var hd = rot90 ? dims[0] : dims[1];
     if (overlapsCollider(x, z, hw, hd) || inReserved(x, z, hw, hd) || onAsphalt(x, z, hw, hd)) return false;
-    inst[type].push({ x: x, z: z, r: rot90 });
+    if (own) G.prop(own, x, z, faceRoad(x, z, rot90), { color: G.pick(PAINTS[own]) });
+    else inst[type].push({ x: x, z: z, r: rot90 });
     G.addCollider(x, z, hw, hd);
     return true;
   }
@@ -1708,13 +1731,14 @@ window.G = window.G || {};
   // three r128 InstancedMesh'da frustumCulled=false — butun shahar har kadrda chiziladi.
   // Nusxalarni 400 m bo'laklarga ajratib, har bo'lakka o'z sferasini beramiz va kesishni
   // yoqamiz: kamera ko'rmaydigan bo'laklar umuman chizilmaydi.
-  function addInstancedChunks(scene, geo, mat, items /* [{m: Matrix4, c?: Color}] */) {
-    if (!items.length) return;
+  function addInstancedChunks(scene, geo, mat, items /* [{m: Matrix4, c?: Color}] */, size) {
+    var made = [], CH = size || CHUNK;
+    if (!items.length) return made;
     if (!geo.boundingSphere) geo.computeBoundingSphere();
     var buckets = {};
     items.forEach(function (it) {
       var e = it.m.elements;
-      var k = Math.floor(e[12] / CHUNK) + ',' + Math.floor(e[14] / CHUNK);
+      var k = Math.floor(e[12] / CH) + ',' + Math.floor(e[14] / CH);
       (buckets[k] || (buckets[k] = [])).push(it);
     });
     var tmp = new THREE.Vector3();
@@ -1744,7 +1768,9 @@ window.G = window.G || {};
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       scene.add(im);
+      made.push(im);
     });
+    return made;
   }
 
   G.addInstancedChunks = addInstancedChunks;

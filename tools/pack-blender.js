@@ -20,7 +20,7 @@ const PREFIX = (process.argv[4] || 'b') + '/';
 const CITY = PREFIX === 's/';
 const OUT = path.join(ROOT, 'assets', 'models');
 const KEYS = { paint: 1, glass: 1, hl: 1, tl: 1 };
-if (CITY) { delete KEYS.hl; delete KEYS.tl; KEYS.lamp = 1; }
+if (CITY) { delete KEYS.hl; delete KEYS.tl; KEYS.lamp = 1; KEYS.win = 1; KEYS.winlit = 1; }
 
 function trs(t, r, s) {
   const x = r ? r[0] : 0, y = r ? r[1] : 0, z = r ? r[2] : 0, w = r ? r[3] : 1;
@@ -102,6 +102,10 @@ files.forEach(function (f) {
           rgb = [(h >> 16) & 255, (h >> 8) & 255, h & 255];
           key = 'vc';
           hasVc = true;
+        }
+        if (CITY && (key === 'win' || key === 'winlit')) { // deraza rangi ham vertexda (uzoqda 'vc' bilan bitta chizish)
+          const h = parseInt(hex(((g.json.materials[p.material].pbrMetallicRoughness || {}).baseColorFactor) || [1, 1, 1]).slice(1), 16);
+          rgb = [(h >> 16) & 255, (h >> 8) & 255, h & 255];
         }
         const C = CITY && p.attributes.COLOR_0 !== undefined ? g.accessor(p.attributes.COLOR_0) : null;
         if (C) hasVc = true;

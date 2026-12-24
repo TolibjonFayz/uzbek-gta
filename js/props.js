@@ -8,19 +8,23 @@ window.G = window.G || {};
 (function () {
   var lists = {};      // nom -> [{x, z, m: Matrix4, c: Color|null}]
   var types = [];      // finalize'dan keyin
-  var NEAR = { chinor: 60, terak: 60, tut: 60, orik: 60, archa: 60, buta: 60, chiroq: 75, svetofor: 90, skameyka: 90, urna: 70, gulzor: 110, kiosk: 110, metro: 140, bekat: 120 };
+  var chunks = [];     // uzoq nusxalar bo'laklari
+  var NEAR = { chinor: 60, terak: 60, tut: 60, orik: 60, archa: 60, buta: 60, chiroq: 75, svetofor: 90, skameyka: 90, urna: 70, gulzor: 110, kiosk: 110, metro: 140, bekat: 120,
+    panel5: 110, panel9: 110, yangiuy: 110, ofis: 120, minora: 150, minora2: 130, hovli1: 85, hovli2: 85 };
+  // shu masofadan narida bo'lak chizilmaydi: tuman 680 m da hammasini yopadi, mayda narsa undan oldinroq yo'qoladi
+  var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000 };
   var TREES = { chinor: 1, terak: 1, tut: 1, orik: 1, archa: 1, buta: 1, gulzor: 1 };
 
   G.hasProp = function (name) { return !!G.rawModel('s/' + name); };
 
   // buyum qo'yish; model bo'lmasa false (chaqiruvchi eski shaklini chizadi)
-  // o: { s: masshtab, y: balandlik, color: 'paint' qismining rangi, tint: butun modelga tus }
+  // o: { s: masshtab (sx, sy, sz — o'q bo'yicha alohida), y: balandlik, color: 'paint' qismining rangi, tint: butun modelga tus }
   G.prop = function (name, x, z, rot, o) {
     if (!G.hasProp(name)) return false;
     o = o || {};
     var s = o.s || 1, sy = o.sy || s;
     var m = new THREE.Matrix4().compose(new THREE.Vector3(x, o.y || 0, z),
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot || 0), new THREE.Vector3(s, sy, s));
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot || 0), new THREE.Vector3(o.sx || s, sy, o.sz || s));
     (lists[name] || (lists[name] = [])).push({
       x: x, z: z, m: m,
       paint: o.color !== undefined ? new THREE.Color(o.color) : null,
@@ -38,19 +42,30 @@ window.G = window.G || {};
     var m;
     if (k === 'glass') m = new THREE.MeshPhongMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.32, shininess: 110, specular: 0x99aabb, side: THREE.DoubleSide, depthWrite: false });
     else if (k === 'lamp') m = G.streetLampMat || (G.streetLampMat = new THREE.MeshBasicMaterial({ color: 0x6b6552 }));
+    else if (k === 'win') m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x5f7488 });
+    // tunda yonadigan derazalar (daynight.js emissive'ni boshqaradi)
+    else if (k === 'winlit') m = G.winLitMat || (G.winLitMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x5f7488, emissive: 0x000000 }));
     else m = new THREE.MeshLambertMaterial({ vertexColors: true, side: tree ? THREE.DoubleSide : THREE.FrontSide });
     mats[id] = m;
     return m;
   }
 
   // modelni material kaliti bo'yicha alohida geometriyalarga bo'lish (atributlar umumiy)
-  function split(raw) {
-    var p = raw[0], src = p.geo;
+  // far: uzoq nusxada oddiy deraza 'vc' bilan birlashadi (chizish chaqiruvi kam)
+  function split(raw, far) {
+    var p = raw[0], src = p.geo, vi = p.keys.indexOf('vc'), wi = p.keys.indexOf('win');
     if (!src.boundingSphere) src.computeBoundingSphere();
-    return p.keys.map(function (key, i) {
-      var g = new THREE.BufferGeometry(), gr = src.groups[i];
+    var merge = far && vi >= 0 && wi >= 0;
+    return p.keys.filter(function (k) { return !(merge && k === 'win'); }).map(function (key) {
+      var g = new THREE.BufferGeometry(), gr = src.groups[p.keys.indexOf(key)];
       Object.keys(src.attributes).forEach(function (a) { g.setAttribute(a, src.attributes[a]); });
-      g.setIndex(new THREE.BufferAttribute(src.index.array.slice(gr.start, gr.start + gr.count), 1));
+      var idx = src.index.array.slice(gr.start, gr.start + gr.count);
+      if (merge && key === 'vc') {
+        var gw = src.groups[wi], all = new Uint16Array(gr.count + gw.count);
+        all.set(idx); all.set(src.index.array.subarray(gw.start, gw.start + gw.count), gr.count);
+        idx = all;
+      }
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
       g.boundingSphere = src.boundingSphere.clone();
       return { key: key, geo: g };
     });
@@ -64,9 +79,11 @@ window.G = window.G || {};
       function hasColor(key) { return items.some(function (it) { return colorOf(it, key); }); }
       // uzoq: yengil nusxa
       var lod = G.rawModel('s/' + name + '_lod');
-      if (lod) split(lod).forEach(function (part) {
+      if (lod) split(lod, true).forEach(function (part) {
         var arr = items.map(function (it) { return { m: it.m, c: colorOf(it, part.key) || (hasColor(part.key) ? white : null), src: it }; });
-        G.addInstancedChunks(scene, part.geo, matOf(part.key, name, hasColor(part.key)), arr);
+        G.addInstancedChunks(scene, part.geo, matOf(part.key, name, hasColor(part.key)), arr, 200).forEach(function (im) {
+          chunks.push({ mesh: im, s: im.geometry.boundingSphere, far: FAR[name] || 660 });
+        });
         arr.forEach(function (a) { a.src.far.push({ mesh: a.mesh, i: a.i }); });
       });
       // yaqin: to'liq model, sig'im — bir vaqtda R ichida bo'lishi mumkin bo'lgan eng ko'p nusxa
@@ -101,6 +118,10 @@ window.G = window.G || {};
     if (!moved && dx * ldx + dz * ldz > 0.996) return;
     ldx = dx; ldz = dz;
     if (moved) { lx = cx; lz = cz; }
+    if (moved) chunks.forEach(function (k) {
+      var ex = k.s.center.x - cx, ez = k.s.center.z - cz, R = k.far + k.s.radius;
+      k.mesh.visible = ex * ex + ez * ez < R * R;
+    });
     types.forEach(function (t) {
       if (moved) {
         var near = [], r2 = t.R * t.R;
