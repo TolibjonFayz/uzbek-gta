@@ -158,8 +158,18 @@ window.G = window.G || {};
 
   // ---------- DARAXTLAR (instanced — minglab daraxt, 3 ta draw call) ----------
   var treeList = [];
+  var noTree = []; // kirish joylari: {x, z, hw, hd}
+  function treeBlocked(x, z) {
+    for (var i = 0; i < noTree.length; i++) if (Math.abs(x - noTree[i].x) < noTree[i].hw && Math.abs(z - noTree[i].z) < noTree[i].hd) return true;
+    for (var j = 0; j < G.colliders.length; j++) { // bino ichida yoki devoriga tegib o'smasin
+      var c = G.colliders[j];
+      if (x + 1.6 > c.minX && x - 1.6 < c.maxX && z + 1.6 > c.minZ && z - 1.6 < c.maxZ) return true;
+    }
+    return false;
+  }
   function plantTree(x, z, big) {
     if (onAsphalt(x, z, 0.5, 0.5, 0)) return; // asfalt o'rtasida daraxt o'smaydi
+    if (G.hasProp('chinor') && treeBlocked(x, z)) return;
     G.addCollider(x, z, 0.45, 0.45);
     if (G.hasProp('chinor')) {
       // har mavzening asosiy daraxti bor (qatorlar bir xil ko'rinsin), orasida boshqalari
@@ -498,6 +508,19 @@ window.G = window.G || {};
     if (onAsphalt(opts.x, opts.z, ghw, ghd, 0.5)) return null;
     var g = new THREE.Group();
     var w = opts.w, d = opts.d, h = opts.h || 4.5;
+    noTree.push({ x: opts.x + gs * (d / 2 + 4), z: opts.z + gc * (d / 2 + 4), hw: Math.abs(gc) * w / 2 + Math.abs(gs) * 4 + 1, hd: Math.abs(gs) * w / 2 + Math.abs(gc) * 4 + 1 });
+    // Blender modeli: [nom, eni, bo'yi, viveska balandligi, viveska oldinga chiqishi]
+    var M = { oshxona: ['oshxona', 14, 11, 5.85, 0.2], choyxona: ['choyxona', 14, 11, 4.6, 1.9], fastfood: ['fastfud', 14, 11, 4.5, 0.17], korzinka: ['market', 22, 15, 4.48, 0.21] }[opts.kind];
+    var own = M && G.prop(M[0], opts.x, opts.z, opts.rot || 0, { sx: w / M[1], sz: d / M[2],
+      color: opts.kind === 'choyxona' ? opts.wallColor : opts.signBg });
+    if (own) {
+      var os = G.signMesh(opts.name, opts.signBg, opts.signFg, Math.min(w * 0.7, 10), 1.25);
+      os.position.set(0, M[3], d / 2 + M[4] * (d / M[2]) + 0.05); g.add(os);
+      if (opts.kind === 'oshxona' || opts.kind === 'choyxona') {
+        var ob = G.box(Math.min(w * 0.7, 10) + 0.3, 1.45, 0.14, G.mat(0x3a2415));
+        ob.position.set(0, M[3], os.position.z - 0.09); g.add(ob);
+      }
+    } else {
     var wallMat = G.mat(opts.wallColor || 0xd9d4c8);
     var glassMat = new THREE.MeshPhongMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
 
@@ -528,11 +551,13 @@ window.G = window.G || {};
     var signBack = G.box(Math.min(w * 0.9, 12) + 0.3, 1.5, 0.15, G.mat(0x333333));
     signBack.position.set(0, h + 1.05, d / 2 - 0.02);
     g.add(signBack);
+    }
 
     var tableMat = G.mat(0x8a5a30);
     var chairMat = G.mat(0x5c3a1e);
 
     function table(tx, tz) {
+      if (own) { var tw = toWorld(tx, tz); G.prop('stol', tw.x, tw.z, opts.rot || 0); return; }
       var top = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 10), tableMat);
       top.position.set(tx, 1.0, tz); g.add(top);
       var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.0, 6), chairMat);
@@ -543,6 +568,7 @@ window.G = window.G || {};
       osh.position.set(tx + 0.25, 1.1, tz); osh.scale.y = 0.5; g.add(osh);
     }
     function chairAt(tx, tz) {
+      if (own) return; // stol modelida bor
       var seat = G.box(0.45, 0.08, 0.45, chairMat);
       seat.position.set(tx, 0.55, tz); g.add(seat);
     }
@@ -553,11 +579,13 @@ window.G = window.G || {};
     }
 
     if (opts.kind === 'oshxona' || opts.kind === 'fastfood' || opts.kind === 'choyxona') {
-      var counter = G.box(w * 0.5, 1.1, 1.0, G.mat(opts.kind === 'fastfood' ? 0xc0392b : 0x9a6b3f));
-      counter.position.set(0, 0.55, -d / 2 + 1.2);
-      g.add(counter);
+      if (!own) {
+        var counter = G.box(w * 0.5, 1.1, 1.0, G.mat(opts.kind === 'fastfood' ? 0xc0392b : 0x9a6b3f));
+        counter.position.set(0, 0.55, -d / 2 + 1.2);
+        g.add(counter);
+      }
       var menu = G.signMesh(opts.kind === 'fastfood' ? 'Lavash • Burger • Hotdog' : "Osh • Lag'mon • Somsa • Shashlik", '#222', '#ffd23f', 6, 0.9);
-      menu.position.set(0, h - 1.1, -d / 2 + 0.2);
+      menu.position.set(0, h - 1.1, -d / 2 + (own ? 0.42 : 0.2));
       g.add(menu);
       var cols = Math.floor((w - 3) / 4), rows = Math.floor((d - 5) / 4);
       for (var cx2 = 0; cx2 < cols; cx2++) {
@@ -581,10 +609,15 @@ window.G = window.G || {};
       var aisles = Math.floor((w - 4) / 4);
       for (var a = 0; a < aisles; a++) {
         var ax = -w / 2 + 3 + a * 4;
-        var shelf = G.box(1.2, 2.0, d * 0.55, G.mat(0x88919b));
-        shelf.position.set(ax, 1.0, -d * 0.08);
-        g.add(shelf);
-        for (var lv = 0; lv < 3; lv++) {
+        if (own) {
+          var jw = toWorld(ax, -d * 0.08);
+          G.prop('javon', jw.x, jw.z, opts.rot || 0, { sz: d * 0.55 / 8 });
+        } else {
+          var shelf = G.box(1.2, 2.0, d * 0.55, G.mat(0x88919b));
+          shelf.position.set(ax, 1.0, -d * 0.08);
+          g.add(shelf);
+        }
+        for (var lv = 0; !own && lv < 3; lv++) {
           for (var it2 = 0; it2 < 4; it2++) {
             var prod = G.box(0.5, 0.4, 0.7, G.mat(G.pick([0xd64541, 0xe8b23d, 0x3d8ec9, 0x50a85a, 0xe07b39, 0xf2f2f2])));
             prod.position.set(ax + (it2 % 2 === 0 ? 0.4 : -0.4), 0.55 + lv * 0.65, -d * 0.3 + it2 * d * 0.15);
@@ -595,9 +628,12 @@ window.G = window.G || {};
         G.interiorNPCs.push({ type: 'shopper', x1: p1.x, z1: p1.z, x2: p2.x, z2: p2.z });
       }
       for (var k = 0; k < 2; k++) {
-        var kassa = G.box(2.2, 0.95, 1.0, G.mat(0x2e7d4f));
-        kassa.position.set(-w / 2 + 4 + k * 5, 0.5, d / 2 - 2.2);
-        g.add(kassa);
+        var kp = toWorld(-w / 2 + 4 + k * 5, d / 2 - 2.2);
+        if (!own || !G.prop('kassa', kp.x, kp.z, opts.rot || 0)) {
+          var kassa = G.box(2.2, 0.95, 1.0, G.mat(0x2e7d4f));
+          kassa.position.set(-w / 2 + 4 + k * 5, 0.5, d / 2 - 2.2);
+          g.add(kassa);
+        }
         var kw = toWorld(-w / 2 + 4 + k * 5 - 1.6, d / 2 - 2.2);
         G.interiorNPCs.push({ type: 'stand', x: kw.x, z: kw.z, rotY: (opts.rot || 0) + Math.PI / 2 });
       }
@@ -701,6 +737,18 @@ window.G = window.G || {};
 
   // ---------- BENZOKOLONKA ----------
   function makeGasStation(scene, x, z) {
+    noTree.push({ x: x, z: z + 3, hw: 14, hd: 14 });
+    if (G.prop('benzin', x, z, 0)) {
+      var bs = G.signMesh('BENZOKOLONKA', '#1b8a4a', '#ffffff', 8, 1.3); bs.position.set(x, 6.45, z + 5.48); scene.add(bs);
+      var bb = G.box(8.3, 1.5, 0.14, G.mat(0xf2f2f2)); bb.position.set(x, 6.45, z + 5.38); scene.add(bb);
+      G.addCollider(x, z - 6, 4, 2);
+      [-3.5, 3.5].forEach(function (px) { G.addCollider(x + px, z, 0.6, 1.9); });           // kolonka orolchalari
+      [-7, 7].forEach(function (px) { [-4, 4].forEach(function (pz) { G.addCollider(x + px, z + pz, 0.3, 0.3); }); }); // ustunlar
+      G.addCollider(x + 9.7, z + 6.6, 0.8, 0.25);                                          // narx stelasi
+      G.stations.push({ type: 'fuel', x: x, z: z, r: 12 });
+      G.landmarks.push({ x: x, z: z, name: 'Benzokolonka', r: 15, color: '#d83030' });
+      return;
+    }
     var g = new THREE.Group();
     var pad = new THREE.Mesh(new THREE.PlaneGeometry(22, 16), G.mat(0x6a6d70));
     pad.rotation.x = -Math.PI / 2; pad.position.y = 0.05; g.add(pad);
@@ -725,7 +773,12 @@ window.G = window.G || {};
 
   // ---------- TUZATISH STANSIYASI (avto servis) ----------
   function makeRepairStation(scene, x, z) {
+    noTree.push({ x: x, z: z + 4, hw: 11, hd: 14 });
     var g = new THREE.Group();
+    if (G.prop('servis', x, z, 0)) {
+      var rs = G.signMesh('AVTO SERVIS', '#1a1a1a', '#ffcc22', 9, 1.3); rs.position.set(0, 6.25, 4.98); g.add(rs);
+      var rb = G.box(9.3, 1.5, 0.14, G.mat(0xe0a020)); rb.position.set(0, 6.25, 4.88); g.add(rb);
+    } else {
     var pad = new THREE.Mesh(new THREE.PlaneGeometry(16, 14), G.mat(0x5c5f62));
     pad.rotation.x = -Math.PI / 2; pad.position.y = 0.05; g.add(pad);
     var wallMat = G.mat(0xb8bcc0);
@@ -739,6 +792,7 @@ window.G = window.G || {};
     var sign = G.signMesh('AVTO SERVIS', '#1a1a1a', '#ffcc22', 10, 1.4); sign.position.set(0, 6.0, -0.32); g.add(sign);
     // ichkarida ko'targich
     var lift = G.box(3, 0.3, 1.4, G.mat(0x444)); lift.position.set(0, 0.8, -2); g.add(lift);
+    }
     g.position.set(x, 0, z); scene.add(g);
     G.addCollider(x, z - 5, 6, 1.2);
     G.addCollider(x - 6, z - 0.5, 1, 5);
@@ -1664,6 +1718,21 @@ window.G = window.G || {};
     return null;
   }
 
+  // panelkalar orasidagi bolalar maydonchasi (yurib kirsa bo'ladi — faqat jihozlari to'siq)
+  function placePlayground(left, right, top, bot) {
+    if (!G.hasProp('maydoncha')) return;
+    for (var a = 0; a < 12; a++) {
+      var r = Math.random() < 0.5, hw = r ? 4.8 : 6.3, hd = r ? 6.3 : 4.8;
+      var x = G.rand(left + hw, right - hw), z = G.rand(top + hd, bot - hd);
+      if (overlapsCollider(x, z, hw, hd) || inReserved(x, z, hw, hd) || onAsphalt(x, z, hw, hd)) continue;
+      G.prop('maydoncha', x, z, r ? Math.PI / 2 : 0);
+      [[-3.9, -2.7, 0.9, 0.9], [1.2, -2.7, 0.15, 1], [5, -2.7, 0.15, 1], [2.7, 2.4, 1.2, 1.3], [-3.5, 2.4, 1.5, 1.4]].forEach(function (c) {
+        if (r) G.addCollider(x + c[1], z - c[0], c[3], c[2]); else G.addCollider(x + c[0], z + c[1], c[2], c[3]);
+      });
+      return;
+    }
+  }
+
   function autoFillCity() {
     for (var i = 0; i < R_EDGES.length - 1; i++) {
       for (var j = 0; j < R_EDGES.length - 1; j++) {
@@ -1707,6 +1776,8 @@ window.G = window.G || {};
               tryPlace(tall ? 'pan9' : 'pan5', x2 + G.rand(-5, 5), z2 + G.rand(-4, 4), Math.random() < 0.35);
             }
           }
+          placePlayground(left, right, top, bot);
+          placePlayground(left, right, top, bot);
         } else {
           for (var x3 = left + 14; x3 <= right - 14; x3 += 48) {
             for (var z3 = top + 12; z3 <= bot - 12; z3 += 44) {

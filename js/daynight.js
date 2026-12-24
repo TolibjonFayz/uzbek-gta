@@ -198,6 +198,7 @@ window.G = window.G || {};
         G.streetLampMat.color.copy(cA);
       }
       if (G.winLitMat) G.winLitMat.emissive.setHex(0x000000).lerp(cB.setHex(0xe8a850), nightF);
+      if (G.interiorMat) G.interiorMat.emissive.setHex(0x000000).lerp(cB.setHex(0x8a6538), nightF);
       if (G.headlightMat) G.headlightMat.emissive.setHex(nightF > 0.4 ? 0xfff4c8 : 0x8a8158);
       if (G.taillightMat) G.taillightMat.emissive.setHex(nightF > 0.4 ? 0xff2a1a : 0x701414);
     },

@@ -10,9 +10,10 @@ window.G = window.G || {};
   var types = [];      // finalize'dan keyin
   var chunks = [];     // uzoq nusxalar bo'laklari
   var NEAR = { chinor: 60, terak: 60, tut: 60, orik: 60, archa: 60, buta: 60, chiroq: 75, svetofor: 90, skameyka: 90, urna: 70, gulzor: 110, kiosk: 110, metro: 140, bekat: 120,
-    panel5: 110, panel9: 110, yangiuy: 110, ofis: 120, minora: 150, minora2: 130, hovli1: 85, hovli2: 85 };
+    panel5: 110, panel9: 110, yangiuy: 110, ofis: 120, minora: 150, minora2: 130, hovli1: 85, hovli2: 85,
+    oshxona: 90, choyxona: 90, fastfud: 90, market: 100, benzin: 110, servis: 100, maydoncha: 80, stol: 45, javon: 50, kassa: 45 };
   // shu masofadan narida bo'lak chizilmaydi: tuman 680 m da hammasini yopadi, mayda narsa undan oldinroq yo'qoladi
-  var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000 };
+  var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, maydoncha: 330, oshxona: 520, choyxona: 520, fastfud: 520, market: 560, benzin: 520, servis: 520, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000 };
   var TREES = { chinor: 1, terak: 1, tut: 1, orik: 1, archa: 1, buta: 1, gulzor: 1 };
 
   G.hasProp = function (name) { return !!G.rawModel('s/' + name); };
@@ -45,6 +46,8 @@ window.G = window.G || {};
     else if (k === 'win') m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x5f7488 });
     // tunda yonadigan derazalar (daynight.js emissive'ni boshqaradi)
     else if (k === 'winlit') m = G.winLitMat || (G.winLitMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x5f7488, emissive: 0x000000 }));
+    // do'kon ichi: tunda chiroqdan iliq yorishadi
+    else if (k === 'ichki') m = G.interiorMat || (G.interiorMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }));
     else m = new THREE.MeshLambertMaterial({ vertexColors: true, side: tree ? THREE.DoubleSide : THREE.FrontSide });
     mats[id] = m;
     return m;
