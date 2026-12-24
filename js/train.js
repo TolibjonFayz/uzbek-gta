@@ -20,6 +20,16 @@ window.G = window.G || {};
   // ---------- POYEZD MESHI (old tomoni local +x, old tumshuq local x=0) ----------
   function buildTrainMesh() {
     var g = new THREE.Group();
+    // Blender modeli: Afrosiyob bosh vagoni + 4 vagon (model oldi +z, bu yerda +x)
+    var bosh = G.propMesh && G.propMesh('afrobosh');
+    if (bosh) {
+      bosh.rotation.y = Math.PI / 2; bosh.position.x = -2.6; g.add(bosh);
+      for (var v = 0; v < 4; v++) {
+        var vg = G.propMesh('afrovagon');
+        vg.rotation.y = Math.PI / 2; vg.position.x = -18.7 - v * 14.6; g.add(vg);
+      }
+      return g;
+    }
     var white = G.mat(0xf2f4f6, { phong: true, shininess: 80 });
     var green = G.mat(0x1c7a45);
     var dark = G.mat(0x14181d);

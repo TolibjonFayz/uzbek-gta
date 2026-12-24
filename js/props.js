@@ -13,15 +13,18 @@ window.G = window.G || {};
     panel5: 110, panel9: 110, yangiuy: 110, ofis: 120, minora: 150, minora2: 130, hovli1: 85, hovli2: 85,
     oshxona: 90, choyxona: 90, fastfud: 90, market: 100, benzin: 110, servis: 100, maydoncha: 80, stol: 45, javon: 50, kassa: 45,
     temur: 120, hotel: 240, kuranty: 160, arka: 160, monument: 160, teatr: 180, teleminora: 320, favvora: 90,
-    chorsu: 190, rasta: 60, rasta2: 60, minor: 180, hazrat: 210, kokaldosh: 140 };
+    chorsu: 190, rasta: 60, rasta2: 60, minor: 180, hazrat: 210, kokaldosh: 140,
+    humo: 170, bunyodkor: 210, olimp: 210, muzsaroy: 170, magic: 170, charxoyoq: 150, megaplanet: 170, vokzal: 160, perron: 90, aeroport: 190, aerominora: 170, samolyot: 130, istiqlol: 170, sportmaydon: 90, hovuz: 80 };
   // shu masofadan narida bo'lak chizilmaydi: tuman 680 m da hammasini yopadi, mayda narsa undan oldinroq yo'qoladi
   var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, maydoncha: 330, oshxona: 520, choyxona: 520, fastfud: 520, market: 560, benzin: 520, servis: 520, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000,
     temur: 420, hotel: 1200, kuranty: 900, teleminora: 5000, favvora: 330,
-    chorsu: 1200, rasta: 260, rasta2: 260, minor: 1200, hazrat: 1200, kokaldosh: 800 };
+    chorsu: 1200, rasta: 260, rasta2: 260, minor: 1200, hazrat: 1200, kokaldosh: 800,
+    humo: 1200, bunyodkor: 1200, olimp: 1200, muzsaroy: 1200, magic: 1200, megaplanet: 1200, vokzal: 1000, perron: 420, aeroport: 1200, aerominora: 1000, samolyot: 640, istiqlol: 1400, sportmaydon: 400, hovuz: 400 };
   var TREES = { chinor: 1, terak: 1, tut: 1, orik: 1, archa: 1, buta: 1, gulzor: 1 };
 
   // tunda projektor bilan yoritiladigan inshootlar
-  var FLOOD = { temur: 1, kuranty: 1, arka: 1, monument: 1, teatr: 1, teleminora: 1, favvora: 1, chorsu: 1, minor: 1, hazrat: 1, kokaldosh: 1 };
+  var FLOOD = { temur: 1, kuranty: 1, arka: 1, monument: 1, teatr: 1, teleminora: 1, favvora: 1, chorsu: 1, minor: 1, hazrat: 1, kokaldosh: 1,
+    humo: 1, bunyodkor: 1, olimp: 1, muzsaroy: 1, magic: 1, vokzal: 1, aeroport: 1, istiqlol: 1 };
 
   G.hasProp = function (name) { return !!G.rawModel('s/' + name); };
 
@@ -88,6 +91,23 @@ window.G = window.G || {};
       return { key: key, geo: g };
     });
   }
+
+  // harakatlanadigan buyum (poyezd, charxpalak): oddiy mesh guruhi; model bo'lmasa null
+  var dynMats = {};
+  G.propMesh = function (name) {
+    var raw = G.rawModel('s/' + name);
+    if (!raw) return null;
+    var g = new THREE.Group();
+    split(raw).forEach(function (p) {
+      var k = p.key === 'vc' ? 'vc' : p.key;
+      // instancing bilan umumiy material har kadrda shader almashtirmasin — nusxasi; tunda yonadiganlari umumiy qoladi
+      var m = k === 'winlit' || k === 'lamp' ? matOf(k, name) : dynMats[k] || (dynMats[k] = matOf(k, '').clone());
+      var mesh = new THREE.Mesh(p.geo, m);
+      mesh.castShadow = !G.IS_TOUCH && k !== 'lamp';
+      g.add(mesh);
+    });
+    return g;
+  };
 
   G.finalizeProps = function (scene) {
     Object.keys(lists).forEach(function (name) {

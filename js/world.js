@@ -815,19 +815,26 @@ window.G = window.G || {};
 
   // ---------- YANGI O'ZBEKISTON BOG'I ----------
   function landYangiPark(scene, cx, cz) {
-    var lawn = new THREE.Mesh(new THREE.CircleGeometry(150, 36), G.mat(0x4d8a42));
+    var lawn = new THREE.Mesh(new THREE.CircleGeometry(150, 48), G.groundMat(G.GFX === 'kenney' ? 0x56703f : 0x4d8a42, 'grass', 7));
     lawn.rotation.x = -Math.PI / 2;
     lawn.position.set(cx, 0.08, cz);
     scene.add(lawn);
-    var path = new THREE.Mesh(new THREE.PlaneGeometry(8, 290), G.mat(0xc4b89c));
+    var path = new THREE.Mesh(new THREE.PlaneGeometry(8, 290), G.groundMat(G.GFX === 'kenney' ? 0xa39b88 : 0xc4b89c, 'tiles', 2));
     path.rotation.x = -Math.PI / 2;
     path.position.set(cx, 0.12, cz);
     scene.add(path);
-    var path2 = new THREE.Mesh(new THREE.PlaneGeometry(290, 8), G.mat(0xc4b89c));
+    var path2 = new THREE.Mesh(new THREE.PlaneGeometry(290, 8), G.groundMat(G.GFX === 'kenney' ? 0xa39b88 : 0xc4b89c, 'tiles', 2));
     path2.rotation.x = -Math.PI / 2;
     path2.position.set(cx, 0.12, cz);
     scene.add(path2);
     // Istiqlol ustuni + Humo qanotlari
+    var ownI = G.prop('istiqlol', cx, cz, 0, { y: 0.1 });
+    if (ownI) {
+      G.addCollider(cx, cz, 9.5, 9.5); noTree.push({ x: cx, z: cz, hw: 34, hd: 34 });
+      var im = new THREE.Mesh(new THREE.CylinderGeometry(27, 27, 0.16, 48), G.groundMat(0xa39b88, 'tiles', 2)); im.position.set(cx, 0.09, cz); im.receiveShadow = true; scene.add(im);
+      for (var pi2 = 0; pi2 < 4; pi2++) { var fa = Math.PI / 4 + pi2 * Math.PI / 2; G.prop('favvora', cx + Math.cos(fa) * 46, cz + Math.sin(fa) * 46, 0, { y: 0.06 }); G.addCollider(cx + Math.cos(fa) * 46, cz + Math.sin(fa) * 46, 6, 6); }
+      for (var ps = 0; ps < 28; ps++) { var pz = -136 + ps * 10; if (Math.abs(pz) < 32) continue; G.prop(ps % 2 ? 'skameyka' : 'buta', cx + 5.2, cz + pz, -Math.PI / 2, { y: 0.1 }); G.prop(ps % 2 ? 'buta' : 'skameyka', cx - 5.2, cz + pz, Math.PI / 2, { y: 0.1 }); }
+    } else {
     var col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3, 38, 10), G.mat(0xf5f2ea, { phong: true, shininess: 40 }));
     col.position.set(cx, 19, cz);
     scene.add(col);
@@ -841,6 +848,7 @@ window.G = window.G || {};
       scene.add(wing);
     });
     G.addCollider(cx, cz, 3.4, 3.4);
+    }
     // ko'l
     var lake = new THREE.Mesh(new THREE.CircleGeometry(38, 26), G.mat(0x2f7fb8, { phong: true, shininess: 130, transparent: true, opacity: 0.92 }));
     lake.rotation.x = -Math.PI / 2;
@@ -848,7 +856,8 @@ window.G = window.G || {};
     scene.add(lake);
     // gullar doiralari
     for (var f = 0; f < 8; f++) {
-      var ang = f / 8 * Math.PI * 2;
+      var ang = f / 8 * Math.PI * 2 + (ownI ? Math.PI / 8 : 0);
+      if (ownI) { G.prop('gulzor', cx + Math.cos(ang) * 21, cz + Math.sin(ang) * 21, 0, { y: 0.15 }); G.addCollider(cx + Math.cos(ang) * 21, cz + Math.sin(ang) * 21, 1.4, 1.4); continue; }
       var bed = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.4, 10), G.mat(G.pick([0xc94b6a, 0xd9a441, 0xba4bc9, 0xc0574a])));
       bed.position.set(cx + Math.cos(ang) * 30, 0.2, cz + Math.sin(ang) * 30);
       scene.add(bed);
@@ -878,7 +887,11 @@ window.G = window.G || {};
   // ---------- OLIMPIYA SHAHARCHASI (stadion + muz saroyi) ----------
   function landOlympic(scene, cx, cz) {
     // STADION (oval kosa)
-    var sx = cx - 120, sz = cz;
+    var sx = cx - 120, sz = cz, ownO = G.prop('olimp', sx, sz, 0);
+    if (ownO) {
+      stadiumColliders(sx, sz, 38, 28);
+      var om = new THREE.Mesh(new THREE.CylinderGeometry(76, 76, 0.06, 56), G.groundMat(0x9a968c, 'tiles', 3)); om.scale.z = 0.86; om.position.set(sx, 0.03, sz); om.receiveShadow = true; scene.add(om);
+    } else {
     var bowl = new THREE.Mesh(new THREE.CylinderGeometry(58, 66, 15, 22, 1, true),
       G.mat(0xd8dde2, { phong: true, shininess: 30 }));
     bowl.material.side = THREE.DoubleSide;
@@ -896,13 +909,15 @@ window.G = window.G || {};
     field.scale.y = 0.8;
     scene.add(field);
     G.addCollider(sx, sz, 62, 52);
+    }
     var sSign = G.signMesh('OLIMPIYA STADIONI', '#12355b', '#ffffff', 18, 1.8);
-    sSign.position.set(sx, 18, sz + 52);
+    sSign.position.set(sx, ownO ? 9.6 : 18, sz + (ownO ? 54.6 : 52));
     scene.add(sSign);
     G.landmarks.push({ x: sx, z: sz, name: 'Olimpiya stadioni', r: 70, color: '#c23b2e' });
 
     // MUZ SAROYI (yarim silindr — muzli gumbaz)
-    var mx = cx + 110, mz = cz - 60;
+    var mx = cx + 110, mz = cz - 60, ownM = G.prop('muzsaroy', mx, mz, 0);
+    if (!ownM) {
     var arch = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 68, 18, 1, false, 0, Math.PI),
       G.mat(0xdfeef5, { phong: true, shininess: 90 }));
     arch.rotation.z = Math.PI / 2;
@@ -914,10 +929,11 @@ window.G = window.G || {};
     var entry = G.box(16, 6, 3, G.mat(0x2a7a8c));
     entry.position.set(mx, 3, mz + 27);
     scene.add(entry);
-    G.addCollider(mx, mz, 35, 27);
     var mSign = G.signMesh('MUZ SAROYI', '#2a7a8c', '#ffffff', 13, 1.6);
     mSign.position.set(mx, 12, mz + 28.5);
     scene.add(mSign);
+    }
+    G.addCollider(mx, mz, 35, 27); noTree.push({ x: mx, z: mz + 6, hw: 40, hd: 36 });
     G.landmarks.push({ x: mx, z: mz, name: 'Muz saroyi', r: 45, color: '#7fd0e8' });
 
     // Olimpiya halqalari (kirishda)
@@ -933,6 +949,12 @@ window.G = window.G || {};
     G.addCollider(cx, cz + 130, 23, 1.6);
 
     // sport maydonlari: basketbol + suzish havzasi
+    if (G.prop('sportmaydon', cx + 60, cz + 80, 0)) {
+      G.prop('hovuz', cx - 40, cz + 90, 0); G.addCollider(cx - 40, cz + 90, 16, 8);
+      [-14.6, 14.6].forEach(function (bx) { G.addCollider(cx + 60 + bx, cz + 80, 0.3, 0.3); });
+      noTree.push({ x: cx + 60, z: cz + 80, hw: 17, hd: 11 });
+      return;
+    }
     var court = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), G.mat(0xc47b3d));
     court.rotation.x = -Math.PI / 2;
     court.position.set(cx + 60, 0.1, cz + 80);
@@ -1266,7 +1288,30 @@ window.G = window.G || {};
     G.landmarks.push({ x: cx, z: cz, name: 'Mustaqillik maydoni', r: 42, color: '#f5f2ea' });
   }
 
+  // oval stadion devori: tribuna bo'ylab qutilar, +z tomonda tunnel ochiq (maydonga kirsa bo'ladi)
+  function stadiumColliders(cx, cz, A, B) {
+    [5, 12.5, 20].forEach(function (d) {
+      var n = Math.round(Math.PI * (A + B + 2 * d) / 8);
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2, x = (A + d) * Math.cos(a), z = (B + d) * Math.sin(a);
+        if (z > 0 && Math.abs(x) < 8.7) x = x < 0 ? -8.7 : 8.7;
+        G.addCollider(cx + x, cz + z, 5, 5);
+      }
+    });
+    noTree.push({ x: cx, z: cz, hw: A + 34, hd: B + 34 });
+  }
+
   function landHumoArena(scene, cx, cz) {
+    if (G.prop('humo', cx, cz, 0)) {
+      G.addCollider(cx, cz, 30, 21); G.addCollider(cx, cz + 23, 15, 3.6);
+      var hm = G.box(90, 0.12, 60, G.groundMat(0x9a968c, 'tiles', 3)); hm.position.set(cx, 0.06, cz + 2); hm.receiveShadow = true; scene.add(hm);
+      noTree.push({ x: cx, z: cz, hw: 46, hd: 34 });
+      [-1, 1].forEach(function (k) {
+        for (var q = 0; q < 3; q++) { G.prop('gulzor', cx + k * (20 + q * 9), cz + 28, 0, { y: 0.1, s: 0.9 }); G.addCollider(cx + k * (20 + q * 9), cz + 28, 1.3, 1.3); }
+      });
+      G.landmarks.push({ x: cx, z: cz, name: 'Humo Arena', r: 40, color: '#d8dde2' });
+      return;
+    }
     var arena = new THREE.Mesh(new THREE.CylinderGeometry(28, 32, 14, 24), G.mat(0xd8dde2, { phong: true, shininess: 60 }));
     arena.scale.z = 0.75;
     arena.position.set(cx, 7, cz);
@@ -1283,6 +1328,14 @@ window.G = window.G || {};
   }
 
   function landBunyodkor(scene, cx, cz) {
+    if (G.prop('bunyodkor', cx, cz, 0)) {
+      stadiumColliders(cx, cz, 32, 22);
+      for (var u = 0; u < 30; u++) { var ua = u / 30 * Math.PI * 2; G.addCollider(cx + 59 * Math.cos(ua), cz + 49 * Math.sin(ua), 0.6, 0.6); }
+      var bm = new THREE.Mesh(new THREE.CylinderGeometry(74, 74, 0.06, 56), G.groundMat(0x9a968c, 'tiles', 3)); bm.scale.z = 0.88; bm.position.set(cx, 0.03, cz); bm.receiveShadow = true; scene.add(bm);
+      for (var bt = 0; bt < 40; bt++) { var ba = bt / 40 * Math.PI * 2; plantTree(cx + Math.cos(ba) * 82, cz + Math.sin(ba) * 74, bt % 2 === 0); }
+      G.landmarks.push({ x: cx, z: cz, name: 'Bunyodkor stadioni', r: 62, color: '#cfd6dd' });
+      return;
+    }
     var ring = new THREE.Mesh(new THREE.CylinderGeometry(30, 34, 11, 24), G.mat(0xcfd6dd));
     ring.position.set(cx, 5.5, cz);
     scene.add(ring);
@@ -1363,6 +1416,32 @@ window.G = window.G || {};
   }
 
   function landMagicCity(scene, cx, cz) {
+    if (G.prop('magic', cx, cz, 0)) {
+      G.addCollider(cx, cz, 1.2, 5);                                    // ikki ravoq orasidagi ustun: ikkala yo'lakdan o'tsa bo'ladi
+      [-1, 1].forEach(function (k) { G.addCollider(cx + k * 20, cz, 12.9, 5.4); });
+      var mm = G.box(110, 0.1, 150, G.groundMat(0xa79a90, 'tiles', 3)); mm.position.set(cx, 0.05, cz + 32); mm.receiveShadow = true; scene.add(mm);
+      noTree.push({ x: cx, z: cz + 32, hw: 54, hd: 74 });
+      var wx = cx - 34, wz = cz + 66;
+      G.prop('charxoyoq', wx, wz, 0, { y: 0.1 }); G.addCollider(wx, wz, 9.5, 4.8);
+      var charx = G.propMesh('charx');
+      charx.position.set(wx, 17.1, wz); charx.userData.dynamic = true; scene.add(charx);
+      G.animated.push({ fn: function (dt) { charx.rotation.z += dt * 0.12; } });
+      G.prop('favvora', cx + 4, cz + 34, 0, { y: 0.1, s: 1.3 }); G.addCollider(cx + 4, cz + 34, 7.8, 7.8);
+      G.prop('maydoncha', cx + 34, cz + 66, 0, { y: 0.05 }); G.addCollider(cx + 30.1, cz + 63.3, 0.9, 0.9);
+      ['oqtepa', 'lavash', 'muzqaymoq'].forEach(function (n, i) {
+        G.prop('kiosk', cx + 40, cz + 14 + i * 13, -Math.PI / 2, { color: [0xd8527c, 0x2fa6b8, 0xe8a52c][i], y: 0.05 }); G.addCollider(cx + 40, cz + 14 + i * 13, 2.5, 3.5);
+        var ks = G.signMesh(['MUZQAYMOQ', 'POPKORN', 'SHIRINLIK'][i], ['#d8527c', '#2fa6b8', '#e8a52c'][i], '#ffffff', 6.4, 1.2); ks.position.set(cx + 37.35, 5, cz + 14 + i * 13); ks.rotation.y = -Math.PI / 2; scene.add(ks);
+      });
+      [-1, 1].forEach(function (k) {
+        for (var q = 0; q < 5; q++) {
+          G.prop('gulzor', cx + k * 17 + 4, cz + 20 + q * 9, 0, { y: 0.08, s: 0.8 }); G.addCollider(cx + k * 17 + 4, cz + 20 + q * 9, 1.2, 1.2);
+          G.prop('skameyka', cx + k * 13 + 4, cz + 24.5 + q * 9, -k * Math.PI / 2, { y: 0.1 });
+          G.prop(q % 2 ? 'archa' : 'orik', cx + k * 48, cz + 14 + q * 16, q, { s: 0.95 }); G.addCollider(cx + k * 48, cz + 14 + q * 16, 0.45, 0.45);
+        }
+      });
+      G.landmarks.push({ x: cx + 20, z: cz, name: 'Magic City', r: 55, color: '#d98aa8' });
+      return;
+    }
     // qal'a darvozasi
     var pink = G.mat(0xd98aa8, { phong: true, shininess: 40 });
     var blue = G.mat(0x5a7fc9, { phong: true, shininess: 40 });
@@ -1413,6 +1492,18 @@ window.G = window.G || {};
   }
 
   function landMegaPlanet(scene, cx, cz) {
+    if (G.prop('megaplanet', cx, cz, 0)) {
+      G.addCollider(cx, cz, 30, 20); [-8.2, 8.2].forEach(function (px) { G.addCollider(cx + px, cz + 22.5, 0.9, 2.6); });
+      var pm = G.box(76, 0.1, 44, G.groundMat(0x3f4347, 'asphalt', 6)); pm.position.set(cx, 0.05, cz + 48); pm.receiveShadow = true; scene.add(pm);
+      var chiziq = new THREE.MeshBasicMaterial({ color: 0xd8d6cc });
+      for (var pl = 0; pl < 22; pl++) {                                 // avtoturargoh chiziqlari
+        var pc = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 5.4), chiziq); pc.rotation.x = -Math.PI / 2; pc.position.set(cx - 31.5 + pl * 3, 0.12, cz + (40)); scene.add(pc);
+        var pc2 = pc.clone(); pc2.position.z = cz + 58; scene.add(pc2);
+      }
+      noTree.push({ x: cx, z: cz + 20, hw: 42, hd: 54 });
+      G.landmarks.push({ x: cx, z: cz, name: 'Mega Planet', r: 42, color: '#e07b1a' });
+      return;
+    }
     var mall = G.box(60, 16, 40, G.mat(0x3d6a94, { phong: true, shininess: 70 }));
     mall.position.set(cx, 8, cz);
     scene.add(mall);
@@ -1476,6 +1567,12 @@ window.G = window.G || {};
   }
 
   function landVokzal(scene, cx, cz) {
+    var ownV = G.prop('vokzal', cx, cz, 0);
+    if (ownV) {
+      var vm = G.box(110, 0.1, 36, G.groundMat(0x9a968c, 'tiles', 3)); vm.position.set(cx, 0.05, cz - 14); vm.receiveShadow = true; scene.add(vm);
+      noTree.push({ x: cx, z: cz - 10, hw: 56, hd: 28 });
+      [-1, 1].forEach(function (k) { for (var q = 0; q < 3; q++) { G.prop('gulzor', cx + k * (20 + q * 12), cz - 24, 0, { y: 0.08 }); G.addCollider(cx + k * (20 + q * 12), cz - 24, 1.4, 1.4); G.prop('skameyka', cx + k * (26 + q * 12), cz - 24, Math.PI, { y: 0.1 }); } });
+    } else {
     var b = G.box(50, 12, 20, G.mat(0xc9d2dd, { phong: true, shininess: 40 }));
     b.position.set(cx, 6, cz);
     scene.add(b);
@@ -1486,7 +1583,8 @@ window.G = window.G || {};
     var sign = G.signMesh('TOSHKENT', '#12355b', '#ffffff', 16, 2);
     sign.position.set(cx, 14.5, cz + 10.2);
     scene.add(sign);
-    G.addCollider(cx, cz, 25, 10);
+    }
+    G.addCollider(cx, cz, ownV ? 26.4 : 25, ownV ? 10.8 : 10);
     // relslar — butun shahar bo'ylab, g'arbdan sharqqacha (poyezd train.js da yuradi)
     var railMat = G.mat(0x55585c, { phong: true, shininess: 60 });
     [-1.2, 1.2].forEach(function (o) {
@@ -1521,22 +1619,25 @@ window.G = window.G || {};
     pedge.position.set(cx, 0.54, 610.6);
     scene.add(pedge);
     for (var ci = -2; ci <= 2; ci++) {
+      if (G.prop('perron', cx + ci * 28, 603.6, 0)) { [-9.5, 0, 9.5].forEach(function (px) { G.addCollider(cx + ci * 28 + px, 603.6, 0.25, 0.25); }); continue; }
       var pcol = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.4, 6), G.mat(0x8a95a5));
       pcol.position.set(cx + ci * 28, 2.2, 602);
       scene.add(pcol);
     }
+    if (!ownV) {
     var canopy = G.box(146, 0.18, 8, G.mat(0x2e6b8a, { phong: true, shininess: 50 }));
     canopy.position.set(cx, 4.0, 603.5);
     scene.add(canopy);
+    }
     var psign = G.signMesh("1-PLATFORMA · AFROSIYOB", '#12355b', '#ffffff', 10, 1);
-    psign.position.set(cx, 3.1, 609);
+    psign.position.set(cx, ownV ? 6.1 : 3.1, ownV ? 608.3 : 609);
     scene.add(psign);
     G.landmarks.push({ x: cx, z: cz, name: 'Toshkent vokzali', r: 42, color: '#8fa5bd' });
   }
 
   function landAirport(scene, cx, cz) {
     // uchish-qo'nish yo'lagi (yo'llar orasiga sig'adigan qilib)
-    var runway = new THREE.Mesh(new THREE.PlaneGeometry(280, 44), G.mat(0x3d4045));
+    var runway = new THREE.Mesh(new THREE.PlaneGeometry(280, 44), G.groundMat(0x3d4045, 'asphalt', 6));
     runway.rotation.x = -Math.PI / 2;
     runway.position.set(cx, 0.05, cz + 60);
     scene.add(runway);
@@ -1545,6 +1646,22 @@ window.G = window.G || {};
       stripe.rotation.x = -Math.PI / 2;
       stripe.position.set(cx + s, 0.08, cz + 60);
       scene.add(stripe);
+    }
+    if (G.prop('aeroport', cx, cz - 10, 0)) {
+      G.addCollider(cx, cz - 10, 45, 11);
+      var pr = G.box(150, 0.08, 34, G.groundMat(0x6a6d70, 'asphalt', 6)); pr.position.set(cx, 0.04, cz + 21); pr.receiveShadow = true; scene.add(pr);
+      var ol = G.box(110, 0.1, 14, G.groundMat(0x9a968c, 'tiles', 3)); ol.position.set(cx, 0.05, cz - 30); ol.receiveShadow = true; scene.add(ol);
+      G.prop('aerominora', cx + 62, cz - 10, 0); G.addCollider(cx + 62, cz - 10, 5.2, 4.2);
+      function samolyot(x, z, rot) {
+        G.prop('samolyot', x, z, rot);
+        var yon = Math.abs(Math.sin(rot)) > 0.5;
+        G.addCollider(x, z, yon ? 14.5 : 2, yon ? 2 : 14.5); G.addCollider(x, z, yon ? 3 : 13.5, yon ? 13.5 : 3);
+      }
+      samolyot(cx - 33, cz + 22, Math.PI); samolyot(cx + 33, cz + 22, Math.PI);  // teletraplarda
+      samolyot(cx - 70, cz + 60, Math.PI / 2);                                   // uchishga tayyor
+      noTree.push({ x: cx, z: cz + 15, hw: 145, hd: 72 });
+      G.landmarks.push({ x: cx, z: cz, name: 'Toshkent aeroporti', r: 90, color: '#3d4045' });
+      return;
     }
     // terminal
     var term = G.box(90, 14, 24, G.mat(0xd8dde4, { phong: true, shininess: 60 }));
@@ -1795,6 +1912,7 @@ window.G = window.G || {};
     return false;
   }
   function inReserved(x, z, hw, hd) {
+    for (var q = 0; q < noTree.length; q++) if (Math.abs(x - noTree[q].x) < noTree[q].hw + hw && Math.abs(z - noTree[q].z) < noTree[q].hd + hd) return true; // maydon va kirish joylari
     if (Math.abs(x - 202) < 14 + hw && z < 535) return true;          // kanal (vertikal)
     if (Math.abs(z - 520) < 14 + hd && x > 185) return true;          // kanal (gorizontal)
     if (Math.abs(z - 620) < 12 + hd) return true;                     // temir yo'l (butun shahar bo'ylab)

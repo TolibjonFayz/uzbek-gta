@@ -70,3 +70,4 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - Do'kon va stansiyalar: `city_shops.py` (oshxona, choyxona, fastfud, market, benzin, servis, stol, javon, kassa, maydoncha); `ichki` — tunda iliq yorishadigan ichki yuza. `ravoq()` — milliy ravoq.
 - Markaz: `city_markaz.py` (temur, hotel, kuranty, arka, monument, teatr, teleminora, favvora); `haykal()` — ellipsoid/quvurlarni voxel remesh bilan bitta haykalga eritadi, `yozuv()` — bo'rtma matn.
 - Eski shahar: `city_eski.py` (chorsu, rasta, rasta2, minor, hazrat, kokaldosh); `peshtoq()`, `koshin()`, `minora()`, `gumbaz()` — timuriy me'morchilik qismlari.
+- Yirik inshootlar: `city_yirik.py` (humo, bunyodkor, olimp, muzsaroy, magic, charx, megaplanet, vokzal, perron, afrobosh/afrovagon, aeroport, samolyot, istiqlol, sportmaydon, hovuz). Harakatlanadiganlari o'yinda `G.propMesh(nom)` bilan olinadi.

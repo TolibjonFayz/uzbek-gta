@@ -18,6 +18,8 @@ for f in files:
     for o in new:
         if o.parent is None: o.parent = root
     root.rotation_euler = (0, 0, math.radians(ang)); bpy.context.view_layer.update()
+    big = max((max((o.matrix_world @ Vector(c)).length for c in o.bound_box) for o in ms), default=1)
+    if big > 28: root.scale = (28 / big,) * 3; bpy.context.view_layer.update()   # juda katta sahnada EEVEE soyasi osilib qoladi
     pts = [o.matrix_world @ Vector(c) for o in ms for c in o.bound_box]
     lo, hi = min(p.x for p in pts), max(p.x for p in pts); g = 0.08 * (hi - lo) + 0.25
     root.location.x = x - lo + g; x += hi - lo + 2 * g; top = max(top, max(p.z for p in pts))
