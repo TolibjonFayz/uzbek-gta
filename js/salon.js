@@ -14,6 +14,7 @@ window.G = window.G || {};
     'Audi A6': 600000, 'Audi A8 L': 1300000, 'Audi Q7': 1500000,
     'Audi RS7': 2000000, 'Audi RS Q8': 2400000, 'Audi R8': 3500000,
     'Lamborghini SVJ': 8000000,
+    'Audi TT': 1600000, 'Audi Q8': 2600000, 'Audi quattro': 1900000, 'Audi RS6 Avant': 2800000,
     // VW Salon
     'VW Polo': 350000, 'VW Jetta': 500000, 'VW Passat': 700000,
     'VW Arteon': 1200000, 'VW Tiguan': 900000, 'VW Touareg': 1600000
@@ -25,7 +26,8 @@ window.G = window.G || {};
       cars: ['Mercedes E200', 'Mercedes S500', 'Mercedes Maybach', 'Mercedes G63', 'BMW M5', 'BMW M8', 'BMW X7'] }, // Yangi Shaharda
     { cx: 320, cz: -672, title: 'AUDI MARKAZI', sub: 'RS · QUATTRO · LAMBORGHINI', showcase: 'Lamborghini SVJ',
       lm: 'Avtosalon Audi', icon: '🏎️',
-      cars: ['Audi A6', 'Audi A8 L', 'Audi Q7', 'Audi RS7', 'Audi RS Q8', 'Audi R8', 'Lamborghini SVJ'] },
+      cars: ['Audi A6', 'Audi A8 L', 'Audi Q7', 'Audi RS7', 'Audi RS Q8', 'Audi R8', 'Lamborghini SVJ',
+             'Audi TT', 'Audi quattro', 'Audi Q8', 'Audi RS6 Avant'] },
     { cx: -320, cz: 672, title: 'VW SALON', sub: 'VOLKSWAGEN', showcase: 'VW Touareg',
       lm: 'Avtosalon VW', icon: '🚙',
       cars: ['VW Polo', 'VW Jetta', 'VW Passat', 'VW Arteon', 'VW Tiguan', 'VW Touareg'] }
@@ -46,11 +48,14 @@ window.G = window.G || {};
   function buildSalon(cfg) {
     var cx = cfg.cx, cz = cfg.cz;
     var n = cfg.cars.length;
-    var padW = Math.max(56, n * 12 + 18);
+    var PER_ROW = 7;                                   // 7 tadan ko'p bo'lsa — ikkinchi qator (oldinda)
+    var rows = Math.ceil(n / PER_ROW), perRow = Math.min(n, PER_ROW);
+    var padW = Math.max(56, perRow * 12 + 18);
+    var padD = 40 + (rows - 1) * 12;
 
-    var pad = new THREE.Mesh(new THREE.PlaneGeometry(padW, 40), G.mat(0xb8bcc2));
+    var pad = new THREE.Mesh(new THREE.PlaneGeometry(padW, padD), G.mat(0xb8bcc2));
     pad.rotation.x = -Math.PI / 2;
-    pad.position.set(cx, 0.07, cz);
+    pad.position.set(cx, 0.07, cz - (padD - 40) / 2);
     scene.add(pad);
 
     var glassMat = new THREE.MeshPhongMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
@@ -83,7 +88,9 @@ window.G = window.G || {};
     if (G.animated) G.animated.push({ fn: function (dt) { spinGroup.rotation.y += dt * 0.4; } });
 
     cfg.cars.forEach(function (name, i) {
-      var x = cx - (n - 1) * 6 + i * 12, z = cz - 12;
+      var row = Math.floor(i / PER_ROW), col = i % PER_ROW;
+      var inRow = Math.min(PER_ROW, n - row * PER_ROW);
+      var x = cx - (inRow - 1) * 6 + col * 12, z = cz - 12 - row * 12;
       var mesh = G.createCarMesh(name);
       mesh.position.set(x, 0.02, z);
       mesh.rotation.y = Math.PI / 2 - 0.25;
