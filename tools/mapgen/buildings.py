@@ -98,7 +98,7 @@ def walls(M, p, y0, y1, l, sty, col, shop, flag, blank=False, bay=3.2, seed=0, d
         for q, k0 in enumerate(st):
             k1 = st[(q + 1) % len(st)]; ch = [(k0 + j) % len(E) for j in range(((k1 - k0 - 1) % len(E)) + 1)]; L = sum(math.dist(*E[k]) for k in ch); n = max(1, round(L / bay)); solid = L < 1.7; s = 0; sd = int(rnd(seed, str(q)) * 16)
             for k in ch:
-                a, b = E[k]; e = math.dist(a, b); nx, nz = (b[1] - a[1]) / e, -(b[0] - a[0]) / e; u0, u1 = (sd + s / L * n, sd + (s + e) / L * n) if not solid else (sd + .02, sd + .06); s += e
+                a, b = E[k]; e = math.dist(a, b); nx, nz = (b[1] - a[1]) / e, -(b[0] - a[0]) / e; u0, u1 = (sd + (1 - s / L) * n, sd + (1 - (s + e) / L) * n) if not solid else (sd + .02, sd + .06); s += e
                 F = lambda ya, yb, va, vb, ly, cl: M.quad([(a[0], ya, a[1]), (a[0], yb, a[1]), (b[0], yb, b[1]), (b[0], ya, b[1])], (nx, 0, nz), [(u0, va), (u0, vb), (u1, vb), (u1, va)], cl, ly, flag)
                 M.quad([(a[0], y0 - 1.6, a[1]), (a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y0 - 1.6, b[1])], (nx, 0, nz), [(s * .3, 0), (s * .3, .5), ((s + e) * .3, .5), ((s + e) * .3, 0)], (150, 146, 138), ST['concrete'], flag)
                 if shop and not solid and fl > 1: ys = y0 + (y1 - y0) / fl * 1.12; F(y0, ys, 0, 1, ST['shop'], (235, 232, 226)); F(ys, y1, 1, fl, lay, col)

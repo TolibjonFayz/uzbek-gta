@@ -48,7 +48,9 @@ def build():
     allb = U(B.values()); ar = U([a[1] for a in S.arch]) if S.arch else Polygon(); S.arches = ar
     road = U([diff(road, allb), ar]); road = U(p for p in shapely.get_parts(road) if p.area > 2)
     road = U(Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 5]) for p in shapely.get_parts(road) if p.geom_type == 'Polygon'); road = inter(shapely.simplify(road, 0.03), S.region); S.road = only_poly(road)
-    free = diff(diff(S.region, S.road), diff(allb, ar)); take = {}
+    # qismlardan iborat (ustunli, soyabonli) va ochiq binolar ostida ham yer bo'ladi
+    op = {q['of'] for q in P['parts'] if q['of']} | {b['id'] for b in P['buildings'] if b['tags'].get('building') in ('roof', 'carport')}; under = only_poly(diff(U([B[k] for k in op if k in B] or [Polygon()]), S.road)); solidb = U([g for k, g in B.items() if k not in op])
+    free = diff(diff(S.region, S.road), diff(solidb, ar)); take = {}
     def grab(n, g):
         nonlocal free
         a = only_poly(inter(g, free)); a = U(p for p in shapely.get_parts(a) if p.area > 0.15) if not a.is_empty else a; take[n] = a; free = only_poly(diff(free, a))
@@ -62,7 +64,7 @@ def build():
     side = U([buf[r['id']].buffer(3.4 if base(r['cls']) in ('primary', 'secondary') else 2.4 if base(r['cls']) == 'tertiary' else 1.7) for r in roads if r['cls'] != 'service']); S.side = side
     plaza = U([lay(lambda t: 'highway' in t or t.get('place') == 'square', 'plazas'), *[LineString(p['c']).buffer(3) for p in P['paths'] if p['cls'] == 'pedestrian' and p['tags'].get('tunnel') != 'yes' and len(p['c']) > 1]])
     pathp = U([LineString(p['c']).buffer(float(p['tags']['width'].split()[0]) / 2 if str(p['tags'].get('width', '')).replace('.', '').isdigit() else 1.0 if p['tags'].get('footway') != 'sidewalk' else 1.3, cap_style='flat', quad_segs=3) for p in P['paths'] if p['cls'] in ('footway', 'path', 'steps', 'cycleway') and p['tags'].get('tunnel') is None and p['tags'].get('footway') != 'crossing' and p['tags'].get('indoor') != 'yes' and p['layer'] >= 0])
-    grab('sidewalk', side); grab('plaza', plaza); grab('path', pathp); grab('pitch', lay(lambda t: t.get('leisure') in ('pitch', 'playground'), 'green')); grab('wood', lay(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest', 'green')); grab('grass', lay(lambda t: 1, 'green'))
+    grab('under', under); grab('sidewalk', side); grab('plaza', plaza); grab('path', pathp); grab('pitch', lay(lambda t: t.get('leisure') in ('pitch', 'playground'), 'green')); grab('wood', lay(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest', 'green')); grab('grass', lay(lambda t: 1, 'green'))
     take['yard'] = free; take['road'] = S.road; S.take = take; S.roads = roads; S.buf = buf; marks(S); return S
 
 # --------------------------------------------------------------- belgilar

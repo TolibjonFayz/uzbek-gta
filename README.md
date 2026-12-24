@@ -254,3 +254,13 @@ O'yinchi mashinasi — kuchlarga asoslangan simulyatsiya: 6 erkinlik darajali ji
 - Poligon: `track.html` — telemetriya, kuch vektorlari, jonli sozlash, JSON eksport
 - Testlar: `node tools/phys-test.js` (~13 s, har mashina alohida jarayonda)
 - O'yinda: Space — qo'l tormozi, Shift — nitro, R — turg'izish, O — boshqaruv sozlamalari (yordam, uslub, uzatma, telemetriya); gamepad ishlaydi
+
+## Haqiqiy Toshkent xaritasi (`?map=real`, pilot)
+
+Amir Temur maydoni atrofi, 1:1, OpenStreetMap ma'lumotidan. Eski xarita standart bo'lib qoladi.
+
+- Qurish: `tools/mapgen/.venv/Scripts/python tools/mapgen/run.py` (yuklash → ajratish → tozalash → 3D → testlar)
+- Haydash testi: `node tools/mapgen/test_drive.js`
+- Qo'lda tuzatish: `data/corrections.json` (balandlik, qavat, qatorlar, yetishmagan bino). Yodgorlik uslublari: `data/landmarks.json`
+- 2D solishtirish: `map2d.html`. O'yinda **F9** — manba ID, ko'cha nomi, lat/lon, teleport
+- Manbalar: © OpenStreetMap contributors (ODbL), Overture Maps Foundation / Microsoft, Copernicus WorldDEM-30. `assets/map` ham ODbL ostida

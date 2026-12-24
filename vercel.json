@@ -1,7 +1,7 @@
 {
   "headers": [
     {
-      "source": "/assets/(models|textures|start)/([^/]+)",
+      "source": "/assets/(models|textures|start|map)/([^/]+)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ]

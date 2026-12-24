@@ -93,7 +93,7 @@
   }
   #nitroBar { height:4px; border-radius:3px; background:rgba(255,255,255,.14); overflow:hidden; margin-bottom:4px; }
   #nitroFill { height:100%; width:100%; background:#4db4ff; }
-  .ss-map { position:absolute; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; padding:10px 18px; border-radius:22px; background:rgba(12,18,30,.78); border:1px solid rgba(255,190,90,.55); color:#ffe2ae; font-weight:600; font-size:14px; text-decoration:none; white-space:nowrap; }
+  .ss-map { position:absolute; left:max(16px,env(safe-area-inset-left)); top:16px; z-index:6; padding:10px 18px; border-radius:22px; background:rgba(12,18,30,.78); border:1px solid rgba(255,190,90,.55); color:#ffe2ae; font-weight:600; font-size:14px; text-decoration:none; white-space:nowrap; }
   .ss-map small { opacity:.7; margin-left:6px; }
   #credits { position:fixed; right:8px; bottom:4px; z-index:25; font-size:10px; color:rgba(255,255,255,.78); text-shadow:0 1px 2px #000; }
   #credits a { color:inherit; }
@@ -441,13 +441,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-<script src="js/util.js?v=44"></script>
-<script src="js/tg.js?v=44"></script>
+<script src="js/util.js?v=64"></script>
+<script src="js/tg.js?v=64"></script>
 <script src="js/start.js?v=1"></script>
 <script src="js/models.js?v=76"></script>
-<script src="js/audio.js?v=46"></script>
-<script src="js/daynight.js?v=49"></script>
-<script src="js/vehicles.js?v=49"></script>
+<script src="js/audio.js?v=66"></script>
+<script src="js/daynight.js?v=69"></script>
+<script src="js/vehicles.js?v=69"></script>
 <script src="js/phys/handling.js?v=11"></script>
 <script src="js/phys/body.js?v=11"></script>
 <script src="js/phys/world.js?v=11"></script>
@@ -466,23 +466,23 @@
 <script src="js/phys/vfx.js?v=11"></script>
 <script src="js/phys/telemetry.js?v=11"></script>
 <script src="js/phys/game.js?v=11"></script>
-<script src="js/salon.js?v=45"></script>
-<script src="js/ground.js?v=4"></script>
+<script src="js/salon.js?v=65"></script>
+<script src="js/ground.js?v=6"></script>
 <script src="js/props.js?v=13"></script>
 <script src="js/world.js?v=112"></script>
-<script src="js/traffic.js?v=49"></script>
-<script src="js/peds.js?v=45"></script>
-<script src="js/train.js?v=45"></script>
-<script src="js/police.js?v=45"></script>
-<script src="js/damage.js?v=46"></script>
-<script src="js/missions.js?v=45"></script>
-<script src="js/score.js?v=45"></script>
-<script src="js/race.js?v=44"></script>
+<script src="js/traffic.js?v=69"></script>
+<script src="js/peds.js?v=65"></script>
+<script src="js/train.js?v=65"></script>
+<script src="js/police.js?v=66"></script>
+<script src="js/damage.js?v=66"></script>
+<script src="js/missions.js?v=65"></script>
+<script src="js/score.js?v=65"></script>
+<script src="js/race.js?v=64"></script>
 <script>
 // ?map=real — haqiqiy Toshkent (OSM ma'lumotidan, pilot hudud). Eski xarita tasdiqlanguncha standart bo'lib qoladi
-if (/[?&]map=real/.test(location.search)) document.write(['geo/proj','real/textures','real/world','real/traffic','real/debug'].map(function (f) { return '<script src="js/' + f + '.js?v=' + Date.now() + '"><\/script>'; }).join(''));
+if (/[?&]map=real/.test(location.search)) document.write(['geo/proj','real/textures','real/world','real/traffic','real/debug'].map(function (f) { return '<script src="js/' + f + '.js?v=6"><\/script>'; }).join(''));
 </script>
-<script src="js/map.js?v=45"></script>
-<script src="js/main.js?v=52"></script>
+<script src="js/map.js?v=65"></script>
+<script src="js/main.js?v=62"></script>
 </body>
 </html>

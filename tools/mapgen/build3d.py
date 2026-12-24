@@ -7,8 +7,8 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 import geo, surfaces as sf, terrain, buildings as bl
 sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'assets/map'; TS = geo.TILE; C = terrain.C; P = sf.P; U, inter, diff = sf.U, sf.inter, sf.diff
-LAYER = dict(road=0, parking=1, sidewalk=2, plaza=3, path=4, grass=5, wood=6, median=5, pitch=7, yard=8, curb=9, water=10, mark=11)
-RID = dict(yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
+LAYER = dict(under=3, road=0, parking=1, sidewalk=2, plaza=3, path=4, grass=5, wood=6, median=5, pitch=7, yard=8, curb=9, water=10, mark=11)
+RID = dict(under=4, yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
 CURB = 0.12
 def main():
     t0 = time.time(); S = sf.build(); T = terrain.Terrain(*S.region.bounds); print('yuzalar', round(time.time() - t0), 's'); B = bl.make(S, T)

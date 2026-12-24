@@ -46,7 +46,7 @@ window.G = window.G || {};
   }
 
   function spawnPolice(px, pz) {
-    if (G.realRoadPoint) { var rp = G.realRoadPoint(px, pz, function () { return ''; }), rc = makePoliceCar(rp.x, rp.z, rp.h); scene.add(rc.mesh); cars.push(rc); G.allCars.push(rc); return; }
+    if (G.realRoadPoint) { var rp = G.realRoadPoint(px, pz, function () { return ''; }, 260), rc = makePoliceCar(rp.x, rp.z, rp.h); scene.add(rc.mesh); cars.push(rc); G.allCars.push(rc); return; }
     var roads = G.TRAFFIC_ROADS;
     for (var a = 0; a < 8; a++) {
       var road = G.pick(roads);
