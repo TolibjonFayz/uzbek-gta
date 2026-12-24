@@ -51,4 +51,5 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - `car_profiles.py` — har mashinaning o'lchamlari (yon profil, kesim, oyna/fara/panjara konturlari, choklar). Yangi mashina = yangi profil.
 - `bash tools/blender/v3.sh <id>` — to'liq model (~120-170k uchburchak) va bosqich renderlari: `art/v3/<id>/` (qutilar, shakl, materiallar, detallar, yakuniy). `--fast` — faqat tez ko'rish.
 - `bash tools/blender/v3game.sh <id>...` — o'yin varianti (~22-30k + LOD ~2k) `art/<id>.glb`, keyin `node tools/pack-blender.js` va `js/models.js` dagi `blender.pack.gz?v=` ni oshirish.
-- Tayyor: nexia3, cobalt, spark, matiz, malibu2, malibu2_police, damas, onix, monza, tahoe, traverse.
+- Tayyor: nexia3, cobalt, spark, matiz, malibu2, malibu2_police, damas, onix, monza, tahoe, traverse, hyundai_elantra (CN7), hyundai_sonata (DN8).
+- LOD ni ham ALBATTA ko'zdan kechiring (uzoqdan): bir marta tomi yirtilgan holda chiqib ketgan. `import_named.py` da `lod_v3()`.

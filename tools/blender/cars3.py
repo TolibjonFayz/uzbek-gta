@@ -67,6 +67,7 @@ M = {
     'Qora_yaltiroq': mat('Qora_yaltiroq', '#0d0e10', 0.12),
     'Xrom': mat('Xrom', '#d9dde2', 0.08, 1.0),
     'Alyuminiy': mat('Alyuminiy', '#b9bec4', 0.3, 0.9),
+    'Toq_xrom': mat('Toq_xrom', '#6a7076', 0.22, 0.9),
     'Oltin': mat('Oltin', '#f0b429', 0.3, 0.6),
     'Fara_oynasi': mat('Fara_oynasi', '#e8eef5', 0.02, 0.0, alpha=0.12),
     'Fara_ichi': mat('Fara_ichi', '#c9ced6', 0.15, 1.0),
@@ -746,10 +747,10 @@ def at2(q, a, b_):
 
 for sx in (1, -1):
     pr, q = corner(C['hl'], sx, C.get('hl_ang', 35), True, C.get('hl_r', 0.025))
-    recess('fara', pr, q, 0.055, M['Fara_ichi'], BLK, M['Fara_oynasi'])
+    recess('fara', pr, q, 0.055, M[C.get('hl_m', 'Fara_ichi')], BLK, M['Fara_oynasi'])
     frame('fara_hoshiya', pr, q, 0.004, M['Tirqish'], 0.0008, 0.006, -0.002)
     inn = grow(q, -0.012)
-    lay('fara_tub', pr, inn, M['Fara_ichi'], -0.045, 0.004)
+    lay('fara_tub', pr, inn, M[C.get('hl_m', 'Fara_ichi')], -0.045, 0.004)
     fl = lambda a: a if sx > 0 else 1 - a             # tashqi tomon har doim 1
     for a, b_, r, mm in C['hl_lamps']:
         x, z = at2(q, fl(a), b_); h = pr.ray((x, z))
@@ -762,7 +763,7 @@ for sx in (1, -1):
         P = []
         for a, b_ in path(C['drl'], 0.04):
             h = pr.ray(at2(q, fl(a), b_))
-            if h: P.append(h - pr.d * 0.012)
+            if h: P.append(h - pr.d * C.get('drl_d', 0.012))
         tube('kunduzgi', P, 0.006, M['Kunduzgi_chiroq'])
     # orqa chiroq
     pr, q = corner(C['tl'], sx, C.get('tl_ang', 35), False, C.get('tl_r', 0.02))
@@ -778,6 +779,21 @@ for sx in (1, -1):
         sub = [p if inside(p, ins) else min(dens(ins, 0.006), key=lambda e: (e[0] - p[0]) ** 2 + (e[1] - p[1]) ** 2) for p in sub]
         cl_ = [p for i, p in enumerate(sub) if (Vector(p) - Vector(sub[i - 1])).length > 0.002]
         if len(cl_) > 3: lay('orqa_seksiya', pr, cl_, M[mm], -0.013 + 0.003 * ti, 0.010 + 0.003 * ti, 0.03)
+
+
+def gems(poly, pr, depth, cell, m, wire=0.005, asp=0.5):
+    """olmos (romb) naqshli panjara"""
+    x0, x1 = min(p[0] for p in poly), max(p[0] for p in poly); z0, z1 = min(p[1] for p in poly), max(p[1] for p in poly)
+    xc = (x0 + x1) / 2; a, b_ = cell / 2, cell * asp / 2; N = int((x1 - x0) / cell) + 2; seg = set()
+    for r in range(int((z1 - z0) / b_) + 2):
+        for i in range(-N, N + 1):
+            cx, cz = xc + (i + (r % 2) / 2) * cell, z0 + r * b_
+            for e in ((cx + a, cz), (cx, cz + b_)), ((cx, cz + b_), (cx - a, cz)): seg.add(tuple((round(u, 4), round(v, 4)) for u, v in e))
+    for p, q in seg:
+        run = [q_ for q_ in (((lerp(p[0], q[0], t / 6), lerp(p[1], q[1], t / 6))) for t in range(7)) if inside(q_, poly)]
+        run = [run[0], run[-1]] if len(run) > 1 else []
+        P = [pr.ray(e) for e in run]
+        if len(P) == 2 and all(P): tube('uya', [e - pr.d * depth for e in P], wire, m)
 
 
 def honey(poly, pr, depth, cell, m, wire=0.0035):
@@ -816,6 +832,7 @@ for g in C['grilles']:
         recess('panjara', pr, q, g.get('depth', 0.05), M['Tirqish'], M['Qora_plastik'])
         k = g.get('kind', 'mesh')
         if k == 'mesh': honey(grow(q, -0.004), pr, 0.018, g.get('cell', 0.03), M['Qora_yaltiroq'])
+        elif k == 'gem': gems(grow(q, -0.002), pr, 0.014, g.get('cell', 0.09), M[g.get('gm', 'Kumush')], g.get('wire', 0.005), g.get('asp', 0.5))
         elif k == 'bars':
             zs = [p[1] for p in q]; n = g.get('n', 4)
             for i in range(1, n + 1):
@@ -840,10 +857,29 @@ for pr, pts, w_, m in [(FRONT if s == 'f' else REAR, p, w, m) for s, p, w, m in 
 BOW = [(-1, .42), (-.36, .42), (-.36, 1), (.36, 1), (.36, .42), (1, .42), (.86, -.42), (.36, -.42), (.36, -1), (-.36, -1), (-.36, -.42), (-.86, -.42)]
 
 
+def prism(name, pts, h, B, d0, d1, m):
+    """tekis kontur -> sirtdagi bo'rtma"""
+    bm = bmesh.new(); N = len(pts)
+    c1 = [bm.verts.new(h + B @ Vector((a, b_, d1))) for a, b_ in pts]
+    c0 = [bm.verts.new(h + B @ Vector((a, b_, d0))) for a, b_ in pts]
+    bm.faces.new(c1)
+    for i in range(N): bm.faces.new([c0[i - 1], c0[i], c1[i], c1[i - 1]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = mesh_obj(name, bm); setm(o, m); DET.append(o)
+
+
+H_EMB = [(-.62, -.62), (-.30, -.62), (-.30, -.14), (.30, -.14), (.30, -.62), (.62, -.62), (.62, .62), (.30, .62), (.30, .14), (-.30, .14), (-.30, .62), (-.62, .62)]
+
+
 def badge(kind, x, z, s, m='Oltin'):
     h = (hfront if kind == 'f' else hrear)(x, z)
     if not h: return
     n = h[1].normalized(); B = basis(n)
+    if C.get('emblem') == 'hyundai':                     # oval ichida qiya H
+        N = 20 if GAME else 48; el = [(math.cos(2 * math.pi * i / N), 0.56 * math.sin(2 * math.pi * i / N)) for i in range(N)]
+        tube('nishon', [h[0] + B @ Vector((a * s, b_ * s, 0.007)) for a, b_ in el], s * 0.075, M['Xrom'], True)
+        prism('nishon', [((a * 0.92 + b_ * 0.34) * s * 0.86, b_ * 0.50 * s * 1.25) for a, b_ in H_EMB], h[0], B, -0.012, 0.011, M['Xrom'])
+        return
     for k, off, mm in ((1.13, 0.004, 'Xrom'), (1.0, 0.008, m)):
         bm = bmesh.new()
         sh = [(a, b_ * 0.38) for a, b_ in BOW]
@@ -906,7 +942,7 @@ for kind, pts, r, m in C.get('lines', []):              # xrom/qora ingichka chi
     for sx in (1, -1):
         P = []
         for a, b_ in path(pts, 0.03):
-            h = hside(sx, a, b_) if kind == 's' else hfront(sx * a, b_) if kind == 'f' else hrear(sx * a, b_)
+            h = hside(sx, a, b_) if kind == 's' else hfront(sx * a, b_) if kind == 'f' else htop(sx * a, b_) if kind == 't' else hrear(sx * a, b_)
             if h: P.append(h[0] + h[1] * 0.003)
         if len(P) > 1: tube('chiziq', P, r, M[m])
 for poly, m, kind in C.get('lower', []):
