@@ -634,7 +634,7 @@ window.G = window.G || {};
 
     // g'ildiraklar: bir xil (aylana) masshtab, joyi kuzov masshtabida
     var ws = Math.min(sy, sz) * 0.98;
-    var wheelsF = [];
+    var wheelsF = [], wheels4 = [];   // wheels4: yangi fizika uchun (podveska har g'ildirakni alohida suradi)
     info.wheels.forEach(function (w) {
       var pivot = new THREE.Group();
       pivot.position.set(w.t[0] * sx, w.t[1] * ws, w.t[2] * sz + body.position.z);
@@ -643,6 +643,7 @@ window.G = window.G || {};
       pivot.add(wm);
       inner.add(pivot);
       if (w.front) wheelsF.push(pivot);
+      wheels4.push({ pivot: pivot, spin: wm, front: !!w.front, x: pivot.position.z, z: -pivot.position.x, y: pivot.position.y });
     });
 
     // LOD: uzoqda yengil nusxa (g'ildiraklar kuzovga qo'shilgan, ~1,4k uchburchak) — telefon uchun asosiy tejash
@@ -698,6 +699,7 @@ window.G = window.G || {};
     root.userData.bumpF = bumps.F;
     root.userData.bumpR = bumps.R;
     root.userData.wheelsF = wheelsF;
+    root.userData.wheels4 = wheels4;
     root.userData.kenney = true;
     root.userData.driverEye = new THREE.Vector3(s.wsB * L2 - 0.55, s.hoodH + 0.38, -W * 0.20);
     return root;
