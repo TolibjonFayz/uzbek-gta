@@ -11,6 +11,7 @@ window.G = window.G || {};
   var SHOUT = ["Hoy!!", "Ehtiyot bo'l!", "Ko'zingga qarab yur!", "Voy dod!", "Jinnimisan?!", "Nima qilyapsan?!", "To'xta!!"];
   var HIT_SHOUT = ["Voy!!", "Oh!", "Dodku!", "Uribdi!", "Yordam!!", "Voydod!"];
 
+  function gy(x, z) { return G.groundY ? G.groundY(x, z) + 0.03 : 0.25; }
   G.makeHuman = function (opts) {
     opts = opts || {};
     var g = new THREE.Group();
@@ -186,7 +187,7 @@ window.G = window.G || {};
   // ---------- O'LIM, YIQILISH va QO'RQISH ----------
   function fallPose(m) {
     m.rotation.x = -Math.PI / 2; // yiqiladi
-    m.position.y = 0.4;
+    m.position.y = gy(m.position.x, m.position.z) + 0.15;
     var p = m.userData.parts;
     p.legL.rotation.x = 0.15;
     p.legR.rotation.x = -0.1;
@@ -197,7 +198,7 @@ window.G = window.G || {};
   }
   function standPose(m) {
     m.rotation.x = 0;
-    m.position.y = 0.25;
+    m.position.y = gy(m.position.x, m.position.z);
     var p = m.userData.parts;
     p.armL.rotation.z = 0;
     p.armR.rotation.z = 0;
@@ -324,7 +325,7 @@ window.G = window.G || {};
       if (d2 > 120 * 120 && d2 < 380 * 380) {
         pd.seg = seg;
         pd.t = Math.random();
-        pd.mesh.position.set(G.lerp(seg.x1, seg.x2, pd.t), 0.25, G.lerp(seg.z1, seg.z2, pd.t));
+        pd.mesh.position.set(G.lerp(seg.x1, seg.x2, pd.t), 0, G.lerp(seg.z1, seg.z2, pd.t)); pd.mesh.position.y = gy(pd.mesh.position.x, pd.mesh.position.z);
         return;
       }
     }
@@ -442,7 +443,7 @@ window.G = window.G || {};
     p.legR.rotation.x = -s;
     p.armL.rotation.x = -s * 0.8;
     p.armR.rotation.x = s * 0.8;
-    mesh.position.y = 0.25 + Math.abs(Math.sin(time * 7 + phase)) * 0.035 * intensity;
+    mesh.position.y = gy(mesh.position.x, mesh.position.z) + Math.abs(Math.sin(time * 7 + phase)) * 0.035 * intensity;
   }
   function animIdle(mesh, time, phase) {
     var p = mesh.userData.parts;

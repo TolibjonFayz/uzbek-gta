@@ -52,7 +52,9 @@ window.G = window.G || {};
   }
 
   // nearX/nearZ berilsa — o'yinchiga yetib boradigan masofada (250..850 m) tanlaydi
+  function gy(x, z) { return G.groundY ? G.groundY(x, z) : 0; }
   function roadPoint(nearX, nearZ) {
+    if (G.realRoadPoint) return G.realRoadPoint(nearX, nearZ, nearestName);
     for (var t = 0; t < 30; t++) {
       var vertical = Math.random() < 0.5;
       var roads = vertical ? G.ROADS.v : G.ROADS.h;
@@ -108,20 +110,20 @@ window.G = window.G || {};
     // TAKSI — kutayotgan yo'lovchi (o'yinchiga yaqin joyda)
     var a = roadPoint(px, pz);
     var taxiBeam = makeBeam(0xffd23f);
-    taxiBeam.position.set(a.x, 0, a.z);
+    taxiBeam.position.set(a.x, gy(a.x, a.z), a.z);
     scene.add(taxiBeam);
     var person = G.makeHuman({ female: Math.random() < 0.5 });
-    person.position.set(a.x, 0.25, a.z);
+    person.position.set(a.x, gy(a.x, a.z) + (G.groundY ? 0.03 : 0.25), a.z);
     scene.add(person);
     offers.push({ kind: 'taxi', x: a.x, z: a.z, name: a.name, marker: taxiBeam, person: person });
 
     // YETKAZISH — quti (o'yinchiga yaqin joyda)
     var b = roadPoint(px, pz);
     var delBeam = makeBeam(0x3d8ec9);
-    delBeam.position.set(b.x, 0, b.z);
+    delBeam.position.set(b.x, gy(b.x, b.z), b.z);
     scene.add(delBeam);
     var box = G.box(1, 1, 1, G.mat(0xc08a3a));
-    box.position.set(b.x, 0.6, b.z);
+    box.position.set(b.x, gy(b.x, b.z) + 0.6, b.z);
     scene.add(box);
     offers.push({ kind: 'delivery', x: b.x, z: b.z, name: b.name, marker: delBeam, box: box });
 
@@ -141,7 +143,7 @@ window.G = window.G || {};
     };
     clearOffers();
     dropMarker = makeBeam(0x33e06a);
-    dropMarker.position.set(d.x, 0, d.z);
+    dropMarker.position.set(d.x, gy(d.x, d.z), d.z);
     scene.add(dropMarker);
     state = 'active';
     updateMarkerList();

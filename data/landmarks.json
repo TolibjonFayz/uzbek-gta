@@ -1,0 +1,65 @@
+{
+ "_izoh": "Yodgorliklar: kontur, balandlik va burilish manbadan; uslub va rang VAQTINCHA (suratlar kerak). 'photo': true bo'lsa surat bo'yicha modellangan.",
+ "w44491343": {
+  "label": "O'zbekiston mehmonxonasi",
+  "style": "panjara",
+  "col": [
+   226,
+   216,
+   196
+  ],
+  "photo": false
+ },
+ "w31972619": {
+  "label": "Temuriylar tarixi muzeyi",
+  "style": "public",
+  "col": [
+   238,
+   234,
+   224
+  ],
+  "photo": false
+ },
+ "w31962395": {
+  "label": "Navoiy teatri",
+  "style": "stalin",
+  "col": [
+   224,
+   204,
+   164
+  ],
+  "photo": false
+ },
+ "w83581462": {
+  "label": "Toshkent kurantlari",
+  "style": "stalin",
+  "col": [
+   222,
+   200,
+   158
+  ],
+  "photo": false
+ },
+ "w44351799": {
+  "label": "Xalqaro anjumanlar saroyi (Forumlar saroyi)",
+  "style": "public",
+  "col": [
+   240,
+   236,
+   226
+  ],
+  "photo": false,
+  "l": 5
+ },
+ "r14662350": {
+  "label": "Alisher Navoiy milliy kutubxonasi",
+  "style": "glass2",
+  "col": [
+   226,
+   230,
+   230
+  ],
+  "photo": false,
+  "l": 6
+ }
+}

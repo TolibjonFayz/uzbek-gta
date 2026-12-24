@@ -14,7 +14,7 @@ G.whenModelsReady(function () {
 
   var BASE_FOV = 62;
   // far=820: osmon disklari (R~720) va yulduzlar (R~780) ko'rinadi, uzoq bino kesiladi
-  var camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.1, 820);
+  var camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.1, G.REAL ? 1700 : 820);
   camera.position.set(30, 10, -50);
 
   var hemi = new THREE.HemisphereLight(0xcfe8ff, 0x5a6b4a, 0.75);
@@ -59,6 +59,7 @@ G.whenModelsReady(function () {
   player.rotation.y = Math.PI / 2;
   scene.add(player);
 
+  if (G.playerStart) player.position.set(G.playerStart.x, G.groundY(G.playerStart.x, G.playerStart.z) + 0.03, G.playerStart.z);
   G.initPeds(scene, { x: player.position.x, z: player.position.z });
   if (G.initTrain) G.initTrain(scene);
   G.sceneRef = scene;
@@ -254,7 +255,7 @@ G.whenModelsReady(function () {
       var lx = c.x - Math.sin(c.heading) * (c.spec.wid / 2 + 1.2);
       var lz = c.z + Math.cos(c.heading) * (c.spec.wid / 2 + 1.2);
       var pos = G.resolveCircleVsColliders(lx, lz, 0.5);
-      player.position.set(pos.x, 0.25, pos.z);
+      player.position.set(pos.x, G.groundY ? G.groundY(pos.x, pos.z) + 0.03 : 0.25, pos.z);
       player.visible = true;
       state.mode = 'foot';
       state.car = null;
@@ -435,6 +436,7 @@ G.whenModelsReady(function () {
     mmCtx.fillRect(0, 0, W, W);
     function tx(wx) { return C + (wx - px) * s; }
     function tz(wz) { return C + (wz - pz) * s; }
+    if (G.RX) G.RX.drawMini(mmCtx, C, px, pz, s); else {
     // yo'llar
     G.ROADS.v.forEach(function (r) {
       if (Math.abs(r.x - px) > MM_RANGE + 20) return;
@@ -469,6 +471,7 @@ G.whenModelsReady(function () {
       mmCtx.moveTo(0, tz(620)); mmCtx.lineTo(W, tz(620));
       mmCtx.stroke();
       mmCtx.setLineDash([]);
+    }
     }
     // poyezd
     if (G.trainPos) {
@@ -668,7 +671,7 @@ G.whenModelsReady(function () {
   }
 
   // ---------- PIYODA REJIMI ----------
-  var GROUND_Y = 0.25;
+  function groundAt() { return G.groundY ? G.groundY(player.position.x, player.position.z) + 0.03 : 0.25; }
   function updateFoot(dt) {
     var ax = menuOpen ? { fwd: 0, turn: 0 } : inputAxes();
     player.rotation.y -= ax.turn * 2.6 * dt;
@@ -705,12 +708,14 @@ G.whenModelsReady(function () {
     if (!state.onGround) {
       state.vy -= 21 * dt;
       player.position.y += state.vy * dt;
-      if (player.position.y <= GROUND_Y) {
-        player.position.y = GROUND_Y;
+      if (player.position.y <= groundAt()) {
+        player.position.y = groundAt();
         state.vy = 0;
         state.onGround = true;
       }
     }
+
+    else if (G.groundY) player.position.y = groundAt();
 
     var wantC = wantCrouch() && state.onGround;
     if (wantC !== state.crouch) {
@@ -926,6 +931,7 @@ G.whenModelsReady(function () {
     G.updatePolice(dt, px, pz, state.mode === 'foot', state.car);
     if (G.updateTrain) G.updateTrain(dt, px, pz, state.mode === 'drive' ? state.car : null, player);
 
+    if (G.RX) { var pv = state.mode === 'drive' && state.car.phys ? state.car.phys.body.v : [0, 0, 0]; G.RX.stream(dt, px, pz, pv[0], pv[2]); G.RX.debugTick(dt, px, pz); }
     if (state.mode === 'foot') updateFoot(dt);
     else updateDrive(dt);
 

@@ -4,7 +4,7 @@
 window.G = window.G || {};
 
 (function () {
-  var WORLD = 2590;   // xarita chegarasi (±)
+  var WORLD = G.MAP_WORLD || 2590;   // xarita chegarasi (±)
   var overlay = null, cv = null, c2 = null, open = false;
 
   G.waypoint = null;                            // {x, z} — qo'lda qo'yilgan manzil
@@ -79,7 +79,7 @@ window.G = window.G || {};
     return out;
   }
 
-  G.findRoute = function (sx, sz, txx, tzz) {
+  if (!G.REAL) G.findRoute = function (sx, sz, txx, tzz) {
     ensureGrid();
     var sp = snapToRoad(sx, sz);
     var tp = snapToRoad(txx, tzz);
@@ -229,6 +229,7 @@ window.G = window.G || {};
     c2.fillStyle = '#1c2a1d';
     c2.fillRect(wx(-2500), wz(-2500), 5000 * sc, 5000 * sc);
 
+    if (G.RX) G.RX.drawBig(c2, W, sc); else {
     // tumanlar
     c2.textAlign = 'center'; c2.textBaseline = 'middle';
     G.districts.forEach(function (D) {
@@ -270,6 +271,7 @@ window.G = window.G || {};
     c2.stroke();
     c2.setLineDash([]);
 
+    }
     // oziq-ovqat do'konlari (mayda nuqtalar)
     c2.fillStyle = 'rgba(240,190,80,0.5)';
     G.foodShops.forEach(function (f) {

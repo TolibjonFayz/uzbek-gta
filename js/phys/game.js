@@ -55,11 +55,11 @@
   }
   var BREAK = { urna: 14, skameyka: 55, chiroq: 95, buta: 8, stol: 25, rasta: 70, rasta2: 70 }, bgrid = {}, flying = [];
   function build() {
-    var W = new P.World('asphalt'), M = G.MAP + 140, i, c; W.surfaceFn = surfaceFn; W.y0 = 0.03;   // yo'l qatlami balandligi (js/world.js)
+    var W, M = G.MAP + 140, i, c; if (G.REAL) W = G.realPhys(); else { W = new P.World('asphalt'); W.surfaceFn = surfaceFn; W.y0 = 0.03;   // yo'l qatlami balandligi (js/world.js)
     for (i = 0; i < G.colliders.length; i++) { c = G.colliders[i]; W.addWall((c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2, (c.maxX - c.minX) / 2, (c.maxZ - c.minZ) / 2, 4, 0, c); }
     [[M, 0, 1, M], [-M, 0, 1, M], [0, M, M, 1], [0, -M, M, 1]].forEach(function (q) { W.addWall(q[0], q[1], q[2], q[3], 6); });
     (G.sidewalks || []).forEach(function (s) { W.addSlab(s[0] - 0.55, s[1] + 0.55, s[2] - 0.55, s[3] + 0.55, 0.24, 0.9); });
-    (G.roadPatches || []).forEach(function (s) { W.addSlab(s[0] - 5, s[1] + 5, s[2] - 5, s[3] + 5, 0.1, 5); });   // chorraha yamog'i: 0.1 m, silliq chiqish
+    (G.roadPatches || []).forEach(function (s) { W.addSlab(s[0] - 5, s[1] + 5, s[2] - 5, s[3] + 5, 0.1, 5); }); }   // chorraha yamog'i: 0.1 m, silliq chiqish
     bgrid = {}; (G.propItems ? G.propItems(Object.keys(BREAK)) : []).forEach(function (it) { var k = Math.floor(it.x / 16) + ',' + Math.floor(it.z / 16); (bgrid[k] || (bgrid[k] = [])).push(it); var l = W.cell(it.x, it.z); it.wall = null; for (var j = 0; j < l.length; j++) { var b = W.boxes[l[j]]; if (b.wall && b.hx < 1.3 && b.hz < 1.3 && Math.abs(b.x - it.x) < 0.6 && Math.abs(b.z - it.z) < 0.6) it.wall = b; } if (it.wall && !it.broken) it.wall.breakable = true; if (it.wall && it.broken) it.wall.off = true; });
     worldN = G.colliders.length; return W;
   }
@@ -75,16 +75,17 @@
   P.stepProps = function (dt, px, pz) { for (var i = flying.length - 1; i >= 0; i--) { var q = flying[i], g = q.g; q.t += dt; if (q.vy || g.position.y > 0.12) { q.vy -= 9.81 * dt; g.position.x += q.vx * dt; g.position.y += q.vy * dt; g.position.z += q.vz * dt; g.rotation.x += q.sx * dt; g.rotation.z += q.sz * dt; if (g.position.y < 0.12 && q.vy < 0) { g.position.y = 0.12; q.vy = q.vy < -2 ? -q.vy * 0.3 : 0; q.vx *= 0.6; q.vz *= 0.6; q.sx *= 0.5; q.sz *= 0.5; } } else { q.vx = q.vz = 0; }
     if (q.t > 25 && Math.hypot(g.position.x - px, g.position.z - pz) > 170) { G.sceneRef.remove(g); flying.splice(i, 1); var it = q.it; it.broken = false; if (it.wall) it.wall.off = false; if (it.keep) { it.col.minX = it.keep[0]; it.col.maxX = it.keep[1]; } G.hideProp(it, false); } } };
 
+  function gy0(x, z) { return G.groundY ? G.groundY(x, z) : 0; }
   // --- mashinaga minish / tushish ---
   P.attach = function (car) {
-    var m = car.mesh, W = P.cityWorld(), h = P.handlingFor(m.userData.name || car.name, car.spec, m.userData.wheels4), v = new P.Vehicle(h, W), hc = { hit: false, t: 0 }; car.phys = v; v.car = car; v.off = v.d.axleX[0] + v.d.overhang - v.d.len / 2;
-    var gy = W.raycast(car.x, 1.5, car.z, 0, -1, 0, 3, hc) ? 1.5 - hc.t : 0; if (gy < 0.03) gy = 0.03;
+    var m = car.mesh, W = P.cityWorld(), h = P.handlingFor(m.userData.name || car.name, car.spec, m.userData.wheels4), v = new P.Vehicle(h, W), hc = { hit: false, t: 0 }, g0 = gy0(car.x, car.z); car.phys = v; v.car = car; v.off = v.d.axleX[0] + v.d.overhang - v.d.len / 2;
+    var gy = W.raycast(car.x, g0 + 1.5, car.z, 0, -1, 0, 3, hc) ? g0 + 1.5 - hc.t : g0; if (!G.REAL && gy < 0.03) gy = 0.03;
     v.reset(car.x - Math.cos(car.heading) * v.off, car.z - Math.sin(car.heading) * v.off, car.heading, 0, 0, 0, gy); if (Math.abs(car.speed) > 1) P.setSpeed(v, car.speed); v.dt.manual = SET.manual;
     if (car.health < 0.98 && SET.damage) v.damage.engine = (1 - car.health) * 0.8;
     (m.userData.wheels4 || []).forEach(function (w) { w.i = (w.front ? 0 : 2) + (w.z > 0 ? 1 : 0); w.pivot.rotation.order = 'YXZ'; w.pivot.traverse(function (o) { o.matrixAutoUpdate = true; }); }); m.matrixAutoUpdate = true; publish(car); return v;
   };
   P.detach = function (car) {
-    var v = car.phys; if (!v) return; var m = car.mesh; P.clearRig(m); P.VehicleAudio.stop(); P.VehicleVFX.stop(); m.rotation.order = 'XYZ'; m.position.y = Math.max(0, v.body.p[1] - v.d.comHeight); if (v.fr.up < 0.7) m.position.y = 0; m.rotation.set(0, -car.heading, car._dentZ || 0);
+    var v = car.phys; if (!v) return; var m = car.mesh; P.clearRig(m); P.VehicleAudio.stop(); P.VehicleVFX.stop(); m.rotation.order = 'XYZ'; m.position.y = G.REAL ? gy0(car.x, car.z) : Math.max(0, v.body.p[1] - v.d.comHeight); if (v.fr.up < 0.7 && !G.REAL) m.position.y = 0; m.rotation.set(0, -car.heading, car._dentZ || 0);
     (m.userData.wheels4 || []).forEach(function (w) { w.pivot.position.y = w.y; w.pivot.rotation.y = 0; }); car.phys = null; if (telEl) telEl.style.display = 'none';
   };
   function publish(car) {
@@ -99,7 +100,7 @@
     m.position.set(p.p[0] + R0 * x + R3 * y, p.p[1] + R1 * x + R4 * y, p.p[2] + R2 * x + R5 * y);
     var W = m.userData.wheels4; if (W) for (var i = 0; i < W.length; i++) { var w = W[i], u = v.wheels[w.i]; w.pivot.position.y = w.y + p.vis[w.i] - v.d.x0[w.i >> 1]; w.pivot.rotation.x = u.ang; w.pivot.rotation.y = w.front ? -u.steer : 0; } else if (m.userData.wheelsF) for (i = 0; i < m.userData.wheelsF.length; i++) m.userData.wheelsF[i].rotation.y = -car.steer;
   };
-  P.upright = function (car) { var v = car.phys, s = 0; if (!v) return; var hc = { hit: false, t: 0 }, gy = v.world.raycast(car.x, 1.5, car.z, 0, -1, 0, 3, hc) ? Math.max(0.03, 1.5 - hc.t) : 0.03; v.reset(v.body.p[0], v.body.p[2], car.heading, 0.15, 0, 0, gy); publish(car); };
+  P.upright = function (car) { var v = car.phys, s = 0; if (!v) return; var hc = { hit: false, t: 0 }, g0 = gy0(car.x, car.z), gy = G.REAL ? g0 : v.world.raycast(car.x, 1.5, car.z, 0, -1, 0, 3, hc) ? Math.max(0.03, 1.5 - hc.t) : 0.03; v.reset(v.body.p[0], v.body.p[2], car.heading, 0.15, 0, 0, gy); publish(car); };
 
   // --- gamepad ---
   function pad() { var l = navigator.getGamepads ? navigator.getGamepads() : [], i; for (i = 0; i < l.length; i++) if (l[i] && l[i].connected && l[i].buttons.length > 7) return l[i]; return null; }
@@ -113,7 +114,7 @@
   P.drive = function (car, inp, dt) {
     var v = car.phys || P.attach(car), r = v.raw, q = v.pub, B = v.body, R = B.R; if (v.world !== world || worldN !== G.colliders.length) v.world = P.cityWorld();
     // tashqaridan o'zgartirilgan joy/tezlik (mashina-mashina itarishi, teleport) — impuls sifatida qabul qilinadi
-    var ex = car.x - q.x, ez = car.z - q.z, es = car.speed - q.s, el = car.lat - q.l, dh = car.heading - q.h; if (ex * ex + ez * ez > 9 || Math.abs(dh) > 0.02) { v.reset(car.x - Math.cos(car.heading) * v.off, car.z - Math.sin(car.heading) * v.off, car.heading, 0, 0, 0, 0.03); P.setSpeed(v, car.speed); } else { if (ex || ez) { B.p[0] += ex; B.p[2] += ez; v.prevP[0] += ex; v.prevP[2] += ez; } if (es || el) { B.v[0] += R[0] * es + R[6] * el; B.v[2] += R[2] * es + R[8] * el; } }
+    var ex = car.x - q.x, ez = car.z - q.z, es = car.speed - q.s, el = car.lat - q.l, dh = car.heading - q.h; if (ex * ex + ez * ez > 9 || Math.abs(dh) > 0.02) { v.reset(car.x - Math.cos(car.heading) * v.off, car.z - Math.sin(car.heading) * v.off, car.heading, 0, 0, 0, G.REAL ? gy0(car.x, car.z) : 0.03); P.setSpeed(v, car.speed); } else { if (ex || ez) { B.p[0] += ex; B.p[2] += ez; v.prevP[0] += ex; v.prevP[2] += ez; } if (es || el) { B.v[0] += R[0] * es + R[6] * el; B.v[2] += R[2] * es + R[8] * el; } }
     r.analog = !!inp.analog; r.steer = inp.analog ? P.stickCurve(inp.steer, v) : inp.steer; r.throttle = Math.max(0, inp.fwd); r.brake = Math.max(0, -inp.fwd); r.handbrake = inp.hb ? 1 : 0; r.nitro = inp.nitro ? 1 : 0;
     var g = pad(); if (g) { var x = g.axes[0] || 0, dz = 0.12; if (Math.abs(x) > dz) { r.steer = (x < 0 ? -1 : 1) * Math.pow((Math.abs(x) - dz) / (1 - dz), 1.6); r.analog = true; } r.throttle = Math.max(r.throttle, g.buttons[7].value); r.brake = Math.max(r.brake, g.buttons[6].value); if (g.buttons[0].pressed) r.handbrake = 1; if (g.buttons[2] && g.buttons[2].pressed) r.nitro = 1; if (edge(g, 5)) r.shift = 1; if (edge(g, 4)) r.shift = -1; if (edge(g, 3)) P.upright(car); }
     if (inp.noFuel) { if (v.dt.gear === 0) r.brake = v.fr.vx < -0.5 ? 0 : r.brake; r.throttle = 0; r.nitro = 0; }

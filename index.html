@@ -93,6 +93,12 @@
   }
   #nitroBar { height:4px; border-radius:3px; background:rgba(255,255,255,.14); overflow:hidden; margin-bottom:4px; }
   #nitroFill { height:100%; width:100%; background:#4db4ff; }
+  .ss-map { position:absolute; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; padding:10px 18px; border-radius:22px; background:rgba(12,18,30,.78); border:1px solid rgba(255,190,90,.55); color:#ffe2ae; font-weight:600; font-size:14px; text-decoration:none; white-space:nowrap; }
+  .ss-map small { opacity:.7; margin-left:6px; }
+  #credits { position:fixed; right:8px; bottom:4px; z-index:25; font-size:10px; color:rgba(255,255,255,.78); text-shadow:0 1px 2px #000; }
+  #credits a { color:inherit; }
+  #credits div { display:none; position:absolute; right:0; bottom:18px; width:min(420px,90vw); background:rgba(12,16,24,.95); border-radius:10px; padding:12px; font-size:12px; line-height:1.5; }
+  #credits.open div { display:block; }
   #carSet { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60; width:min(400px,94vw); max-height:92vh; overflow:auto; background:rgba(14,18,27,.95); color:#eef2f8; border-radius:14px; padding:14px 16px; font-size:14px; }
   .cs-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:16px; }
   .cs-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; flex-wrap:wrap; }
@@ -347,6 +353,7 @@
   </button>
   <div id="ldInfo" class="ss-side" role="status"><div id="ldText">Dvigatel qizdirilmoqda</div><button id="ldRetry" type="button">Qayta urinish</button></div>
   <div id="ssKeys" class="ss-side ss-keys"><b>WASD</b> haydash va yurish<br><b>Space</b> drift, sakrash<br><b>Enter</b> mashinaga minish</div>
+  <a id="ssMap" class="ss-map" href="?map=real">Haqiqiy Toshkent xaritasi <small>sinov</small></a>
 </div>
 
 <div id="clock" class="hud">☀️ 09:00</div>
@@ -439,39 +446,43 @@
 <script src="js/start.js?v=1"></script>
 <script src="js/models.js?v=76"></script>
 <script src="js/audio.js?v=46"></script>
-<script src="js/daynight.js?v=48"></script>
-<script src="js/vehicles.js?v=48"></script>
-<script src="js/phys/handling.js?v=10"></script>
-<script src="js/phys/body.js?v=10"></script>
-<script src="js/phys/world.js?v=10"></script>
-<script src="js/phys/suspension.js?v=10"></script>
-<script src="js/phys/input.js?v=10"></script>
-<script src="js/phys/steering.js?v=10"></script>
-<script src="js/phys/drivetrain.js?v=10"></script>
-<script src="js/phys/tire.js?v=10"></script>
-<script src="js/phys/aero.js?v=10"></script>
-<script src="js/phys/drift.js?v=10"></script>
-<script src="js/phys/assists.js?v=10"></script>
-<script src="js/phys/collision.js?v=10"></script>
-<script src="js/phys/vehicle.js?v=10"></script>
-<script src="js/phys/camera.js?v=10"></script>
-<script src="js/phys/audio.js?v=10"></script>
-<script src="js/phys/vfx.js?v=10"></script>
-<script src="js/phys/telemetry.js?v=10"></script>
-<script src="js/phys/game.js?v=10"></script>
+<script src="js/daynight.js?v=49"></script>
+<script src="js/vehicles.js?v=49"></script>
+<script src="js/phys/handling.js?v=11"></script>
+<script src="js/phys/body.js?v=11"></script>
+<script src="js/phys/world.js?v=11"></script>
+<script src="js/phys/suspension.js?v=11"></script>
+<script src="js/phys/input.js?v=11"></script>
+<script src="js/phys/steering.js?v=11"></script>
+<script src="js/phys/drivetrain.js?v=11"></script>
+<script src="js/phys/tire.js?v=11"></script>
+<script src="js/phys/aero.js?v=11"></script>
+<script src="js/phys/drift.js?v=11"></script>
+<script src="js/phys/assists.js?v=11"></script>
+<script src="js/phys/collision.js?v=11"></script>
+<script src="js/phys/vehicle.js?v=11"></script>
+<script src="js/phys/camera.js?v=11"></script>
+<script src="js/phys/audio.js?v=11"></script>
+<script src="js/phys/vfx.js?v=11"></script>
+<script src="js/phys/telemetry.js?v=11"></script>
+<script src="js/phys/game.js?v=11"></script>
 <script src="js/salon.js?v=45"></script>
 <script src="js/ground.js?v=4"></script>
 <script src="js/props.js?v=13"></script>
 <script src="js/world.js?v=112"></script>
 <script src="js/traffic.js?v=49"></script>
-<script src="js/peds.js?v=44"></script>
+<script src="js/peds.js?v=45"></script>
 <script src="js/train.js?v=45"></script>
-<script src="js/police.js?v=44"></script>
+<script src="js/police.js?v=45"></script>
 <script src="js/damage.js?v=46"></script>
-<script src="js/missions.js?v=44"></script>
-<script src="js/map.js?v=44"></script>
-<script src="js/score.js?v=44"></script>
+<script src="js/missions.js?v=45"></script>
+<script src="js/score.js?v=45"></script>
 <script src="js/race.js?v=44"></script>
-<script src="js/main.js?v=51"></script>
+<script>
+// ?map=real — haqiqiy Toshkent (OSM ma'lumotidan, pilot hudud). Eski xarita tasdiqlanguncha standart bo'lib qoladi
+if (/[?&]map=real/.test(location.search)) document.write(['geo/proj','real/textures','real/world','real/traffic','real/debug'].map(function (f) { return '<script src="js/' + f + '.js?v=' + Date.now() + '"><\/script>'; }).join(''));
+</script>
+<script src="js/map.js?v=45"></script>
+<script src="js/main.js?v=52"></script>
 </body>
 </html>

@@ -170,6 +170,10 @@ window.G = window.G || {};
       sunDir.x = hor;
       sunDir.y = Math.max(0.16, alt);
       sunDir.z = 0.35;
+      if (G.REAL) {   // haqiqiy quyosh yo'li: kenglik 41.3° N, bahorgi quyosh (og'ish 14°), mahalliy tush ~12:20
+        var ha = (time - 12.33) * Math.PI / 12, fi = 41.3 * Math.PI / 180, de = 14 * Math.PI / 180, up = Math.sin(de) * Math.sin(fi) + Math.cos(de) * Math.cos(fi) * Math.cos(ha);
+        hor = -Math.cos(de) * Math.sin(ha); alt = up; sunDir.x = hor; sunDir.y = Math.max(0.12, up); sunDir.z = -(Math.sin(de) * Math.cos(fi) - Math.cos(de) * Math.sin(fi) * Math.cos(ha));
+      }
       G.dayNight.sunDir = sunDir;
 
       if (stars) stars.material.opacity = s.star;
@@ -177,7 +181,7 @@ window.G = window.G || {};
 
       // quyosh diski — ufqda paydo bo'lib botadi
       var R = 720;
-      sunSpr.position.set(hor * R, alt * R, 0.32 * R);
+      sunSpr.position.set(hor * R, alt * R, (G.REAL ? sunDir.z : 0.32) * R);
       sunSpr.material.opacity = G.clamp((alt + 0.18) * 2.6, 0, 1);
       // past turganda apelsin, baland turganda och-sariq
       cA.copy(ORANGE).lerp(PALE, G.clamp(alt * 2, 0, 1));
@@ -219,13 +223,13 @@ window.G = window.G || {};
         var dx = lamps[i].x - px, dz = lamps[i].z - pz;
         var d2 = dx * dx + dz * dz;
         if (d2 > 110 * 110) continue;
-        nearest.push({ d2: d2, x: lamps[i].x, z: lamps[i].z });
+        nearest.push({ d2: d2, x: lamps[i].x, z: lamps[i].z, y: lamps[i].y });
       }
       nearest.sort(function (a, b) { return a.d2 - b.d2; });
       for (var j = 0; j < poolLights.length; j++) {
         var pl = poolLights[j];
         if (j < nearest.length) {
-          pl.position.set(nearest[j].x, 6.3, nearest[j].z);
+          pl.position.set(nearest[j].x, nearest[j].y || 6.3, nearest[j].z);
           pl.intensity = target;
         } else {
           pl.intensity = 0;
@@ -245,14 +249,14 @@ window.G = window.G || {};
       var perpX = -hz, perpZ = hx;
       var frontX = car.x + hx * car.spec.len * 0.5;
       var frontZ = car.z + hz * car.spec.len * 0.5;
-      var y = car.spec.noseH * 0.6 + 0.25;
+      var gy = G.groundY ? G.groundY(car.x, car.z) : 0, y = gy + car.spec.noseH * 0.6 + 0.25;
       var offs = car.spec.wid * 0.32;
       headL.position.set(frontX + perpX * offs, y, frontZ + perpZ * offs);
       headR.position.set(frontX - perpX * offs, y, frontZ - perpZ * offs);
       // nishon — oldinda, yerda (yaqinroq => yo'lni yaxshi yoritadi)
       var tx = car.x + hx * 12, tz = car.z + hz * 12;
-      headL.target.position.set(tx + perpX * 2.2, 0.05, tz + perpZ * 2.2);
-      headR.target.position.set(tx - perpX * 2.2, 0.05, tz - perpZ * 2.2);
+      headL.target.position.set(tx + perpX * 2.2, gy + 0.05, tz + perpZ * 2.2);
+      headR.target.position.set(tx - perpX * 2.2, gy + 0.05, tz - perpZ * 2.2);
       headL.intensity = inten; headR.intensity = inten;
     }
   };

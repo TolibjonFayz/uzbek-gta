@@ -46,6 +46,7 @@ window.G = window.G || {};
   }
 
   function spawnPolice(px, pz) {
+    if (G.realRoadPoint) { var rp = G.realRoadPoint(px, pz, function () { return ''; }), rc = makePoliceCar(rp.x, rp.z, rp.h); scene.add(rc.mesh); cars.push(rc); G.allCars.push(rc); return; }
     var roads = G.TRAFFIC_ROADS;
     for (var a = 0; a < 8; a++) {
       var road = G.pick(roads);
@@ -110,13 +111,19 @@ window.G = window.G || {};
       if (dist < 200) anyNear = true;
 
       // ta'qib: o'yinchi tomon burilish
-      var targetH = Math.atan2(dz, dx);
+      var gx = px, gz = pz;
+      if (G.REAL && dist > 28) {   // haqiqiy ko'chalar bo'ylab quvadi
+        car.rt = (car.rt || 0) - dt; if (car.rt <= 0 || !car.path) { car.rt = 1.2; car.path = G.findRoute(car.x, car.z, px, pz) || []; car.pi = 1; }
+        while (car.pi < car.path.length - 1 && Math.hypot(car.path[car.pi].x - car.x, car.path[car.pi].z - car.z) < 9) car.pi++; if (car.path[car.pi]) { gx = car.path[car.pi].x; gz = car.path[car.pi].z; }
+      }
+      var targetH = Math.atan2(gz - car.z, gx - car.x);
       var dh = normAngle(targetH - car.heading);
-      var turnRate = 1.5 * G.clamp(Math.abs(car.speed) / 8, 0.3, 1);
+      var turnRate = 1.5 * G.clamp(Math.abs(car.speed) / 8, 0.3, 1) * (G.REAL ? 1.6 : 1);
       car.heading += G.clamp(dh, -turnRate * dt, turnRate * dt);
 
       var desired;
-      if (dist > 60) desired = 26;
+      if (G.REAL && Math.abs(dh) > 0.5 && dist > 28) desired = 9;
+      else if (dist > 60) desired = 26;
       else if (dist > 14) desired = 21;
       else desired = onFoot ? 3 : 17;
       if (car.speed < desired) car.speed = Math.min(desired, car.speed + 9 * dt);

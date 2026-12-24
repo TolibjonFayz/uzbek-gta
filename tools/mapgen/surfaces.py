@@ -1,0 +1,140 @@
+"""6-qadam: yo'l grafi va yer yuzasining bir-birini qoplamaydigan bo'linmasi (yo'l, trotuar, maydon, o't, suv...)."""
+import json, math, pathlib, collections
+import numpy as np, shapely
+from shapely import STRtree
+from shapely.geometry import LineString, Point, Polygon, MultiPolygon, box
+from shapely.ops import unary_union, substring, linemerge
+ROOT = pathlib.Path(__file__).resolve().parents[2]; P = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); GS = 0.001
+U = lambda g: shapely.union_all(list(g), grid_size=GS); diff = lambda a, b: shapely.difference(a, b, grid_size=GS); inter = lambda a, b: shapely.intersection(a, b, grid_size=GS)
+def only_poly(g): return U([p for p in shapely.get_parts(g) if p.geom_type == 'Polygon']) if not g.is_empty else Polygon()
+def mk(p): return shapely.make_valid(MultiPolygon([Polygon(q[0], q[1:]) for q in p]))
+base = lambda c: c.replace('_link', ''); MAIN = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')
+
+class Surf: pass
+def graph():
+    """Yo'l grafi: tugun = ikki yoki undan ortiq yo'l umumiy bo'lgan OSM nuqtasi yoki yo'l uchi. Ulanish faqat umumiy nuqta ID orqali."""
+    cnt = collections.Counter(); ends = set()
+    for r in P['roads']: cnt.update(r['n'] if r['n'][0] != r['n'][-1] else r['n'][:-1]); ends |= {r['n'][0], r['n'][-1]}
+    nodes, edges = {}, []
+    for r in P['roads']:
+        cut = [i for i, n in enumerate(r['n']) if i in (0, len(r['n']) - 1) or cnt[n] > 1]
+        for a, b in zip(cut, cut[1:]):
+            c = r['c'][a:b + 1]; edges.append({'id': r['id'], 'a': r['n'][a], 'b': r['n'][b], 'c': c, 'road': r})
+            nodes.setdefault(r['n'][a], c[0]); nodes.setdefault(r['n'][b], c[-1])
+    return nodes, edges
+
+def build():
+    S = Surf(); S.nodes, S.edges = graph(); roads = [r for r in P['roads'] if r['layer'] >= 0 and r['tags'].get('tunnel') not in ('yes',)]
+    S.area = mk([[P['area']]]); buf = {r['id']: LineString(r['c']).buffer(r['w'] / 2, quad_segs=6) for r in P['roads']}
+    B = {b['id']: mk(b['p']) for b in P['buildings']}; S.B = B; S.region = shapely.simplify(U([S.area.buffer(60, join_style='mitre'), *[g.buffer(26) for g in buf.values()]]).buffer(30).buffer(-30), 1.0)
+    S.region = Polygon(S.region.exterior) if S.region.geom_type == 'Polygon' else S.region
+    deg = collections.Counter(); wid = collections.defaultdict(float); kinds = collections.defaultdict(list)
+    for e in S.edges:
+        for n in (e['a'], e['b']): deg[n] += 1; wid[n] = max(wid[n], e['road']['w']); kinds[n].append(e['road'])
+    S.junc = {n: dict(p=S.nodes[n], w=wid[n], deg=d, main=sum(1 for r in kinds[n] if r['cls'] != 'service')) for n, d in deg.items() if d >= 3}
+    road = U(buf[r['id']] for r in roads); road = road.buffer(0.5, join_style='mitre').buffer(-0.5, join_style='mitre')
+    # chorraha burchaklari: faqat chorraha atrofida, haqiqiy birlashgan poligon ustida yumaloqlanadi (ajratkichlar yopilib ketmasin)
+    for r, cond in ((7.0, lambda j: j['w'] >= 7 and j['main'] >= 3), (4.5, lambda j: j['main'] >= 2 and j['w'] < 7), (2.5, lambda j: j['main'] < 3)):
+        z = U(Point(j['p']).buffer(j['w'] / 2 + r + 1.5) for j in S.junc.values() if cond(j)); road = U([road, inter(only_poly(road.buffer(r).buffer(-r)), z)])
+    # yo'l-bino to'qnashuvlari: ro'yxatga olinadi, jimgina surilmaydi. Eni TAXMINIY yo'l bino devorigacha torayadi; o'qi bino ichidan o'tsa — arka (o'tish joyi)
+    S.conf = []; S.arch = []; T = STRtree(list(B.values())); keys = list(B)
+    for r in roads:
+        L = LineString(r['c'])
+        for k in T.query(buf[r['id']]):
+            g = B[keys[k]]; a = inter(buf[r['id']], g).area
+            if a < 0.5: continue
+            through = inter(L, g).length > 1.0; S.conf.append({'road': r['id'], 'building': keys[k], 'overlap_m2': round(a, 1), 'centerline_inside_m': round(inter(L, g).length, 1), 'road_width_estimated': 'width' in r['est'] or 'lane_width' in r['est'], 'action': "arka (bino ostidan o'tish)" if through else 'taxminiy yo\'l eni toraytirildi'})
+            if through: S.arch.append((keys[k], inter(L.buffer(min(r['w'], 4.4) / 2, cap_style='flat'), g.buffer(0.05)), r['id']))
+    allb = U(B.values()); ar = U([a[1] for a in S.arch]) if S.arch else Polygon(); S.arches = ar
+    road = U([diff(road, allb), ar]); road = U(p for p in shapely.get_parts(road) if p.area > 2)
+    road = U(Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 5]) for p in shapely.get_parts(road) if p.geom_type == 'Polygon'); road = inter(shapely.simplify(road, 0.03), S.region); S.road = only_poly(road)
+    free = diff(diff(S.region, S.road), diff(allb, ar)); take = {}
+    def grab(n, g):
+        nonlocal free
+        a = only_poly(inter(g, free)); a = U(p for p in shapely.get_parts(a) if p.area > 0.15) if not a.is_empty else a; take[n] = a; free = only_poly(diff(free, a))
+    lay = lambda f, l: U([mk(a['p']) for a in P[l] if f(a['tags']) and int(float(a['tags'].get('layer', 0) or 0)) >= 0] or [Polygon()])
+    grab('water', lay(lambda t: 1, 'water')); grab('parking', lay(lambda t: t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey'), 'plazas'))
+    low = U([S.road, take['parking']]).buffer(0.3, join_style='mitre').buffer(-0.3, join_style='mitre'); S.low = only_poly(diff(low, diff(allb, ar)))
+    free = only_poly(diff(free, S.low)); take['parking'] = only_poly(diff(S.low, S.road))
+    grab('curb', diff(S.low.buffer(0.18, join_style='mitre', mitre_limit=2), S.low))
+    # ajratkich: yo'l ichidagi tor teshik — o't, trotuar emas
+    holes = [Polygon(h) for p in shapely.get_parts(S.road) for h in p.interiors]; med = U([h for h in holes if h.buffer(-4.2).is_empty] or [Polygon()]); grab('median', med)
+    side = U([buf[r['id']].buffer(3.4 if base(r['cls']) in ('primary', 'secondary') else 2.4 if base(r['cls']) == 'tertiary' else 1.7) for r in roads if r['cls'] != 'service']); S.side = side
+    plaza = U([lay(lambda t: 'highway' in t or t.get('place') == 'square', 'plazas'), *[LineString(p['c']).buffer(3) for p in P['paths'] if p['cls'] == 'pedestrian' and p['tags'].get('tunnel') != 'yes' and len(p['c']) > 1]])
+    pathp = U([LineString(p['c']).buffer(float(p['tags']['width'].split()[0]) / 2 if str(p['tags'].get('width', '')).replace('.', '').isdigit() else 1.0 if p['tags'].get('footway') != 'sidewalk' else 1.3, cap_style='flat', quad_segs=3) for p in P['paths'] if p['cls'] in ('footway', 'path', 'steps', 'cycleway') and p['tags'].get('tunnel') is None and p['tags'].get('footway') != 'crossing' and p['tags'].get('indoor') != 'yes' and p['layer'] >= 0])
+    grab('sidewalk', side); grab('plaza', plaza); grab('path', pathp); grab('pitch', lay(lambda t: t.get('leisure') in ('pitch', 'playground'), 'green')); grab('wood', lay(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest', 'green')); grab('grass', lay(lambda t: 1, 'green'))
+    take['yard'] = free; take['road'] = S.road; S.take = take; S.roads = roads; S.buf = buf; marks(S); return S
+
+# --------------------------------------------------------------- belgilar
+def marks(S):
+    out = []; J = [Point(j['p']).buffer(j['w'] / 2 + 3.5) for j in S.junc.values() if j['main'] >= 3]; Z = []; S.zebra = []; S.stop = []
+    byn = collections.defaultdict(list)
+    for r in S.roads:
+        for i, n in enumerate(r['n']): byn[n].append((r, i))
+    def tang(r, i): a, b = r['c'][max(0, i - 1)], r['c'][min(len(r['c']) - 1, i + 1)]; d = math.dist(a, b) or 1; return (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    def quad(x, z, t, l, w): n = (-t[1], t[0]); return Polygon([(x + t[0] * l / 2 * a + n[0] * w / 2 * b, z + t[1] * l / 2 * a + n[1] * w / 2 * b) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+    for p in P['points']:
+        if p['k'] != 'crossing' or p['tags'].get('crossing') in ('unmarked', 'informal', 'no'): continue
+        rr = [q for q in byn.get(int(p['id'][1:]), []) if q[0]['cls'] != 'service'] or byn.get(int(p['id'][1:]), [])
+        if not rr: continue
+        r, i = max(rr, key=lambda q: q[0]['w']); t = tang(r, i); n = (-t[1], t[0]); w = r['w'] + 1.0; k = int(w / 1.0); l = 4.0 if base(r['cls']) in MAIN else 3.0; ok = []
+        for q in range(k): o = -w / 2 + (q + .5) * w / k; ok.append(quad(p['x'] + n[0] * o, p['z'] + n[1] * o, t, l, .5))
+        out += ok; Z.append(quad(p['x'], p['z'], t, l + 3.2, w + 2)); S.zebra.append({'id': p['id'], 'x': p['x'], 'z': p['z'], 't': t, 'w': r['w'], 'l': l, 'road': r['id']})
+    zz = [Point(q['x'], q['z']) for q in S.zebra]; zt = STRtree(zz) if zz else None; S.signals = []
+    for p in P['points']:
+        if p['k'] != 'traffic_signals': continue
+        for r, i in byn.get(int(p['id'][1:]), [])[:1]:
+            t = tang(r, i); L = LineString(r['c']); s = L.project(Point(p['x'], p['z']))
+            if r['oneway'] == -1: t = (-t[0], -t[1])
+            elif not r['oneway'] and s < L.length / 2: t = (-t[0], -t[1])                       # ikki tomonlama: yaqin uchi — chorraha
+            at = (p['x'], p['z']); near = [zz[k] for k in zt.query(Point(at).buffer(9)) if zz[k].distance(Point(at)) < 9 and S.zebra[k]['road'] == r['id']] if zt else []
+            back = 3.6 + max([-((q.x - at[0]) * t[0] + (q.y - at[1]) * t[1]) for q in near], default=-2.6); n = (-t[1], t[0]); hw = r['w'] / 2; full = r['oneway'] != 0; o = 0 if full else hw / 2      # o'ng tomon: (x,z) da yurish yo'nalishidan o'ngga = (-tz, tx)
+            c = (at[0] - t[0] * back + n[0] * o, at[1] - t[1] * back + n[1] * o); out.append(quad(*c, t, .4, (r['w'] if full else hw) - .4)); Z.append(quad(*c, t, 1.4, r['w']))
+            S.signals.append({'id': p['id'], 'x': round(c[0] + t[0] * 1.0 + n[0] * ((hw if full else hw / 2) + .9), 2), 'z': round(c[1] + t[1] * 1.0 + n[1] * ((hw if full else hw / 2) + .9), 2), 'sx': round(c[0], 2), 'sz': round(c[1], 2), 't': [round(t[0], 4), round(t[1], 4)], 'road': r['id']})
+    # zebradan chorraha markazigacha chiziq bo'lmaydi
+    last = {}; rid = {r['id']: r for r in S.roads}
+    for q in S.zebra:
+        r = rid[q['road']]; L = LineString(r['c']); s = L.project(Point(q['x'], q['z']))
+        for end, n in ((0, r['n'][0]), (L.length, r['n'][-1])):
+            if n in S.junc and 0 < abs(end - s) < 32: Z.append(substring(L, min(s, end), max(s, end)).buffer(r['w'] / 2 + .4, cap_style='flat'))
+        if L.length - s < 40: last[r['id']] = max(last.get(r['id'], 0), L.length - s)
+    cut = U(J + Z) if J or Z else Polygon()
+    # ikki qatnov qismi qo'shiladigan joyda chiziqlar bir-birini kesmasin
+    mr = [r for r in S.roads if base(r['cls']) in MAIN]; fb = [LineString(r['c']).buffer(max(.5, r['w'] / 2 - .45), cap_style='flat') for r in mr]; ft = STRtree(fb)
+    def strip(L, dash, w=.13):
+        if L.is_empty: return
+        for l in shapely.get_parts(shapely.difference(L, cc)):
+            if l.geom_type != 'LineString' or l.length < 2.5: continue
+            if not dash: out.append(l.buffer(w / 2, cap_style='flat', quad_segs=2)); continue
+            s = 1.0
+            while s + dash[0] < l.length: out.append(substring(l, s, s + dash[0]).buffer(w / 2, cap_style='flat', quad_segs=2)); s += dash[0] + dash[1]
+    ARR = {}; S.arrows = 0
+    def arrow(x, z, t, kinds):
+        n = (-t[1], t[0]); f = lambda a, b: (x + t[0] * a + n[0] * b, z + t[1] * a + n[1] * b); g = [Polygon([f(-2.5, -.09), f(-2.5, .09), f(.6, .09), f(.6, -.09)])]
+        for k in kinds:
+            if k in ('through', '', 'none'): g += [Polygon([f(.5, -.09), f(.5, .09), f(1.5, .09), f(1.5, -.09)]), Polygon([f(1.4, -.42), f(1.4, .42), f(2.7, 0)])]
+            else: q = 1 if 'right' in k else -1; g += [Polygon([f(.35, 0), f(.65, 0), f(1.05, .75 * q), f(.75, .75 * q)]), Polygon([f(.35, .68 * q), f(1.45, .68 * q), f(.9, 1.45 * q)])]
+        return U(g)
+    for r in S.roads:
+        b = base(r['cls']); L = LineString(r['c']); w, n = r['w'], r['lanes']
+        if b not in MAIN or L.length < 6: continue
+        me = next(i for i, q in enumerate(mr) if q is r); oth = [fb[k] for k in ft.query(fb[me], predicate='intersects') if k != me and fb[k].intersection(fb[me]).area > 6]; cc = U([cut, *oth]) if oth else cut
+        off = lambda d: L.offset_curve(d, quad_segs=4, join_style='mitre') if abs(d) > .01 else L
+        if r['oneway']:
+            for i in range(1, n): strip(off(-w / 2 + i * w / n), (3, 5))
+            if b in ('primary', 'secondary'): strip(off(w / 2 - .3), None); strip(off(-w / 2 + .3), None)
+        else:
+            if n >= 4: strip(off(.12), None, .1); strip(off(-.12), None, .1)
+            else: strip(L, (3, 5) if b == 'tertiary' else None)
+            for i in range(1, n):
+                if i * 2 != n and n > 2: strip(off(-w / 2 + i * w / n), (3, 5))
+        tl = r['tags'].get('turn:lanes')
+        if tl and r['oneway']:
+            K = tl.split('|')
+            for back in (last.get(r['id'], 6) + 14, last.get(r['id'], 6) + 42):
+                if L.length < back + 6: continue
+                p, q = L.interpolate(L.length - back), L.interpolate(L.length - back + 1); t = ((q.x - p.x), (q.y - p.y)); d = math.hypot(*t); t = (t[0] / d, t[1] / d)
+                for i, k in enumerate(K):
+                    if len(K) != n or not k or k == 'none': continue
+                    o = -w / 2 + (i + .5) * w / n; out.append(arrow(p.x - t[1] * o, p.y + t[0] * o, t, k.split(';'))); S.arrows += 1
+    S.marks = only_poly(inter(U(out), S.road))

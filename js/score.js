@@ -90,11 +90,12 @@ window.G = window.G || {};
     var geo = starGeo();
     var mat = new THREE.MeshPhongMaterial({ color: 0xffd23f, emissive: 0x8a6a10, shininess: 120 });
     STAR_SPOTS.forEach(function (p, id) {
+      if (G.RX && G.RX.map) { var N = G.RX.map.nodes, q = N[(id * 131 + 17) % N.length]; p = [q[0], q[1]]; }   // haqiqiy xaritada — yo'l tugunlarida
       var done = stats.stars.indexOf(id) >= 0;
       starsPublic.push({ x: p[0], z: p[1], done: done });
       if (done) return;
       var m = new THREE.Mesh(geo, mat);
-      m.position.set(p[0], 1.3, p[1]);
+      m.position.set(p[0], 1.3 + (m.userData.gy = G.groundY ? G.groundY(p[0], p[1]) : 0), p[1]);
       m.userData.id = id;
       m.userData.phase = G.rand(0, 6);
       scene.add(m);
@@ -170,7 +171,7 @@ window.G = window.G || {};
     for (var i = starMeshes.length - 1; i >= 0; i--) {
       var m = starMeshes[i];
       m.rotation.y += dt * 2.2;
-      m.position.y = 1.3 + Math.sin(stats.time * 2 + m.userData.phase) * 0.25;
+      m.position.y = 1.3 + (m.userData.gy || 0) + Math.sin(stats.time * 2 + m.userData.phase) * 0.25;
       var dx = m.position.x - px, dz = m.position.z - pz;
       if (dx * dx + dz * dz < 3.2 * 3.2) {
         stats.stars.push(m.userData.id);

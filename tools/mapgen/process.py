@@ -87,11 +87,14 @@ for i, w in W.items():
     elif 'barrier' in t: barriers.append({'id': 'w' + i, 'cls': t['barrier'], 'c': xz(L.coords), 'tags': {k: v for k, v in t.items() if k == 'height'}})
 # Overture: OSM binosiga umuman tegmaydiganlari
 tree = STRtree([q[2] for q in B]); nosm = len(B)
+# Microsoft konturi (sun'iy yo'ldosh + ML) OSM yo'li o'qiga 1.5 m dan yaqin bo'lsa — OSM ustun: bino olinmaydi, lekin RO'YXATGA yoziladi
+axes = [LineString([(x, -z) for x, z in r['c']]) for r in roads if r['layer'] >= 0]; at = STRtree(axes); dropped = []
 for i, s, g in duckdb.sql(f"SELECT id, sources, geometry FROM read_parquet('{(ROOT / 'data/raw' / CFG['sources']['overture']['file']).as_posix()}') ORDER BY id").fetchall():
     if s and s[0]['dataset'] == 'OpenStreetMap': continue
     g = geo.geom_en(wkb.loads(bytes(g))).buffer(0)
     if not g.intersects(AREA) or any(B[j][2].intersects(g) for j in tree.query(g)): continue
-    t = fix(i, {'building': 'yes'})
+    t = fix(i, {'building': 'yes'}); k = at.nearest(g); dd = axes[k].distance(g)
+    if t and dd < 1.5 and i not in FIX['objects']: dropped.append({'id': i, 'road': [r for r in roads if r['layer'] >= 0][k]['id'], 'dist_m': round(dd, 2), 'area_m2': round(g.area)}); continue
     if t: B.append((i, t, g, 'microsoft'))
 for a in FIX['add_buildings']: B.append((a['id'], a.get('tags', {'building': 'yes'}), geo.geom_en(Polygon(a['ring'])), 'user')); used_fix.add(a['id'])
 bt = STRtree([q[2] for q in B]); pout = []; orphan = []
@@ -113,8 +116,8 @@ for i, n in N.items():
         if k in t and (v is None or t[k] == v): points.append({'id': 'n' + i, 'k': v or f'{k}:{t[k]}', 'x': round(e, 3), 'z': round(-no, 3), 'tags': {q: z for q, z in t.items() if q in ('name', 'height', 'crossing', 'species', 'genus', 'direction', 'crossing:signals', 'cuisine', 'traffic_signals:direction', 'material')}}); break
 un = set(FIX['objects']) - used_fix
 if un: sys.exit("TO'XTADI: corrections.json dagi ID topilmadi: " + ', '.join(sorted(un)))
-P = {'snapshot': D['snapshot'], 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'area': xz(AREA.exterior.coords), 'roads': roads, 'paths': paths, 'plazas': plazas, 'buildings': buildings, 'parts': pout, 'water': water, 'waterways': wlines, 'green': green, 'rail': rail, 'tree_rows': treerows, 'barriers': barriers, 'points': points}
+P = {'snapshot': D['snapshot'], 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'area': xz(AREA.exterior.coords), 'roads': roads, 'paths': paths, 'plazas': plazas, 'buildings': buildings, 'parts': pout, 'water': water, 'waterways': wlines, 'green': green, 'rail': rail, 'tree_rows': treerows, 'barriers': barriers, 'points': points, 'dropped_ml': dropped}
 (ROOT / 'data/build/pilot.json').write_text(json.dumps(P, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 for k, v in P.items():
     if isinstance(v, list) and k != 'area': print(f'{k:10} {len(v)}')
-print('OSM bino', nosm, '| egasiz building:part', len(orphan), orphan[:8]); print('yo\'llar: kengligi/qatori tegdan', sum(1 for r in roads if 'lanes' not in r['est']), '/', len(roads)); print('chizilmaydigan hududlar:', dict(sorted(skip.items(), key=lambda q: -q[1])[:14]))
+print('yo\'l ustiga tushgan Microsoft binolari (olinmadi):', len(dropped)); print('OSM bino', nosm, '| egasiz building:part', len(orphan), orphan[:8]); print('yo\'llar: kengligi/qatori tegdan', sum(1 for r in roads if 'lanes' not in r['est']), '/', len(roads)); print('chizilmaydigan hududlar:', dict(sorted(skip.items(), key=lambda q: -q[1])[:14]))
