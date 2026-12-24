@@ -1,0 +1,5 @@
+{
+  "_izoh": "Qo'lda tuzatishlar, har qayta qurishda qo'llanadi. Kalit — manba ID (w123, r123, n123 yoki Overture id). 'set' teglarni almashtiradi, 'drop': true obyektni olib tashlaydi. 'add_buildings' — yetishmayotgan bino: {id, ring: [[lon, lat], ...], tags}. Misol: \"w44491343\": { \"set\": { \"building:levels\": \"17\" } }",
+  "objects": {},
+  "add_buildings": []
+}
