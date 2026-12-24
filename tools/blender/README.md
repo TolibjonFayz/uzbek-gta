@@ -69,3 +69,4 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - Binolar: `city_buildings.py` (panel5, panel9, yangiuy, ofis, minora, minora2, hovli1, hovli2); `win` — deraza, `winlit` — tunda yonadigan deraza.
 - Do'kon va stansiyalar: `city_shops.py` (oshxona, choyxona, fastfud, market, benzin, servis, stol, javon, kassa, maydoncha); `ichki` — tunda iliq yorishadigan ichki yuza. `ravoq()` — milliy ravoq.
 - Markaz: `city_markaz.py` (temur, hotel, kuranty, arka, monument, teatr, teleminora, favvora); `haykal()` — ellipsoid/quvurlarni voxel remesh bilan bitta haykalga eritadi, `yozuv()` — bo'rtma matn.
+- Eski shahar: `city_eski.py` (chorsu, rasta, rasta2, minor, hazrat, kokaldosh); `peshtoq()`, `koshin()`, `minora()`, `gumbaz()` — timuriy me'morchilik qismlari.

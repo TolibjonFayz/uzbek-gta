@@ -53,6 +53,7 @@ class B:
             a, b = P[k], P[(k + 1) % n]
             s.quad([(x + a[0] * r, f + a[1] * r, z0), (x + b[0] * r, f + b[1] * r, z0), (x + b[0] * r1, f + b[1] * r1, z1), (x + a[0] * r1, f + a[1] * r1, z1)], m, (a[0] + b[0], a[1] + b[1], 0))
         if cap: s.quad([(x + a[0] * r1, f + a[1] * r1, z1) for a in P], m, (0, 0, 1))
+        if cap and z0 > 2.0: s.quad([(x + a[0] * r, f + a[1] * r, z0) for a in P], m, (0, 0, -1))   # balanddagi halqalarning tagi ko'rinadi
 
     def obj(s, name):
         me = bpy.data.meshes.new(name); me.from_pydata(s.v, [], s.f)

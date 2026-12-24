@@ -31,10 +31,11 @@ def finish(b, name, extra=()):
 def M(n): return city.mat(n, C[n])
 
 
-def ravoq(fr, u0, u1, v0, vs, vt, wall, fill, d=0.25, w=0.0, seg=6, top=None, rim=None):
+def ravoq(fr, u0, u1, v0, vs, vt, wall, fill, d=0.25, w=0.0, seg=6, top=None, rim=None, uch=None):
     """nayzali (milliy) ravoq: [u0..u1] teshik, vs — ravoq boshlanishi, vt — cho'qqi; top — ustidagi devor chegarasi"""
     top = vt if top is None else top; n = 2 if city.LOD else seg; m = (u0 + u1) / 2; h = (u1 - u0) / 2
     L = [(m - h * math.cos(math.radians(90 * i / n)) ** 0.86 if i < n else m, vs + (vt - vs) * (0.86 * math.sin(math.radians(90 * i / n)) + 0.14 * i / n)) for i in range(n + 1)]
+    if uch is not None: L = [(m - h * math.cos(math.radians(90 * i / n)), vs + (vt - vs) * ((1 - uch) * math.sin(math.radians(90 * i / n)) + uch * (1 - math.cos(math.radians(90 * i / n))))) for i in range(n + 1)]   # o'tkir uchli (timuriy) ravoq
     P = L + [(2 * m - u, v) for u, v in reversed(L[:-1])]
     b, nn = fr.b, (*fr.n, 0)
     for (a, va), (c, vc) in zip(P, P[1:]):

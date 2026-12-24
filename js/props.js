@@ -12,14 +12,16 @@ window.G = window.G || {};
   var NEAR = { chinor: 60, terak: 60, tut: 60, orik: 60, archa: 60, buta: 60, chiroq: 75, svetofor: 90, skameyka: 90, urna: 70, gulzor: 110, kiosk: 110, metro: 140, bekat: 120,
     panel5: 110, panel9: 110, yangiuy: 110, ofis: 120, minora: 150, minora2: 130, hovli1: 85, hovli2: 85,
     oshxona: 90, choyxona: 90, fastfud: 90, market: 100, benzin: 110, servis: 100, maydoncha: 80, stol: 45, javon: 50, kassa: 45,
-    temur: 120, hotel: 240, kuranty: 160, arka: 160, monument: 160, teatr: 180, teleminora: 320, favvora: 90 };
+    temur: 120, hotel: 240, kuranty: 160, arka: 160, monument: 160, teatr: 180, teleminora: 320, favvora: 90,
+    chorsu: 190, rasta: 60, rasta2: 60, minor: 180, hazrat: 210, kokaldosh: 140 };
   // shu masofadan narida bo'lak chizilmaydi: tuman 680 m da hammasini yopadi, mayda narsa undan oldinroq yo'qoladi
   var FAR = { chinor: 430, terak: 450, tut: 400, orik: 400, archa: 430, chiroq: 330, svetofor: 330, kiosk: 420, bekat: 380, metro: 420, maydoncha: 330, oshxona: 520, choyxona: 520, fastfud: 520, market: 560, benzin: 520, servis: 520, hovli1: 520, hovli2: 540, minora: 1200, minora2: 1000,
-    temur: 420, hotel: 1200, kuranty: 900, teleminora: 5000, favvora: 330 };
+    temur: 420, hotel: 1200, kuranty: 900, teleminora: 5000, favvora: 330,
+    chorsu: 1200, rasta: 260, rasta2: 260, minor: 1200, hazrat: 1200, kokaldosh: 800 };
   var TREES = { chinor: 1, terak: 1, tut: 1, orik: 1, archa: 1, buta: 1, gulzor: 1 };
 
   // tunda projektor bilan yoritiladigan inshootlar
-  var FLOOD = { temur: 1, kuranty: 1, arka: 1, monument: 1, teatr: 1, teleminora: 1, favvora: 1 };
+  var FLOOD = { temur: 1, kuranty: 1, arka: 1, monument: 1, teatr: 1, teleminora: 1, favvora: 1, chorsu: 1, minor: 1, hazrat: 1, kokaldosh: 1 };
 
   G.hasProp = function (name) { return !!G.rawModel('s/' + name); };
 

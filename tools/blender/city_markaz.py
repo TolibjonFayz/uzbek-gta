@@ -9,7 +9,7 @@ from city_buildings import B, Fr, C, frames, yulduz
 from city_shops import finish, M, ravoq
 
 C.update({'Bronza': '#4d4a3c', 'GranitQ': '#6e3f37', 'GranitT': '#3a2a2a', 'GranitK': '#a7a5a3', 'Oltin2': '#c9a24a', 'Marmar': '#e9e4d8', 'MarmarK': '#cfc8b8', 'Kumush': '#b9c0c6', 'GishtT': '#d0b486', 'GishtT2': '#b99a6b',
-          'Suv': '#3f9fc9', 'Panjara': '#dcd8cc', 'Panjara2': '#c4bfb2', 'Siferblat': '#1d1f22', 'Minor': '#c9ced2', 'Minor2': '#8f999f', 'Minor3': '#3f6f96', 'QizilA': '#c23b2e', 'Zina': '#8a4b3c', 'EshikT': '#5a3a24'})
+          'Suv': '#3a86a8', 'Panjara': '#dcd8cc', 'Panjara2': '#c4bfb2', 'Siferblat': '#1d1f22', 'Minor': '#c9ced2', 'Minor2': '#8f999f', 'Minor3': '#3f6f96', 'QizilA': '#c23b2e', 'Zina': '#8a4b3c', 'EshikT': '#5a3a24'})
 MODELS = {}
 
 

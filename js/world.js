@@ -110,6 +110,8 @@ window.G = window.G || {};
     'Toshkent aeroporti': '✈️',
     'Anhor kanali': '🌊',
     'Kukeldash madrasasi': '🕌',
+    "Ko'kaldosh madrasasi": '🕌',
+    'Baroqxon madrasasi': '🕌',
     "Milliy bog'": '🌳',
     "Botanika bog'i": '🌿',
     "Yangi O'zbekiston bog'i": '🕊️',
@@ -1085,6 +1087,26 @@ window.G = window.G || {};
   }
 
   function landChorsu(scene, cx, cz) {
+    if (G.prop('chorsu', cx, cz, 0)) {
+      G.addCollider(cx, cz, 27.2, 11.5); G.addCollider(cx, cz, 11.5, 27.2); G.addCollider(cx, cz, 20.5, 20.5);
+      var maydon = new THREE.Mesh(new THREE.CylinderGeometry(44, 44, 0.1, 48), G.groundMat(0xa39b88, 'tiles', 3));
+      maydon.position.set(cx, 0.05, cz); maydon.receiveShadow = true; scene.add(maydon);
+      noTree.push({ x: cx, z: cz, hw: 42, hd: 42 });
+      var ranglar = [0xc0392b, 0x2e8b57, 0xe0a020, 0x2a6fb0, 0xd9622b];
+      for (var r = 0; r < 22; r++) {
+        if (r % 11 === 5) continue; // old va orqa kirish ochiq qoladi
+        var a = r / 22 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rx = cx + ca * 37, rz = cz + sa * 37, rot = Math.atan2(ca, sa);
+        G.prop(r % 3 === 2 ? 'rasta2' : 'rasta', rx, rz, rot, { color: ranglar[r % 5], y: 0.1 });
+        G.addCollider(rx, rz, 1.7, 1.7);
+        // sotuvchi rasta ortida, ba'zilarida xaridor ham bor
+        G.interiorNPCs.push({ type: 'stand', x: cx + ca * 35.1, z: cz + sa * 35.1, rotY: rot });
+        if (r % 2) G.interiorNPCs.push({ type: 'stand', x: cx + ca * 39.6, z: cz + sa * 39.6, rotY: rot + Math.PI });
+      }
+      var cs = G.signMesh('CHORSU BOZORI', '#0e7490', '#ffffff', 9, 1.3); cs.position.set(cx, 4.6, cz + 29.7); scene.add(cs);
+      var cb = G.box(9.3, 1.5, 0.14, G.mat(0xf2efe4)); cb.position.set(cx, 4.6, cz + 29.6); scene.add(cb);
+      G.landmarks.push({ x: cx, z: cz, name: 'Chorsu bozori', r: 48, color: '#2ea8a5' });
+      return;
+    }
     var dome = new THREE.Mesh(new THREE.SphereGeometry(26, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
       G.mat(0x2ea8a5, { phong: true, shininess: 50 }));
     dome.position.set(cx, 6, cz);
@@ -1125,6 +1147,21 @@ window.G = window.G || {};
   }
 
   function landMinor(scene, cx, cz) {
+    if (G.prop('minor', cx, cz, 0)) {
+      G.addCollider(cx, cz - 1.8, 25.6, 18.8);
+      var yol = G.box(60, 0.12, 44, G.groundMat(0xa8a294, 'tiles', 3)); yol.position.set(cx, 0.06, cz + 38); yol.receiveShadow = true; scene.add(yol);
+      noTree.push({ x: cx, z: cz + 38, hw: 28, hd: 22 });
+      G.prop('favvora', cx, cz + 38, 0, { y: 0.1 }); G.addCollider(cx, cz + 38, 6, 6);
+      [-1, 1].forEach(function (k) {
+        for (var q = 0; q < 5; q++) {
+          G.prop('archa', cx + k * 27, cz + 20 + q * 8, q, { s: 0.85 }); G.addCollider(cx + k * 27, cz + 20 + q * 8, 0.45, 0.45);
+          if (q < 4) { G.prop('gulzor', cx + k * 15, cz + 24 + q * 9, 0, { y: 0.1 }); G.addCollider(cx + k * 15, cz + 24 + q * 9, 1.4, 1.4); G.prop('skameyka', cx + k * 10.5, cz + 26 + q * 8, -k * Math.PI / 2, { y: 0.12 }); }
+        }
+      });
+      for (var t = 0; t < 26; t++) { var ta = t * 2.399; plantTree(cx + Math.cos(ta) * (36 + t % 4 * 7), cz + Math.sin(ta) * (34 + t % 4 * 7), true); }
+      G.landmarks.push({ x: cx, z: cz, name: 'Minor masjidi', r: 30, color: '#f2efe8' });
+      return;
+    }
     var white = G.mat(0xf2efe8, { phong: true, shininess: 40 });
     var teal = G.mat(0x2a9d9a, { phong: true, shininess: 60 });
     var hall = G.box(22, 10, 18, white);
@@ -1260,7 +1297,38 @@ window.G = window.G || {};
     G.landmarks.push({ x: cx, z: cz, name: 'Bunyodkor stadioni', r: 42, color: '#cfd6dd' });
   }
 
+  // Ko'kaldosh uslubidagi madrasa: darvozasidan hovlisiga kirsa bo'ladi. old = +1 (peshtoq +z) yoki -1
+  function makeMadrasa(x, z, old, s) {
+    if (!G.prop('kokaldosh', x, z, old > 0 ? 0 : Math.PI, { s: s })) return false;
+    function col(lx, lf, hw, hf) { G.addCollider(x + lx * s * old, z + lf * s * old, hw * s, hf * s); }
+    [-1, 1].forEach(function (k) {
+      col(k * 11.6, 13.2, 9.9, 1.6); col(k * 13, 15.9, 8.5, 1.1); col(k * 5.85, 17.9, 1.35, 1.1); // old tomon, o'rtada yo'lak
+      col(k * 21.3, 16.6, 1.9, 1.9); col(k * 18.8, 0, 2.7, 17);                                    // guldasta va yon qanot
+      col(k * 7.6, 6.4, 0.3, 0.3); col(k * 7.6, -6.4, 0.3, 0.3);
+    });
+    col(0, -14.3, 21.5, 2.7); col(0, -11.5, 5.2, 1.1); col(0, 0, 1.5, 1.5);
+    [[-7.6, 6.4], [7.6, 6.4], [-7.6, -6.4], [7.6, -6.4]].forEach(function (d, i) { G.prop(i % 3 ? 'orik' : 'tut', x + d[0] * s * old, z + d[1] * s * old, i * 1.7, { s: 0.85, y: 0.2 }); });
+    noTree.push({ x: x, z: z + 4 * old, hw: 25 * s, hd: 27 * s });
+    return true;
+  }
+
   function landHazratiImom(scene, cx, cz) {
+    if (G.prop('hazrat', cx, cz - 14, 0, { y: 0.2 })) {
+      var mayd = G.box(100, 0.24, 92, G.groundMat(0x9c917c, 'tiles', 3)); mayd.position.set(cx, 0.12, cz + 14); mayd.receiveShadow = true; scene.add(mayd);
+      G.addCollider(cx, cz - 12.4, 35.4, 15.2);
+      [-1, 1].forEach(function (k) {
+        G.addCollider(cx + k * 37, cz - 18, 3.9, 3.9);
+        for (var q = 0; q < 4; q++) { G.prop('archa', cx + k * 46, cz - 8 + q * 11, q, { y: 0.24, s: 0.95 }); G.addCollider(cx + k * 46, cz - 8 + q * 11, 0.45, 0.45); }
+        G.prop('gulzor', cx + k * 14, cz + 16, 0, { y: 0.22 }); G.addCollider(cx + k * 14, cz + 16, 1.4, 1.4);
+        G.prop('gulzor', cx + k * 30, cz + 16, 0, { y: 0.22 }); G.addCollider(cx + k * 30, cz + 16, 1.4, 1.4);
+        G.prop('skameyka', cx + k * 22, cz + 16, 0, { y: 0.24 });
+      });
+      noTree.push({ x: cx, z: cz + 12, hw: 50, hd: 46 });
+      makeMadrasa(cx, cz + 44, -1, 0.8);
+      G.landmarks.push({ x: cx, z: cz + 44, name: 'Baroqxon madrasasi', r: 22, color: '#c9a475' });
+      G.landmarks.push({ x: cx, z: cz, name: 'Hazrati Imom majmuasi', r: 55, color: '#f0e9d8' });
+      return;
+    }
     var white = G.mat(0xf0e9d8, { phong: true, shininess: 30 });
     var teal = G.mat(0x2a9d9a, { phong: true, shininess: 60 });
     var plaza = G.box(90, 0.26, 70, G.mat(0xcfc2a4));
@@ -2151,6 +2219,10 @@ window.G = window.G || {};
     landHazratiImom(scene, -600, -830);
     // Kukeldash madrasasi
     (function () {
+      if (makeMadrasa(-490, -530, 1, 1)) {
+        G.landmarks.push({ x: -490, z: -530, name: "Ko'kaldosh madrasasi", r: 28, color: '#c9a475' });
+        return;
+      }
       var cx = -480, cz = -530;
       var brick = G.mat(0xc9a475);
       var portal = G.box(14, 15, 3, brick);
