@@ -120,18 +120,18 @@ window.G = window.G || {};
       skyGroup.add(moonSpr);
 
       // --- ko'cha chiroqlari nuri (eng yaqinlar o'yinchini kuzatadi) ---
-      // decay=0: masofa ichida to'liq kuchda (yo'lni haqiqatan yoritadi)
+      // decay > 0 SHART: 0 bo'lsa r128 masofani e'tiborsiz qoldiradi va uzoqdagi binolar oppoq yonadi
       var poolN = G.IS_TOUCH ? 3 : 5;
       for (var i = 0; i < poolN; i++) {
-        var pl = new THREE.PointLight(0xffd7a0, 0, 32, 0);
+        var pl = new THREE.PointLight(0xffd7a0, 0, 36, 1.5);
         pl.userData.dynamic = true;
         refs.scene.add(pl);
         poolLights.push(pl);
       }
 
       // --- mashina faralari (2 ta spotlight) ---
-      headL = new THREE.SpotLight(0xfff4d0, 0, 46, 0.6, 0.45, 0);
-      headR = new THREE.SpotLight(0xfff4d0, 0, 46, 0.6, 0.45, 0);
+      headL = new THREE.SpotLight(0xfff4d0, 0, 62, 0.6, 0.45, 1.1);
+      headR = new THREE.SpotLight(0xfff4d0, 0, 62, 0.6, 0.45, 1.1);
       [headL, headR].forEach(function (h) {
         h.userData.dynamic = true;
         h.target.userData.dynamic = true;
@@ -205,7 +205,7 @@ window.G = window.G || {};
     updateStreetLights: function (px, pz) {
       var lamps = G.streetLampPositions;
       if (!lamps || !poolLights.length) return;
-      var target = nightF * 0.95;
+      var target = nightF * 2.1;
       if (nightF < 0.05) {
         for (var k = 0; k < poolLights.length; k++) poolLights[k].intensity = 0;
         return;
@@ -222,7 +222,7 @@ window.G = window.G || {};
       for (var j = 0; j < poolLights.length; j++) {
         var pl = poolLights[j];
         if (j < nearest.length) {
-          pl.position.set(nearest[j].x, 4.6, nearest[j].z);
+          pl.position.set(nearest[j].x, 6.3, nearest[j].z);
           pl.intensity = target;
         } else {
           pl.intensity = 0;
@@ -237,7 +237,7 @@ window.G = window.G || {};
         headL.intensity = 0; headR.intensity = 0;
         return;
       }
-      var inten = nightF * 2.4;
+      var inten = nightF * 2.5;
       var hx = Math.cos(car.heading), hz = Math.sin(car.heading);
       var perpX = -hz, perpZ = hx;
       var frontX = car.x + hx * car.spec.len * 0.5;

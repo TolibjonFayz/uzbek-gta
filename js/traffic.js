@@ -95,7 +95,9 @@ window.G = window.G || {};
       for (var i = 0; i < G.lightPoles.length; i++) {
         var p = G.lightPoles[i];
         var dx = p.ix - px, dz = p.iz - pz;
-        if (dx * dx + dz * dz > 350 * 350) continue;
+        var vis = dx * dx + dz * dz < 350 * 350;
+        if (p.group) p.group.visible = vis;
+        if (!vis) continue;
         var st = stateAt(p.axis, p.ix, p.iz);
         if (p.lastState === st) continue;
         p.lastState = st;

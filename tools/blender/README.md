@@ -55,3 +55,14 @@ node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,constru
 - Yuk mashinalari (betonovoz, fura): `tools/blender/trucks.py <id> <master.glb>` (qismlardan yig'iladi: kabina, rama, qo'sh g'ildirak, baraban/egar), keyin `import_named.py -- <master.glb> art/<id>.glb 16000 --v3`.
 - Tez yo'l: `python tools/blender/derive_profile.py <asos> <yangi> L= W= H= WB= FO=` o'xshash profilni yangi o'lchamga moslaydi, keyin brend detallari (panjara, nishon `emblem`, chiroqlar) qo'lda. LOD tekshiruvi: `blender -b --factory-startup --python tools/blender/view_glb.py -- out.png art/<id>.glb art/<id>_lod.glb`.
 - LOD ni ham ALBATTA ko'zdan kechiring (uzoqdan): bir marta tomi yirtilgan holda chiqib ketgan. `import_named.py` da `lod_v3()`.
+
+## Shahar buyumlari (city.py)
+
+    bash tools/blender/cb.sh city.py chinor,terak kiosk,metro    # guruhlar parallel quriladi -> art/city/<nom>.glb + <nom>_lod.glb
+    bash tools/blender/vc.sh rasm.png 30 kiosk kiosk_lod          # yonma-yon render
+    node tools/pack-blender.js art/city city.pack.gz s            # -> assets/models/city.pack.gz
+
+- Har model to'liq va `_lod` (uzoq uchun yengil) nusxada quriladi; soya (AO) `Col` vertex rangiga pishiriladi.
+- Material nomlari: `paint` (o'yinda rang beriladi), `glass`, `lamp` (tunda yonadi), `leaf` (rangi vertexda).
+- O'yinda qo'yish: `G.prop(nom, x, z, burchak, {s, y, color, tint})` (js/props.js) — instancing, LOD va ko'rinmasa chizmaslik avtomatik.
+- Paket o'zgarsa: js/models.js ichidagi `city.pack.gz?v=N` va index.html'dagi `models.js?v=N` ni oshiring.

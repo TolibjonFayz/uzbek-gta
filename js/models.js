@@ -109,6 +109,8 @@ window.G = window.G || {};
     });
   }
 
+  G.rawModel = function (name) { return G.GFX === 'kenney' ? RAW[name] || null : null; };
+
   // ---------- ODAMLAR (Quaternius Ultimate Modular Men/Women, CC0) ----------
   // tools/pack-people.js: har odam 5 bo'lak (body, legL, legR, armL, armR) + pivot nuqtalari.
   // peds.js G.makeHuman bo'laklarni o'z pivotlariga qo'yadi -> eski animatsiyalar o'zgarmay ishlaydi.
@@ -172,15 +174,21 @@ window.G = window.G || {};
       console.warn('[models] blender.pack yuklanmadi:', e && e.message);
       return null;
     });
+    // shahar buyumlari (tools/blender/city.py) — ixtiyoriy: bo'lmasa oddiy shakllar chiziladi
+    var city = getPack('assets/models/city.pack.gz?v=3').catch(function (e) {
+      console.warn('[models] city.pack yuklanmadi:', e && e.message);
+      return null;
+    });
     // hamma mashinalar endi o'zimizniki (blender.pack, tools/blender/cars.py) — eski Quaternius/RG paketi
     // (cars.pack, ~620 KB) faqat blender.pack yo'q bo'lsa kerak edi; telefon uchun yuklamaymiz
     var LEGACY_CARS = false;
-    Promise.all([getPack('assets/models/kenney.pack.gz?v=2'), LEGACY_CARS ? getPack('assets/models/cars.pack.gz?v=1') : Promise.resolve(null), loadImages(), people, own])
+    Promise.all([getPack('assets/models/kenney.pack.gz?v=2'), LEGACY_CARS ? getPack('assets/models/cars.pack.gz?v=1') : Promise.resolve(null), loadImages(), people, own, city])
       .then(function (res) {
         if (ready) return;
         parsePack(res[0]);
         if (res[1]) parsePack(res[1]);
         if (res[4]) parsePack(res[4]);
+        if (res[5]) parsePack(res[5]);
         if (res[3]) parsePeople(res[3]);
         kitMat('car');
         clearTimeout(timer);

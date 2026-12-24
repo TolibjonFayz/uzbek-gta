@@ -12,9 +12,15 @@ const path = require('path');
 const zlib = require('zlib');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = path.join(ROOT, 'art');
+// Shahar buyumlari uchun:  node tools/pack-blender.js art/city city.pack.gz s
+//   u yerda COLOR_0 = pishirilgan soya/tus ko'paytuvchisi (tools/blender/city.py)
+const SRC = path.join(ROOT, process.argv[2] || 'art');
+const OUTFILE = process.argv[3] || 'blender.pack.gz';
+const PREFIX = (process.argv[4] || 'b') + '/';
+const CITY = PREFIX === 's/';
 const OUT = path.join(ROOT, 'assets', 'models');
 const KEYS = { paint: 1, glass: 1, hl: 1, tl: 1 };
+if (CITY) { delete KEYS.hl; delete KEYS.tl; KEYS.lamp = 1; }
 
 function trs(t, r, s) {
   const x = r ? r[0] : 0, y = r ? r[1] : 0, z = r ? r[2] : 0, w = r ? r[3] : 1;
@@ -74,6 +80,7 @@ files.forEach(function (f) {
     const m = g.json.materials[mi];
     if (KEYS[m.name]) return m.name;
     const pbr = m.pbrMetallicRoughness || {};
+    if (CITY && !pbr.baseColorFactor) return 'c:#ffffff';
     return 'c:' + hex(pbr.baseColorFactor || [0.5, 0.5, 0.5, 1]);
   };
   const parts = [];
@@ -96,6 +103,9 @@ files.forEach(function (f) {
           key = 'vc';
           hasVc = true;
         }
+        const C = CITY && p.attributes.COLOR_0 !== undefined ? g.accessor(p.attributes.COLOR_0) : null;
+        if (C) hasVc = true;
+        const cs = C ? ({ 5123: 65535, 5121: 255 }[g.json.accessors[p.attributes.COLOR_0].componentType] || 1) : 1;
         for (let v = 0; v < P.length / 3; v++) {
           const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
           pos.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
@@ -103,7 +113,8 @@ files.forEach(function (f) {
           const nx = m[0] * a + m[4] * b + m[8] * c, ny = m[1] * a + m[5] * b + m[9] * c, nz = m[2] * a + m[6] * b + m[10] * c;
           const l = Math.hypot(nx, ny, nz) || 1;
           nrm.push(nx / l, ny / l, nz / l);
-          col.push(rgb[0], rgb[1], rgb[2]);
+          if (C) for (let k = 0; k < 3; k++) col.push(Math.min(255, Math.round(rgb[k] * C[v * 4 + k] / cs)));
+          else col.push(rgb[0], rgb[1], rgb[2]);
         }
         const arr = groups[key] || (groups[key] = []);
         I.forEach(function (i) { arr.push(base + i); });
@@ -130,7 +141,7 @@ files.forEach(function (f) {
     (nd.children || []).forEach(function (c) { walk(c, m); });
   }
   g.json.scenes[g.json.scene || 0].nodes.forEach(function (ni) { walk(ni, I4); });
-  const name = 'b/' + f.replace(/\.glb$/i, '');
+  const name = PREFIX + f.replace(/\.glb$/i, '');
   header.models[name] = parts;
   console.log(name + ': ' + parts.map(function (p) { return p.node; }).join(', ') + ' — ' + tris + ' uchburchak');
 });
@@ -140,5 +151,5 @@ const hpad = (4 - ((4 + hjson.length) % 4)) % 4;
 const hlen = Buffer.alloc(4); hlen.writeUInt32LE(hjson.length + hpad, 0);
 const raw = Buffer.concat([hlen, hjson, Buffer.alloc(hpad, 0x20)].concat(chunks));
 const gz = zlib.gzipSync(raw, { level: 9 });
-fs.writeFileSync(path.join(OUT, 'blender.pack.gz'), gz);
+fs.writeFileSync(path.join(OUT, OUTFILE), gz);
 console.log(Object.keys(header.models).length + ' ta model, ' + (raw.length / 1024).toFixed(0) + ' KB -> ' + (gz.length / 1024).toFixed(0) + ' KB');

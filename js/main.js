@@ -1009,6 +1009,7 @@ G.whenModelsReady(function () {
     }
     clockTick -= dt;
 
+    if (G.updateProps) G.updateProps(camera);
     renderer.render(scene, camera);
   }
   animate();

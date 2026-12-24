@@ -160,8 +160,18 @@ window.G = window.G || {};
   var treeList = [];
   function plantTree(x, z, big) {
     if (onAsphalt(x, z, 0.5, 0.5, 0)) return; // asfalt o'rtasida daraxt o'smaydi
-    treeList.push({ x: x, z: z, s: big ? G.rand(1.15, 1.6) : G.rand(0.7, 1.05) });
     G.addCollider(x, z, 0.45, 0.45);
+    if (G.hasProp('chinor')) {
+      // har mavzening asosiy daraxti bor (qatorlar bir xil ko'rinsin), orasida boshqalari
+      var h = Math.abs(Math.sin(Math.floor(x / 260) * 12.9898 + Math.floor(z / 260) * 78.233) * 43758.5453) % 1;
+      var street = ['chinor', 'terak', 'tut', 'terak', 'chinor', 'archa'], park = ['chinor', 'tut', 'orik', 'chinor', 'archa', 'orik'];
+      var pool = big ? park : street;
+      var kind = Math.random() < (big ? 0.35 : 0.8) ? pool[Math.floor(h * pool.length)] : G.pick(pool);
+      var g = G.rand(0.86, 1.08);
+      G.prop(kind, x, z, G.rand(0, 6.28), { s: big ? G.rand(0.95, 1.3) : G.rand(0.75, 1.0), tint: new THREE.Color(g * G.rand(0.95, 1.08), g, g * 0.97) });
+      return;
+    }
+    treeList.push({ x: x, z: z, s: big ? G.rand(1.15, 1.6) : G.rand(0.7, 1.05) });
   }
   function finalizeTrees(scene) {
     var n = treeList.length;
@@ -191,8 +201,8 @@ window.G = window.G || {};
 
   // ---------- YO'LLAR ----------
   function buildRoads(scene) {
-    var asphalt = G.mat(0x35383c);
-    var sidewalkMat = G.mat(0x9b9b93);
+    var asphalt = G.groundMat(0x35383c, 'asphalt', 6);
+    var sidewalkMat = G.groundMat(0x9b9b93, 'tiles', 2);
 
     var dashCv = document.createElement('canvas');
     dashCv.width = 16; dashCv.height = 128;
@@ -350,6 +360,11 @@ window.G = window.G || {};
     var housingGeo = new THREE.BoxGeometry(0.5, 1.5, 0.5);
     var lampGeo = new THREE.SphereGeometry(0.16, 8, 8);
     var housingMat = G.mat(0x222426);
+    var own = G.hasProp('svetofor');
+    // lampa: old va orqa linza bitta geometriyada (korpus old/orqaga qaraydi)
+    var lensGeo = new THREE.SphereGeometry(0.15, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    lensGeo.rotateX(Math.PI / 2); lensGeo.scale(1, 1, 0.35); lensGeo.translate(0, 0, 0.335);
+    var lensBack = lensGeo.clone(); lensBack.rotateY(Math.PI);
 
     G.LIGHTED.forEach(function (it) {
       var vr = vRoadAt(it.x), hr = hRoadAt(it.z);
@@ -361,19 +376,26 @@ window.G = window.G || {};
       ];
       defs.forEach(function (d) {
         var g = new THREE.Group();
-        var pole = new THREE.Mesh(poleGeo, poleMat);
-        pole.position.y = 2.8;
-        g.add(pole);
-        var housing = new THREE.Mesh(housingGeo, housingMat);
-        housing.position.y = 5.2;
-        g.add(housing);
+        if (own) {
+          g.rotation.y = d.axis === 'NS' ? 0 : Math.PI / 2;
+          G.prop('svetofor', d.x, d.z, g.rotation.y);
+        } else {
+          var pole = new THREE.Mesh(poleGeo, poleMat);
+          pole.position.y = 2.8;
+          g.add(pole);
+          var housing = new THREE.Mesh(housingGeo, housingMat);
+          housing.position.y = 5.2;
+          g.add(housing);
+        }
         var lamps = {};
         [['r', 0.45, 0xff2222], ['y', 0, 0xffaa00], ['g', -0.45, 0x22cc44]].forEach(function (L) {
           var mat = new THREE.MeshLambertMaterial({ color: 0x1c1c1c, emissive: 0x000000 });
           mat.userData = { onColor: L[2] };
-          var lamp = new THREE.Mesh(lampGeo, mat);
-          lamp.position.set(0, 5.2 + L[1], 0);
-          g.add(lamp);
+          (own ? [lensGeo, lensBack] : [lampGeo]).forEach(function (lg) {
+            var lamp = new THREE.Mesh(lg, mat);
+            lamp.position.set(0, 5.2 + L[1], 0);
+            g.add(lamp);
+          });
           lamps[L[0]] = mat;
         });
         // sekund hisoblagichi (haqiqiy Toshkent svetaforlaridek)
@@ -384,7 +406,7 @@ window.G = window.G || {};
         g.add(cd);
         g.position.set(d.x, 0, d.z);
         scene.add(g);
-        G.lightPoles.push({ axis: d.axis, lamps: lamps, ix: it.x, iz: it.z, lastState: '' });
+        G.lightPoles.push({ axis: d.axis, lamps: lamps, ix: it.x, iz: it.z, lastState: '', group: g });
       });
     });
   }
@@ -618,17 +640,20 @@ window.G = window.G || {};
     var g = new THREE.Group();
     var w = 7, d = 5, h = 4;
     var wallMat = G.mat(0xdcd6c8);
+    var own = G.prop('kiosk', x, z, rot, { color: brand.bg });
+    if (!own) {
     var body = G.box(w, h, d, wallMat); body.position.y = h / 2; g.add(body);
     var glassMat = new THREE.MeshPhongMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.3, side: THREE.DoubleSide });
     var win = G.box(w * 0.66, h * 0.5, 0.12, glassMat); win.position.set(0, h * 0.42, d / 2); g.add(win);
     var bgNum = parseInt(brand.bg.slice(1), 16);
     var awn = G.box(w + 0.6, 0.22, 1.4, G.mat(bgNum)); awn.position.set(0, h * 0.72, d / 2 + 0.7); g.add(awn);
     var roof = G.box(w + 0.4, 0.3, d + 0.4, G.mat(0x6b655c)); roof.position.y = h + 0.15; g.add(roof);
+    }
     var sw = Math.min(w * 0.92, 8);
     var signBack = G.box(sw + 0.3, 1.35, 0.12, G.mat(0x2a2a2a)); signBack.position.set(0, h + 1, d / 2 - 0.02); g.add(signBack);
     var sign = G.signMesh(brand.n, brand.bg, '#ffffff', sw, 1.2); sign.position.set(0, h + 1, d / 2 + 0.1); g.add(sign);
     // ichki peshtaxta
-    var counter = G.box(w * 0.7, 1.0, 0.8, G.mat(0x9a6b3f)); counter.position.set(0, 0.5, d / 2 - 1); g.add(counter);
+    if (!own) { var counter = G.box(w * 0.7, 1.0, 0.8, G.mat(0x9a6b3f)); counter.position.set(0, 0.5, d / 2 - 1); g.add(counter); }
     g.position.set(x, 0, z);
     g.rotation.y = rot;
     scene.add(g);
@@ -880,10 +905,10 @@ window.G = window.G || {};
 
   // ---------- DIQQATGA SAZOVOR JOYLAR ----------
   function landAmirTemur(scene, cx, cz) {
-    var lawn = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 0.28, 36), G.mat(0x4d8a42));
+    var lawn = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 0.28, 36), G.groundMat(G.GFX === 'kenney' ? 0x56703f : 0x4d8a42, 'grass', 7));
     lawn.position.set(cx, 0.14, cz);
     scene.add(lawn);
-    var path = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 0.34, 24), G.mat(0xb8a988));
+    var path = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 0.34, 36), G.groundMat(0xa89c84, 'tiles', 2));
     path.position.set(cx, 0.17, cz);
     scene.add(path);
     var bronze = G.mat(0x4a453a, { phong: true, shininess: 30 });
@@ -911,8 +936,14 @@ window.G = window.G || {};
       var ang = a / 12 * Math.PI * 2;
       plantTree(cx + Math.cos(ang) * 33, cz + Math.sin(ang) * 33, true);
       if (a % 2 === 0) {
+        var bx = cx + Math.cos(ang) * 20, bz = cz + Math.sin(ang) * 20;
+        if (G.prop('skameyka', bx, bz, Math.atan2(-Math.cos(ang), -Math.sin(ang)), { y: 0.28 })) {
+          G.prop('urna', cx + Math.cos(ang + 0.08) * 20.2, cz + Math.sin(ang + 0.08) * 20.2, 0, { y: 0.28 });
+          G.prop('gulzor', cx + Math.cos(ang + 0.26) * 16.5, cz + Math.sin(ang + 0.26) * 16.5, 0, { y: 0.2 });
+          continue;
+        }
         var bench = G.box(2, 0.5, 0.6, G.mat(0x7a5230));
-        bench.position.set(cx + Math.cos(ang) * 20, 0.4, cz + Math.sin(ang) * 20);
+        bench.position.set(bx, 0.4, bz);
         bench.rotation.y = -ang;
         scene.add(bench);
       }
@@ -1476,6 +1507,10 @@ window.G = window.G || {};
       }
     });
     var N = poles.length;
+    if (G.hasProp('chiroq')) {
+      poles.forEach(function (p, i) { G.prop('chiroq', p.x, p.z, Math.atan2(heads[i].x - p.x, heads[i].z - p.z)); });
+      return;
+    }
     var poleGeo = new THREE.CylinderGeometry(0.09, 0.13, 7, 5); poleGeo.translate(0, 3.5, 0);
     var poleInst = new THREE.InstancedMesh(poleGeo, poleMat, N);
     var headInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.18, 0.34), lampMat, N);
@@ -1495,6 +1530,13 @@ window.G = window.G || {};
   }
 
   function makeMetro(scene, x, z) {
+    if (G.prop('metro', x, z, 0)) {
+      var nm = G.signMesh('TOSHKENT METROSI', '#1450a0', '#ffffff', 4.4, 0.7);
+      nm.position.set(x, 3.05, z + 2.19);
+      scene.add(nm);
+      G.addCollider(x, z, 3.2, 2.2);
+      return;
+    }
     var g = new THREE.Group();
     var booth = G.box(6, 3.2, 4, G.mat(0xcdd3da));
     booth.position.y = 1.6;
@@ -1696,6 +1738,7 @@ window.G = window.G || {};
       im.frustumCulled = true;
       for (var i = 0; i < list.length; i++) {
         im.setMatrixAt(i, list[i].m);
+        list[i].mesh = im; list[i].i = i;
         if (list[i].c) im.setColorAt(i, list[i].c);
       }
       im.instanceMatrix.needsUpdate = true;
@@ -1703,6 +1746,8 @@ window.G = window.G || {};
       scene.add(im);
     });
   }
+
+  G.addInstancedChunks = addInstancedChunks;
 
   function finalizeInstanced(scene) {
     var q0 = new THREE.Quaternion();
@@ -1798,6 +1843,58 @@ window.G = window.G || {};
   }
 
   // ---------- BULUTLAR ----------
+  // ---------- KO'CHA JIHOZLARI: bekat, skameyka, urna, buta (faqat 3D rejimda) ----------
+  function scatterStreetFurniture() {
+    if (!G.hasProp('bekat')) return;
+    function free(x, z, hw, hd) { return !overlapsCollider(x, z, hw, hd) && !inReserved(x, z, hw, hd) && !onAsphalt(x, z, hw, hd, 0); }
+    // yo'l bo'yi daraxtlari — trotuar ortida, har 23 m
+    function treeRow(road, vertical) {
+      var other = vertical ? G.ROADS.h : G.ROADS.v, at = vertical ? road.x : road.z;
+      for (var t = -MAP + 91; t < MAP - 80; t += 23) {
+        if (other.some(function (o) { return Math.abs((vertical ? o.z : o.x) - t) < o.halfW + 14; })) continue;
+        [-1, 1].forEach(function (side) {
+          var off = road.halfW + 7.2 + G.rand(-0.3, 0.3), x = vertical ? at + side * off : t, z = vertical ? t : at + side * off;
+          if (Math.random() < 0.9 && free(x, z, 2.2, 2.2)) plantTree(x, z, false);
+        });
+      }
+    }
+    function along(road, vertical) {
+      var other = vertical ? G.ROADS.h : G.ROADS.v, at = vertical ? road.x : road.z, n = 0;
+      for (var t = -MAP + 80; t < MAP - 80; t += 46) {
+        n++;
+        if (other.some(function (o) { return Math.abs((vertical ? o.z : o.x) - t) < o.halfW + 16; })) continue;
+        [-1, 1].forEach(function (side) {
+          // yo'lga qaragan burchak; bekat — trotuar ichki chetida
+          var rot = vertical ? Math.atan2(-side, 0) : Math.atan2(0, -side);
+          var bus = (n + (side > 0 ? 4 : 0)) % 9 === 0;
+          var off = road.halfW + (bus ? 5.6 : 3.7);
+          var x = vertical ? at + side * off : t, z = vertical ? t : at + side * off;
+          if (bus) {
+            if (!free(x, z, vertical ? 1.2 : 3.6, vertical ? 3.6 : 1.2)) return;
+            G.prop('bekat', x, z, rot, { y: 0.02 });
+            // orqa devor va orindiq to'siq; old tomoni ochiq
+            var bo = side * 0.7;
+            G.addCollider(vertical ? x + bo : x, vertical ? z : z + bo, vertical ? 0.4 : 2.9, vertical ? 2.9 : 0.4);
+          } else if (n % 2 === 0) {
+            if (!free(x, z, 1.1, 1.1)) return;
+            G.prop('skameyka', x, z, rot, { y: 0.24 });
+            G.prop('urna', vertical ? x : x + 1.5, vertical ? z + 1.5 : z, 0, { y: 0.24 });
+          } else {
+            var bo2 = road.halfW + 5.6;
+            for (var b = -1; b <= 1; b++) {
+              var bx = vertical ? at + side * bo2 : t + b * 1.7, bz = vertical ? t + b * 1.7 : at + side * bo2;
+              if (free(bx, bz, 0.9, 0.9)) G.prop('buta', bx, bz, G.rand(0, 6.28), { s: G.rand(0.8, 1.2) });
+            }
+          }
+        });
+      }
+    }
+    G.ROADS.v.forEach(function (r) { if (Math.abs(r.x) <= 450 || r.x === 1400) along(r, true); });
+    G.ROADS.h.forEach(function (r) { if (Math.abs(r.z) <= 450) along(r, false); });
+    G.ROADS.v.forEach(function (r) { if (Math.abs(r.x) <= 450) treeRow(r, true); });
+    G.ROADS.h.forEach(function (r) { if (Math.abs(r.z) <= 450) treeRow(r, false); });
+  }
+
   function buildClouds(scene) {
     var n = 26;
     var geo = new THREE.SphereGeometry(1, 7, 5);
@@ -1822,7 +1919,7 @@ window.G = window.G || {};
   G.buildWorld = function (scene) {
     buildTrafficRoads();
 
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP * 2 + 600, MAP * 2 + 600), G.mat(0x6a8f56));
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP * 2 + 600, MAP * 2 + 600), G.groundMat(G.GFX === 'kenney' ? 0x5e7049 : 0x6a8f56, 'grass', 7));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.05;
     ground.receiveShadow = true;
@@ -1974,7 +2071,9 @@ window.G = window.G || {};
       if (!onRoad && !inReserved(tx, tz, 1, 1) && !overlapsCollider(tx, tz, 1, 1)) plantTree(tx, tz, Math.random() < 0.4);
     }
 
+    scatterStreetFurniture();
     finalizeTrees(scene);
+    if (G.finalizeProps) G.finalizeProps(scene);
     G.buildColliderIndex();
     G.MAP = MAP;
   };

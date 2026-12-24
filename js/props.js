@@ -1,0 +1,134 @@
+// ============ SHAHAR BUYUMLARI (Blender modellari: assets/models/city.pack.gz) ============
+// Modellar: tools/blender/city.py -> tools/pack-blender.js art/city city.pack.gz s
+// Har model bir marta GPU'ga yuklanadi va instancing bilan chiziladi:
+//   yaqinda (R metr) — to'liq model, uzoqda — '<nom>_lod' yengil nusxasi (400 m bo'laklarda).
+//   LOD'i yo'q mayda buyumlar (skameyka, urna, gul) uzoqda umuman chizilmaydi.
+window.G = window.G || {};
+
+(function () {
+  var lists = {};      // nom -> [{x, z, m: Matrix4, c: Color|null}]
+  var types = [];      // finalize'dan keyin
+  var NEAR = { chinor: 60, terak: 60, tut: 60, orik: 60, archa: 60, buta: 60, chiroq: 75, svetofor: 90, skameyka: 90, urna: 70, gulzor: 110, kiosk: 110, metro: 140, bekat: 120 };
+  var TREES = { chinor: 1, terak: 1, tut: 1, orik: 1, archa: 1, buta: 1, gulzor: 1 };
+
+  G.hasProp = function (name) { return !!G.rawModel('s/' + name); };
+
+  // buyum qo'yish; model bo'lmasa false (chaqiruvchi eski shaklini chizadi)
+  // o: { s: masshtab, y: balandlik, color: 'paint' qismining rangi, tint: butun modelga tus }
+  G.prop = function (name, x, z, rot, o) {
+    if (!G.hasProp(name)) return false;
+    o = o || {};
+    var s = o.s || 1, sy = o.sy || s;
+    var m = new THREE.Matrix4().compose(new THREE.Vector3(x, o.y || 0, z),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot || 0), new THREE.Vector3(s, sy, s));
+    (lists[name] || (lists[name] = [])).push({
+      x: x, z: z, m: m,
+      paint: o.color !== undefined ? new THREE.Color(o.color) : null,
+      tint: o.tint !== undefined ? new THREE.Color(o.tint) : null
+    });
+    return true;
+  };
+
+  var mats = {};
+  // colored: instanceColor bor — r128'da bitta material ikkala holatda ishlatilsa shader adashadi
+  function matOf(key, name, colored) {
+    var tree = key === 'vc' && TREES[name];
+    var k = tree ? 'tree' : key, id = k + (colored ? '+c' : '');
+    if (mats[id]) return mats[id];
+    var m;
+    if (k === 'glass') m = new THREE.MeshPhongMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.32, shininess: 110, specular: 0x99aabb, side: THREE.DoubleSide, depthWrite: false });
+    else if (k === 'lamp') m = G.streetLampMat || (G.streetLampMat = new THREE.MeshBasicMaterial({ color: 0x6b6552 }));
+    else m = new THREE.MeshLambertMaterial({ vertexColors: true, side: tree ? THREE.DoubleSide : THREE.FrontSide });
+    mats[id] = m;
+    return m;
+  }
+
+  // modelni material kaliti bo'yicha alohida geometriyalarga bo'lish (atributlar umumiy)
+  function split(raw) {
+    var p = raw[0], src = p.geo;
+    if (!src.boundingSphere) src.computeBoundingSphere();
+    return p.keys.map(function (key, i) {
+      var g = new THREE.BufferGeometry(), gr = src.groups[i];
+      Object.keys(src.attributes).forEach(function (a) { g.setAttribute(a, src.attributes[a]); });
+      g.setIndex(new THREE.BufferAttribute(src.index.array.slice(gr.start, gr.start + gr.count), 1));
+      g.boundingSphere = src.boundingSphere.clone();
+      return { key: key, geo: g };
+    });
+  }
+
+  G.finalizeProps = function (scene) {
+    Object.keys(lists).forEach(function (name) {
+      var items = lists[name], R = NEAR[name] || 100;
+      items.forEach(function (it) { it.far = []; it.near = false; });
+      function colorOf(it, key) { return key === 'paint' ? it.paint : key === 'vc' ? it.tint : null; }
+      function hasColor(key) { return items.some(function (it) { return colorOf(it, key); }); }
+      // uzoq: yengil nusxa
+      var lod = G.rawModel('s/' + name + '_lod');
+      if (lod) split(lod).forEach(function (part) {
+        var arr = items.map(function (it) { return { m: it.m, c: colorOf(it, part.key) || (hasColor(part.key) ? white : null), src: it }; });
+        G.addInstancedChunks(scene, part.geo, matOf(part.key, name, hasColor(part.key)), arr);
+        arr.forEach(function (a) { a.src.far.push({ mesh: a.mesh, i: a.i }); });
+      });
+      // yaqin: to'liq model, sig'im — bir vaqtda R ichida bo'lishi mumkin bo'lgan eng ko'p nusxa
+      var cap = 0;
+      items.forEach(function (a) {
+        var n = 0;
+        for (var j = 0; j < items.length; j++) { var dx = items[j].x - a.x, dz = items[j].z - a.z; if (dx * dx + dz * dz < 4 * R * R) n++; }
+        cap = Math.max(cap, n);
+      });
+      var pools = split(G.rawModel('s/' + name)).map(function (part) {
+        var im = new THREE.InstancedMesh(part.geo, matOf(part.key, name, hasColor(part.key)), cap);
+        im.frustumCulled = false; // sig'im o'zgaruvchan — yo'nalishni o'zimiz tekshiramiz
+        im.castShadow = !G.IS_TOUCH && part.key !== 'glass' && part.key !== 'lamp';
+        if (hasColor(part.key)) im.setColorAt(0, new THREE.Color(1, 1, 1)); // count = 0 dan OLDIN: massiv hajmi count'dan olinadi
+        im.count = 0; im.visible = false;
+        scene.add(im);
+        return { key: part.key, mesh: im };
+      });
+      types.push({ name: name, items: items, R: R, pools: pools, near: [], colorOf: colorOf, rad: G.rawModel('s/' + name)[0].geo.boundingSphere.radius });
+    });
+    lists = {};
+  };
+
+  var zero = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color(1, 1, 1);
+  var lx = 1e9, lz = 1e9, ldx = 0, ldz = 0, dir = new THREE.Vector3();
+  G.updateProps = function (camera, force) {
+    if (!types.length) return;
+    var cx = camera.position.x, cz = camera.position.z;
+    camera.getWorldDirection(dir);
+    var dl = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / dl, dz = dir.z / dl;
+    var moved = force || (cx - lx) * (cx - lx) + (cz - lz) * (cz - lz) > 16;
+    if (!moved && dx * ldx + dz * ldz > 0.996) return;
+    ldx = dx; ldz = dz;
+    if (moved) { lx = cx; lz = cz; }
+    types.forEach(function (t) {
+      if (moved) {
+        var near = [], r2 = t.R * t.R;
+        for (var i = 0; i < t.items.length; i++) {
+          var it = t.items[i], ex = it.x - cx, ez = it.z - cz, on = ex * ex + ez * ez < r2;
+          if (on !== it.near) {
+            it.near = on;
+            for (var f = 0; f < it.far.length; f++) { it.far[f].mesh.setMatrixAt(it.far[f].i, on ? zero : it.m); it.far[f].mesh.instanceMatrix.needsUpdate = true; }
+          }
+          if (on) near.push(it);
+        }
+        t.near = near;
+      }
+      // orqadagilar chizilmaydi (yonidagilari va 25 m ichidagilar qoladi — soya uchun)
+      var vis = t.near.filter(function (it) {
+        var ax = it.x - cx, az = it.z - cz, d = Math.hypot(ax, az);
+        return d < 25 + t.rad || (ax * dx + az * dz) / d > 0.1;
+      });
+      t.pools.forEach(function (p) {
+        var n = Math.min(vis.length, p.mesh.instanceMatrix.count);
+        for (var k = 0; k < n; k++) {
+          p.mesh.setMatrixAt(k, vis[k].m);
+          if (p.mesh.instanceColor) p.mesh.setColorAt(k, t.colorOf(vis[k], p.key) || white);
+        }
+        p.mesh.count = n; p.mesh.visible = n > 0;
+        p.mesh.instanceMatrix.needsUpdate = true;
+        if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+      });
+    });
+  };
+})();
