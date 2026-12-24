@@ -168,7 +168,7 @@ window.G = window.G || {};
       return null;
     });
     // o'zimiz Blender'da yasagan modellar (tools/pack-blender.js) — ixtiyoriy
-    var own = getPack('assets/models/blender.pack.gz?v=6').catch(function (e) {
+    var own = getPack('assets/models/blender.pack.gz?v=11').catch(function (e) {
       console.warn('[models] blender.pack yuklanmadi:', e && e.message);
       return null;
     });
@@ -505,7 +505,8 @@ window.G = window.G || {};
   // tools/blender/import_full.py: 'body' + 'wheel-front-left' ... tugunlari, metrda, +Z oldinga.
   // Og'ir (yuz minglab uchburchak) — o'yin ochilishini kutmaydi; tayyor bo'lgach trafikdagi bitta mashina almashtiriladi.
   var FULL = {}, FULL_LOD = {};
-  var LOD_DIST = 42;   // shu masofadan uzoqda mashinalar yengil nusxada chiziladi
+  // shu masofadan uzoqda mashinalar yengil nusxada chiziladi (telefonda yaqinroqdan — v3 modellar ~24k uchburchak)
+  var LOD_DIST = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 24 : 38;
   G.loadFullCars = function () {
     if (G.GFX !== 'kenney' || !THREE.GLTFLoader || !G.FULL_NAMES) return;
     var loader = new THREE.GLTFLoader();

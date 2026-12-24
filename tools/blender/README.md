@@ -45,3 +45,10 @@ Asl modellar: `import_full.py -- delorean <manba.glb> assets/models/full/delorea
 ```bash
 node -e "const s=new Proxy(function(){},{get:(t,k)=>k==='prototype'?{}:s,construct:()=>s,apply:()=>s});global.window=global;global.G={};global.THREE=s;global.document={getElementById:()=>null,addEventListener(){},createElement:()=>s};require('./js/vehicles.js');const o={};for(const k in G.CAR_SPECS){const v=Object.assign({},G.CAR_SPECS[k]);delete v.colors;o[k]=v}require('fs').writeFileSync('art/specs.json',JSON.stringify(o,null,1))"
 ```
+
+## v3 — surat bo'yicha chizilgan modellar (cars3.py)
+
+- `car_profiles.py` — har mashinaning o'lchamlari (yon profil, kesim, oyna/fara/panjara konturlari, choklar). Yangi mashina = yangi profil.
+- `bash tools/blender/v3.sh <id>` — to'liq model (~120-170k uchburchak) va bosqich renderlari: `art/v3/<id>/` (qutilar, shakl, materiallar, detallar, yakuniy). `--fast` — faqat tez ko'rish.
+- `bash tools/blender/v3game.sh <id>...` — o'yin varianti (~22-30k + LOD ~2k) `art/<id>.glb`, keyin `node tools/pack-blender.js` va `js/models.js` dagi `blender.pack.gz?v=` ni oshirish.
+- Tayyor: nexia3, cobalt, spark, matiz, malibu2, malibu2_police, damas, onix, monza, tahoe, traverse.

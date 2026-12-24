@@ -276,7 +276,7 @@ window.G = window.G || {};
     }
   };
   // 3D rejimda Matiz — RG Poly mini mashinasi (rangi modelning o'zida)
-  SPECS['Matiz'].model = 'rg/Car_1_B';
+  SPECS['Matiz'].model = 'b/matiz';
   // o'zimiz Blender'da chizgan modellar (tools/blender/cars.py, art/*.glb)
   SPECS['Nexia 3'].model = 'b/nexia3';
   SPECS['Cobalt'].model = 'b/cobalt';

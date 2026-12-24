@@ -11,6 +11,8 @@ import bpy, bmesh
 import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:]
+V3 = '--v3' in argv            # cars3.py --game chiqishi: faqat silliq kuzov soddalashadi, detallar aniq qoladi
+argv = [a for a in argv if a != '--v3']
 SRC, OUT = argv[0], argv[1]
 BODY_T = int(argv[2]) if len(argv) > 2 else 16000
 WHEEL_T, LOD_T = 2400, 1600
@@ -102,7 +104,16 @@ for o in meshes():
 body_objs = [o for o in meshes() if not WHEEL_RE.match(o.name)]
 print('[named] asl:', sum(tris(o) for o in meshes()), 'uchburchak; g\'ildiraklar:', sorted(groups))
 
-for o in body_objs:
+if V3:
+    ob = body_objs[0]
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.mesh.separate(type='MATERIAL')
+    body_objs = [o for o in meshes() if not WHEEL_RE.match(o.name)]
+    big = [o for o in body_objs if o.data.materials[0].name == 'paint']
+    rest = sum(tris(o) for o in body_objs if o not in big)
+    print('[named] detallar', rest)
+    for o in big: decimate(o, max(5000, BODY_T - rest))
+for o in ([] if V3 else body_objs):
     decimate(o, BODY_T * tris(o) / max(1, sum(tris(b) for b in body_objs)))
 body = join(body_objs, 'body')
 wheels = []
