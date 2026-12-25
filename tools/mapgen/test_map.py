@@ -9,17 +9,17 @@ import geo
 sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; A = ROOT / 'assets/map'; t0 = time.time(); bad = 0; OUT = {}
 def ck(n, ok, info):
     global bad; bad += not ok; OUT[n] = {'ok': bool(ok), 'natija': info}; print(('  OK   ' if ok else '  XATO ') + n + ': ' + info)
-M = json.loads(gzip.decompress((A / 'map.json.gz').read_bytes())); D = json.loads((ROOT / 'data/build/osm.json').read_text(encoding='utf8')); W, RL = D['ways'], D['relations']; PJ = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); FIX = json.loads((ROOT / 'data/corrections.json').read_text(encoding='utf8'))
+import pack; M = pack.load(A); D = json.loads((ROOT / 'data/build/osm.json').read_text(encoding='utf8')); W, RL = D['ways'], D['relations']; PJ = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); FIX = json.loads((ROOT / 'data/corrections.json').read_text(encoding='utf8'))
 DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'road'}; b = geo.CFG['pilot']; AREA = Polygon([(e, -n) for e, n in [geo.to_en(lo, la) for lo, la in geo.area_ll().segmentize(.0005).exterior.coords]])
 TR = M['ter']; hh = np.array(TR['h']).reshape(TR['nx'], TR['nz']) / 1000; ground = lambda x, z: hh[np.clip(((x - TR['x0']) / M['cell']).round().astype(int), 0, TR['nx'] - 1), np.clip(((z - TR['z0']) / M['cell']).round().astype(int), 0, TR['nz'] - 1)]
 G = {}; roadT, deepT, foot = [], [], {}
 for tx, tz, _ in M['tiles']:
-    r = gzip.decompress((A / f't_{tx}_{tz}.bin').read_bytes()); n = struct.unpack('<I', r[:4])[0]; h = json.loads(r[4:4 + n]); o = 4 + n; ox, oz = (tx + .5) * geo.TILE, (tz + .5) * geo.TILE
-    def arr(k, m): e = h[k]; return np.frombuffer(r, '<i2', e['n'] * 3, o + e['pos']).reshape(-1, 3) / 100 + [ox, h.get('oy', 0), oz], np.frombuffer(r, np.uint8, e['n'] * 4, o + e['col']).reshape(-1, 4), np.frombuffer(r, '<u4', e['c'], o + e['idx']).reshape(-1, 3)
+    h = pack.read_tile((A / f't_{tx}_{tz}.bin').read_bytes()); ox, oz = (tx + .5) * geo.TILE, (tz + .5) * geo.TILE
+    arr = lambda k, m: (h[k]['pos'] / 100 + [ox, h['oy'], oz], h[k]['col'], h[k]['idx'].reshape(-1, 3))
     if 'G' in h:
         p, c, i = arr('G', 0); f = i[c[i[:, 0], 3] == 0]; yy = p[f][:, :, 1].mean(1); cc = p[f][:, :, [0, 2]].mean(1); roadT.append(p[f][:, :, [0, 2]]); deepT.append(yy < ground(cc[:, 0], cc[:, 1]) - .4); G[(tx, tz)] = (p, c, i)
     if 'M' in h:
-        p, c, i = arr('M', 0); nr = np.frombuffer(r, np.int8, h['M']['n'] * 4, o + h['M']['nrm']).reshape(-1, 4)
+        p, c, i = arr('M', 0); nr = h['M']['nrm']
         for bid, s, k in h['ids']: foot[bid] = (p[s:s + k], nr[s:s + k], i[(i[:, 0] >= s) & (i[:, 0] < s + k)] - s)
 road = np.concatenate(roadT); deep = np.concatenate(deepT); RT = shapely.polygons(road); ok_ = shapely.area(RT) > 1e-5; RS = STRtree(RT[ok_ & ~deep]); RSg = RT[ok_ & ~deep]; RT = RT[ok_]; rt = STRtree(RT); print('fayllar o\'qildi', round(time.time() - t0), 's')
 # 1. yo'l o'qi

@@ -60,9 +60,12 @@
     [[M, 0, 1, M], [-M, 0, 1, M], [0, M, M, 1], [0, -M, M, 1]].forEach(function (q) { W.addWall(q[0], q[1], q[2], q[3], 6); });
     (G.sidewalks || []).forEach(function (s) { W.addSlab(s[0] - 0.55, s[1] + 0.55, s[2] - 0.55, s[3] + 0.55, 0.24, 0.9); });
     (G.roadPatches || []).forEach(function (s) { W.addSlab(s[0] - 5, s[1] + 5, s[2] - 5, s[3] + 5, 0.1, 5); }); }   // chorraha yamog'i: 0.1 m, silliq chiqish
-    bgrid = {}; (G.propItems ? G.propItems(Object.keys(BREAK)) : []).forEach(function (it) { var k = Math.floor(it.x / 16) + ',' + Math.floor(it.z / 16); (bgrid[k] || (bgrid[k] = [])).push(it); var l = W.cell(it.x, it.z); it.wall = null; for (var j = 0; j < l.length; j++) { var b = W.boxes[l[j]]; if (b.wall && b.hx < 1.3 && b.hz < 1.3 && Math.abs(b.x - it.x) < 0.6 && Math.abs(b.z - it.z) < 0.6) it.wall = b; } if (it.wall && !it.broken) it.wall.breakable = true; if (it.wall && it.broken) it.wall.off = true; });
+    bgrid = {}; (G.propItems ? G.propItems(Object.keys(BREAK)) : []).forEach(function (it) { if (G.REAL) { it.wall = null; bput(it); return; } var k = Math.floor(it.x / 16) + ',' + Math.floor(it.z / 16); (bgrid[k] || (bgrid[k] = [])).push(it); var l = W.cell(it.x, it.z); it.wall = null; for (var j = 0; j < l.length; j++) { var b = W.boxes[l[j]]; if (b.wall && b.hx < 1.3 && b.hz < 1.3 && Math.abs(b.x - it.x) < 0.6 && Math.abs(b.z - it.z) < 0.6) it.wall = b; } if (it.wall && !it.broken) it.wall.breakable = true; if (it.wall && it.broken) it.wall.off = true; });
     worldN = G.colliders.length; return W;
   }
+  function bput(it) { var k = Math.floor(it.x / 16) + ',' + Math.floor(it.z / 16); (bgrid[k] || (bgrid[k] = [])).push(it); }
+  // haqiqiy xarita bo'lagi yuklandi / o'chdi
+  P.propSet = function (items, add) { items.forEach(function (it) { if (!BREAK[it.name]) return; if (add) { bput(it); return; } var k = Math.floor(it.x / 16) + ',' + Math.floor(it.z / 16), l = bgrid[k], j = l ? l.indexOf(it) : -1; if (j >= 0) { l.splice(j, 1); if (!l.length) delete bgrid[k]; } }); };
   P.cityWorld = function () { if (!world || worldN !== G.colliders.length) world = build(); return world; };
   // sinadigan buyumlar: massasiga qarab tezlikni oz kamaytiradi, o'zi uchib ketadi
   function breakProps(car, v) {

@@ -5,7 +5,7 @@ from rasterio import features
 from rasterio.transform import from_origin
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
-import geo, surfaces as sf, terrain, buildings as bl
+import geo, pack, surfaces as sf, terrain, buildings as bl
 sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'assets/map'; TS = geo.TILE; C = terrain.C; P = sf.P; U, inter, diff = sf.U, sf.inter, sf.diff
 LAYER = dict(field=5, under=3, canal=10, road=0, parking=1, sidewalk=2, plaza=3, path=4, grass=5, wood=6, median=5, pitch=7, yard=8, curb=9, water=10, mark=11)
 RID = dict(field=6, under=4, canal=10, yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
@@ -194,28 +194,21 @@ def main():
     for p in P['points']:
         if p['id'] == 'n377979982': pr['temur'].append([p['x'], p['z'], H(p['x'], p['z']), 0, 1, 0, p['id'], p['tags']['name']])
     # --- yozish
-    OUT.mkdir(parents=True, exist_ok=True); order = [('yard', S.take['yard'])] + [(n, g) for n, g in S.take.items() if n != 'yard']; R = 0.5; N = int(TS / R); tot = 0; idx = []; by = collections.defaultdict(list); print('joylashtirish', round(time.time() - t0), 's')
+    OUT.mkdir(parents=True, exist_ok=True); order = [('yard', S.take['yard'])] + [(n, g) for n, g in S.take.items() if n != 'yard']; R = 0.5; N = int(TS / R); by = collections.defaultdict(list); print('joylashtirish', round(time.time() - t0), 's')
     for n, g in order:
         cs = []; quarter(g, T.x0, T.z0, T.x0 + (T.nx - 1) * C, T.z0 + (T.nz - 1) * C, cs); [by[a, b].append((q, RID[n])) for a, b, q in cs]
     def write(it):
         (tx, tz), t = it
-        ox, oz = (tx + .5) * TS, (tz + .5) * TS; blob = b''; H_ = {'walls': t['walls'], 'ids': t['ids']}; ys = [v[1] for k in 'GMD' for v in t[k].v]; oy = round((max(ys) + min(ys)) / 2) if ys and max(map(abs, (max(ys), min(ys)))) > 320 else 0       # int16 sm: juda baland inshoot (teleminora) uchun bo'lak balandligi siljitiladi
+        ox, oz = (tx + .5) * TS, (tz + .5) * TS; H_ = {'walls': t['walls'], 'ids': t['ids']}; ys = [v[1] for k in 'GMD' for v in t[k].v]; oy = round((max(ys) + min(ys)) / 2) if ys and max(map(abs, (max(ys), min(ys)))) > 320 else 0       # int16 sm: juda baland inshoot (teleminora) uchun bo'lak balandligi siljitiladi
         if oy: H_['oy'] = oy
-        def add(a):
-            nonlocal blob
-            o = len(blob); blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4); return o
         for k in 'GMD':
             M = t[k]
             if not M.i: continue
-            v = np.array(M.v, float); q = np.round((v - [ox, oy, oz]) * 100); assert np.abs(q).max() < 32767, (tx, tz, k); m = {'n': len(v), 'c': len(M.i), 'pos': add(q.astype('<i2')), 'col': add(np.array(M.c, np.uint8))}
-            if k != 'G': n = np.array(M.n, float); n[:, :3] *= 127; m['nrm'] = add(np.round(n).astype(np.int8)); m['uv'] = add(np.round(np.clip(np.array(M.uv) * 64, -32768, 32767)).astype('<i2'))
-            m['idx'] = add(np.array(M.i, '<u4')); H_[k] = m
-        sh = by[tx, tz]
-        ra = features.rasterize(sh, out_shape=(N, N), transform=from_origin(tx * TS, 0, R, R) * from_origin(0, 0, 1, -1) if False else rasterT(tx * TS, tz * TS, R), fill=255, dtype='uint8') if sh else np.full((N, N), 255, np.uint8); H_['ras'] = add(ra); hd = json.dumps(H_, separators=(',', ':')).encode(); hd += b' ' * (-(len(hd) + 4) % 4)
-        z = gzip.compress(struct.pack('<I', len(hd)) + hd + blob, 7, mtime=0); return [tx, tz, len(z)], z
-    with cf.ThreadPoolExecutor(WORK) as ex: done = list(ex.map(write, sorted(tiles.items())))
-    [f.unlink() for f in OUT.glob('*')]; idx = [q for q, _ in done]; [(OUT / f't_{q[0]}_{q[1]}.bin').write_bytes(z) for q, z in done]      # eski xarita faqat hammasi tayyor bo'lgach almashadi
-    tot = sum(q[2] for q in idx); print('yozildi', round(time.time() - t0), 's')
+            v = np.array(M.v, float); q = np.round((v - [ox, oy, oz]) * 100); assert np.abs(q).max() < 32767, (tx, tz, k); m = {'pos': q.astype('<i2'), 'col': np.array(M.c, np.uint8), 'idx': np.array(M.i, '<u4')}
+            if k != 'G': n = np.array(M.n, float); n[:, :3] *= 127; m['nrm'] = np.round(n).astype(np.int8); m['uv'] = np.round(np.clip(np.array(M.uv) * 64, -32768, 32767)).astype('<i2')
+            H_[k] = m
+        sh = by[tx, tz]; H_['ras'] = features.rasterize(sh, out_shape=(N, N), transform=rasterT(tx * TS, tz * TS, R), fill=255, dtype='uint8') if sh else np.full((N, N), 255, np.uint8); return (tx, tz), H_
+    with cf.ThreadPoolExecutor(WORK) as ex: packed = dict(ex.map(write, sorted(tiles.items())))
     nid = {n: k for k, n in enumerate(S.nodes)}; J = {str(nid[n]): 1 for n in S.junc}
     tid = {i for t in S.tun for i in t['ids']}
     bg = [b['g'] for b in B]; bs = STRtree(bg); ad = {(a[2], a[0]) for a in S.arch}; srcc = {}      # manbaning o'zida yo'l o'qi devorga juda yaqin
@@ -223,12 +216,12 @@ def main():
         L = LineString(r['c'])
         for k in bs.query(L.buffer(2.2), predicate='intersects'):
             if (r['id'], B[k]['id']) not in ad: srcc.setdefault(r['id'], []).append([B[k]['id'], round(L.distance(bg[k]), 2)])
-    MJ = {'v': 1, 'src_conf': srcc, 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'snapshot': P['snapshot'], 'tile': TS, 'cell': C, 'ras': R, 'curb': CURB, 'zero_amsl': round(T.zero, 2), 'tiles': idx, 'ter': {'x0': T.x0, 'z0': T.z0, 'nx': T.nx, 'nz': T.nz, 'h': [int(round(v * 1000)) for v in T.h.flatten()]},
+    MJ = {'v': 1, 'src_conf': srcc, 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'snapshot': P['snapshot'], 'tile': TS, 'cell': C, 'ras': R, 'curb': CURB, 'zero_amsl': round(T.zero, 2), 'ter': {'x0': T.x0, 'z0': T.z0, 'nx': T.nx, 'nz': T.nz, 'h': [int(round(v * 1000)) for v in T.h.flatten()]},
           'nodes': [[round(c, 2) for c in p] for p in S.nodes.values()], 'edges': [{'i': e['id'], 'a': nid[e['a']], 'b': nid[e['b']], 'c': [[round(v, 2) for v in q] for q in e['c']], 'w': e['road']['w'], 'l': e['road']['lanes'], 'o': e['road']['oneway'], 'k': e['road']['cls'], 'e': len(e['road']['est']), **({'t': 1} if e['id'] in tid else {}), **({'n': e['road']['tags']['name']} if 'name' in e['road']['tags'] else {}), **({'s': int(''.join(c for c in e['road']['tags']['maxspeed'] if c.isdigit()) or 0)} if e['road']['tags'].get('maxspeed', '')[:2].isdigit() else {})} for e in S.edges],
           'junc': J, 'tun': [{'w': t['w'], 'n': t['name'], 'i': t['ids'], 'c': [[round(float(a), 2), round(float(b), 2), round(float(d), 3), int(c)] for (a, b), d, c in zip(t['p'], t['d'], t['cov'])]} for t in S.tun], 'signals': S.signals, 'zebra': [[q['x'], q['z'], round(q['t'][0], 3), round(q['t'][1], 3), q['w']] for q in S.zebra], 'props': pr, 'bld': info, 'conf': S.conf, 'region': [[round(v, 1) for v in q] for q in S.region.exterior.coords], 'side': [[[round(v, 1) for v in c] for c in q['c']] for q in P['paths'] if q['cls'] in ('footway', 'pedestrian') and not q['tags'].get('tunnel') and len(q['c']) > 1 and q['layer'] >= 0],
           'green': [[round(v, 1) for c in shapely.simplify(p, 1).exterior.coords for v in c] for g in ('grass', 'wood', 'pitch') for p in shapely.get_parts(S.take[g]) if p.area > 60], 'water': [[round(v, 1) for c in p.exterior.coords for v in c] for p in shapely.get_parts(S.take['water']) if p.geom_type == 'Polygon'], 'lm': {k: v for k, v in bl.LM.items()}}
-    z = gzip.compress(json.dumps(MJ, ensure_ascii=False, separators=(',', ':')).encode(), 7, mtime=0); (OUT / 'map.json.gz').write_bytes(z)
-    st = {'bo\'laklar': len(idx), 'hajm_MB': round((tot + len(z)) / 1e6, 2), 'yer_uchburchak': ntri, 'bino_uchburchak': sum(len(b['M'].i) // 3 for b in B), 'detal_uchburchak': sum(len(b['D'].i) // 3 for b in B), 'devor_kolliziya': wall_n, 'buyumlar': {k: len(v) for k, v in pr.items()}, 'daraxt_haqiqiy': len(put) - est, 'daraxt_taxminiy': est, 'joylashmagan_belgilar': lost, 'zebra': len(S.zebra), 'svetofor': len(S.signals), 'tunnel': [[t['ids'], t['name'], 'uzunligi', round(t['t'][1] - t['t'][0]), 'yopiq', round(float(t['cov'].mean() * t['s'][-1])), 'nishab_%', t['grade']] for t in S.tun], 'kanal_m2': round(S.take['canal'].area), 'yol_bino_toqnashuvi': len(S.conf), 'olinmagan_ML_bino': len(P['dropped_ml']), 'balandlik_manbai': collections.Counter(b['hs'] for b in B)}
+    tot = pack.save(OUT, packed, MJ, TS, WORK); print('yozildi', round(time.time() - t0), 's')
+    st = {'bo\'laklar': len(packed), 'hajm_MB': round(tot / 1e6, 2), 'yer_uchburchak': ntri, 'bino_uchburchak': sum(len(b['M'].i) // 3 for b in B), 'detal_uchburchak': sum(len(b['D'].i) // 3 for b in B), 'devor_kolliziya': wall_n, 'buyumlar': {k: len(v) for k, v in pr.items()}, 'daraxt_haqiqiy': len(put) - est, 'daraxt_taxminiy': est, 'joylashmagan_belgilar': lost, 'zebra': len(S.zebra), 'svetofor': len(S.signals), 'tunnel': [[t['ids'], t['name'], 'uzunligi', round(t['t'][1] - t['t'][0]), 'yopiq', round(float(t['cov'].mean() * t['s'][-1])), 'nishab_%', t['grade']] for t in S.tun], 'kanal_m2': round(S.take['canal'].area), 'yol_bino_toqnashuvi': len(S.conf), 'olinmagan_ML_bino': len(P['dropped_ml']), 'balandlik_manbai': collections.Counter(b['hs'] for b in B)}
     (ROOT / 'docs/xarita-qurish.json').write_text(json.dumps({**st, 'toqnashuvlar': S.conf, 'olinmagan_ML_binolar': P['dropped_ml'], 'yol_oqi_devorga_2.2m_dan_yaqin': srcc, 'tunnel_emas_darvozaxona_deb_olingan': S.passages}, ensure_ascii=False, indent=1), encoding='utf8'); print(json.dumps(st, ensure_ascii=False)); print('jami', round(time.time() - t0), 's')
 class Block:
     """buyum qo'yib bo'lmaydigan joy: yuzalar + binolardan d metr (28 ming binoni bitta poligonga birlashtirmasdan)"""

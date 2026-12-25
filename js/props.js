@@ -95,7 +95,7 @@ window.G = window.G || {};
   // harakatlanadigan buyum (poyezd, charxpalak): oddiy mesh guruhi; model bo'lmasa null
   var dynMats = {};
   // sinadigan buyumlar (js/phys/game.js): ro'yxat va yashirish/qaytarish
-  G.propItems = function (names) { var out = []; types.forEach(function (t) { if (names.indexOf(t.name) >= 0) t.items.forEach(function (it) { it.name = t.name; it.m0 = it.m0 || it.m.clone(); out.push(it); }); }); return out; };
+  G.propItems = function (names) { var out = []; types.forEach(function (t) { if (names.indexOf(t.name) >= 0) t.sets.forEach(function (st) { st.items.forEach(function (it) { it.name = t.name; it.m0 = it.m0 || it.m.clone(); out.push(it); }); }); }); return out; };
   G.hideProp = function (it, hide) {
     it.m.copy(hide ? zero : it.m0);
     if (it.far) it.far.forEach(function (f) { f.mesh.setMatrixAt(f.i, hide || it.near ? zero : it.m0); f.mesh.instanceMatrix.needsUpdate = true; });
@@ -151,9 +151,48 @@ window.G = window.G || {};
         scene.add(im);
         return { key: part.key, mesh: im };
       });
-      types.push({ name: name, items: items, R: R, pools: pools, near: [], colorOf: colorOf, rad: G.rawModel('s/' + name)[0].geo.boundingSphere.radius });
+      types.push({ name: name, sets: [{ items: items }], R: R, pools: pools, near: [], colorOf: colorOf, rad: G.rawModel('s/' + name)[0].geo.boundingSphere.radius });
     });
     lists = {};
+  };
+
+  // ---------- haqiqiy xarita: buyumlar bo'lak bilan birga keladi va ketadi ----------
+  // data: nom -> [[x, z, y, burilish, masshtab], ...]. Qaytadi: { items, remove() }. Uzoq nusxa meshlari qayta ishlatiladi (GPU xotirasi o'smaydi)
+  var tt = {}, idle = {};
+  function tileType(scene, name) {
+    if (tt[name]) return tt[name];
+    var lod = G.rawModel('s/' + name + '_lod'), raw = G.rawModel('s/' + name);
+    var t = tt[name] = { name: name, sets: [], R: NEAR[name] || 100, near: [], colorOf: function () { return null; }, rad: 0, far: lod ? split(lod, true) : [], pools: [] };
+    var mk = function (geo, mat, key, n) { var im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.castShadow = !G.IS_TOUCH && key !== 'glass' && key !== 'lamp'; im.count = 0; im.visible = false; scene.add(im); return im; };
+    t.pools = split(raw).map(function (part) { var mat = matOf(part.key, name, false); return { key: part.key, geo: part.geo, mat: mat, mesh: mk(part.geo, mat, part.key, 48) }; });
+    t.grow = function (p, n) { scene.remove(p.mesh); p.mesh.dispose(); p.mesh = mk(p.geo, p.mat, p.key, Math.ceil(n * 1.4)); };
+    t.rad = raw[0].geo.boundingSphere.radius; types.push(t); return t;
+  }
+  G.propTile = function (scene, data, cx, cz, half) {
+    var all = [], undo = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    Object.keys(data).forEach(function (name) {
+      if (!G.hasProp(name)) return;
+      var t = tileType(scene, name), items = data[name].map(function (p) { var m = new THREE.Matrix4().compose(v.set(p[0], p[2], p[1]), q.setFromAxisAngle(up, p[3] || 0), sc.set(p[4] || 1, p[4] || 1, p[4] || 1)); return { x: p[0], z: p[1], m: m, m0: m.clone(), name: name, far: [], near: false, paint: null, tint: null }; });
+      var st = { items: items, x: cx, z: cz, r: half * 1.4143, any: false }; t.sets.push(st); undo.push(function () { t.sets.splice(t.sets.indexOf(st), 1); });
+      var cap = 8; while (cap < items.length) cap *= 2;
+      var y0 = 1e9, y1 = -1e9; items.forEach(function (it) { var y = it.m.elements[13]; if (y < y0) y0 = y; if (y > y1) y1 = y; });
+      t.far.forEach(function (part, pi) {
+        var key = name + '|' + pi + '|' + cap, im = (idle[key] || (idle[key] = [])).pop();
+        if (!im) {
+          var g = new THREE.BufferGeometry(); Object.keys(part.geo.attributes).forEach(function (a) { g.setAttribute(a, part.geo.attributes[a]); }); g.setIndex(part.geo.index);
+          im = new THREE.InstancedMesh(g, matOf(part.key, name, false), cap); im.matrixAutoUpdate = false; im.frustumCulled = true;   // r128 da nusxalangan mesh sukut bo'yicha kesilmaydi
+        }
+        var br = part.geo.boundingSphere.radius * 1.6 + part.geo.boundingSphere.center.length() * 1.6;
+        im.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (y0 + y1) / 2, cz), half * 1.4143 + (y1 - y0) / 2 + br);
+        items.forEach(function (it, i) { im.setMatrixAt(i, it.m); it.far.push({ mesh: im, i: i }); }); im.count = items.length; im.instanceMatrix.needsUpdate = true; im.visible = false; scene.add(im);
+        var ch = { mesh: im, s: im.geometry.boundingSphere, far: FAR[name] || 660 }; chunks.push(ch);
+        undo.push(function () { chunks.splice(chunks.indexOf(ch), 1); scene.remove(im); idle[key].push(im); });
+      });
+      items.forEach(function (it) { all.push(it); });
+    });
+    lx = 1e9;                                                   // keyingi kadrda yaqin/uzoq qayta hisoblanadi
+    if (G.Phys && G.Phys.propSet) G.Phys.propSet(all, true);
+    return { items: all, remove: function () { undo.forEach(function (f) { f(); }); all.forEach(function (it) { it.far = []; }); if (G.Phys && G.Phys.propSet) G.Phys.propSet(all, false); lx = 1e9; } };
   };
 
   var zero = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color(1, 1, 1);
@@ -174,13 +213,13 @@ window.G = window.G || {};
     types.forEach(function (t) {
       if (moved) {
         var near = [], r2 = t.R * t.R;
-        for (var i = 0; i < t.items.length; i++) {
-          var it = t.items[i], ex = it.x - cx, ez = it.z - cz, on = ex * ex + ez * ez < r2;
+        for (var si = 0; si < t.sets.length; si++) for (var st = t.sets[si], far = st.r && Math.hypot(st.x - cx, st.z - cz) > st.r + t.R, i = far && !st.any ? st.items.length : (st.any = false, 0); i < st.items.length; i++) {
+          var it = st.items[i], ex = it.x - cx, ez = it.z - cz, on = ex * ex + ez * ez < r2;
           if (on !== it.near) {
             it.near = on;
             for (var f = 0; f < it.far.length; f++) { it.far[f].mesh.setMatrixAt(it.far[f].i, on ? zero : it.m); it.far[f].mesh.instanceMatrix.needsUpdate = true; }
           }
-          if (on) near.push(it);
+          if (on) { near.push(it); st.any = true; }
         }
         t.near = near;
       }
@@ -189,6 +228,7 @@ window.G = window.G || {};
         var ax = it.x - cx, az = it.z - cz, d = Math.hypot(ax, az);
         return d < 25 + t.rad || (ax * dx + az * dz) / d > 0.1;
       });
+      if (t.grow) t.pools.forEach(function (p) { if (vis.length > p.mesh.instanceMatrix.count) t.grow(p, vis.length); });
       t.pools.forEach(function (p) {
         var n = Math.min(vis.length, p.mesh.instanceMatrix.count);
         for (var k = 0; k < n; k++) {

@@ -17,21 +17,25 @@
   ];
   P.SURF = {}; P.SURFACES.forEach(function (s, i) { P.SURF[s.id] = i; });
 
-  function World(groundSurf) { this.ground = P.SURF[groundSurf || 'asphalt']; this.y0 = 0;   /* yer tekisligi balandligi */ this.boxes = []; this.zones = []; this.grid = new Map(); this.none = []; }
+  function World(groundSurf) { this.ground = P.SURF[groundSurf || 'asphalt']; this.y0 = 0;   /* yer tekisligi balandligi */ this.boxes = []; this.zones = []; this.grid = new Map(); this.none = []; this.free = []; }
   var W = World.prototype;
 
   // o: { x, y, z: markaz; hx, hy, hz: yarim o'lcham; yaw, pitch, roll; surf; tag }
   W.addBox = function (o) {
     var b = new P.RigidBody(1, [1, 1, 1]); b.setPose(o.x, o.y, o.z, o.yaw || 0, o.pitch || 0, o.roll || 0);
     var box = { x: o.x, y: o.y, z: o.z, hx: o.hx, hy: o.hy, hz: o.hz, R: b.R, surf: P.SURF[o.surf || 'asphalt'], tag: o.tag || '', q: b.q, wall: !!o.wall, off: false, slab: o.slab || 0, ref: o.ref || null };
-    var i = this.boxes.push(box) - 1, R = b.R, ex = Math.abs(R[0]) * o.hx + Math.abs(R[3]) * o.hy + Math.abs(R[6]) * o.hz, ez = Math.abs(R[2]) * o.hx + Math.abs(R[5]) * o.hy + Math.abs(R[8]) * o.hz;
+    var i = this.free.length ? this.free.pop() : this.boxes.length, R = b.R; this.boxes[i] = box; box.i = i; var ex = Math.abs(R[0]) * o.hx + Math.abs(R[3]) * o.hy + Math.abs(R[6]) * o.hz, ez = Math.abs(R[2]) * o.hx + Math.abs(R[5]) * o.hy + Math.abs(R[8]) * o.hz;
     var x0 = Math.floor((o.x - ex - 1.5) / CELL), x1 = Math.floor((o.x + ex + 1.5) / CELL), z0 = Math.floor((o.z - ez - 1.5) / CELL), z1 = Math.floor((o.z + ez + 1.5) / CELL);
     for (var a = x0; a <= x1; a++) for (var c = z0; c <= z1; c++) {
       var k = a * 100003 + c, l = this.grid.get(k);
       if (!l) this.grid.set(k, l = []);
       l.push(i);
     }
-    return box;
+    box.c = [x0, x1, z0, z1]; return box;
+  };
+  // xaritaning uzoqlashgan bo'lagi: qutilari to'rdan ham, xotiradan ham chiqadi
+  W.removeBoxes = function (list) {
+    for (var n = 0; n < list.length; n++) { var b = list[n], c = b.c; if (this.boxes[b.i] !== b) continue; for (var a = c[0]; a <= c[1]; a++) for (var e = c[2]; e <= c[3]; e++) { var k = a * 100003 + e, l = this.grid.get(k), j = l ? l.indexOf(b.i) : -1; if (j >= 0) { l.splice(j, 1); if (!l.length) this.grid.delete(k); } } b.off = true; this.boxes[b.i] = null; this.free.push(b.i); }
   };
   // vertikal devor/ustun (AABB yoki burilgan): faqat yon tomondan to'qnashadi
   W.addWall = function (x, z, hx, hz, h, yaw, ref) { return this.addBox({ x: x, y: (h || 3) / 2, z: z, hx: hx, hy: (h || 3) / 2, hz: hz, yaw: yaw || 0, wall: true, tag: 'wall', ref: ref }); };
