@@ -15,7 +15,7 @@ TR = M['ter']; hh = np.array(TR['h']).reshape(TR['nx'], TR['nz']) / 1000; ground
 G = {}; roadT, deepT, foot = [], [], {}
 for tx, tz, _ in M['tiles']:
     r = gzip.decompress((A / f't_{tx}_{tz}.bin').read_bytes()); n = struct.unpack('<I', r[:4])[0]; h = json.loads(r[4:4 + n]); o = 4 + n; ox, oz = (tx + .5) * geo.TILE, (tz + .5) * geo.TILE
-    def arr(k, m): e = h[k]; return np.frombuffer(r, '<i2', e['n'] * 3, o + e['pos']).reshape(-1, 3) / 100 + [ox, 0, oz], np.frombuffer(r, np.uint8, e['n'] * 4, o + e['col']).reshape(-1, 4), np.frombuffer(r, '<u4', e['c'], o + e['idx']).reshape(-1, 3)
+    def arr(k, m): e = h[k]; return np.frombuffer(r, '<i2', e['n'] * 3, o + e['pos']).reshape(-1, 3) / 100 + [ox, h.get('oy', 0), oz], np.frombuffer(r, np.uint8, e['n'] * 4, o + e['col']).reshape(-1, 4), np.frombuffer(r, '<u4', e['c'], o + e['idx']).reshape(-1, 3)
     if 'G' in h:
         p, c, i = arr('G', 0); f = i[c[i[:, 0], 3] == 0]; yy = p[f][:, :, 1].mean(1); cc = p[f][:, :, [0, 2]].mean(1); roadT.append(p[f][:, :, [0, 2]]); deepT.append(yy < ground(cc[:, 0], cc[:, 1]) - .4); G[(tx, tz)] = (p, c, i)
     if 'M' in h:
@@ -51,7 +51,10 @@ for k, (p, nr, i) in foot.items():
     for q in range(0, len(p) - 3):                                           # devor to'rtburchagi: pastki qirra
         if hz[q] and hz[q + 3] and abs(p[q, 0] - p[q + 1, 0]) < .011 and abs(p[q, 2] - p[q + 1, 2]) < .011 and p[q + 1, 1] > p[q, 1] and abs(p[q + 2, 0] - p[q + 3, 0]) < .011 and p[q + 2, 1] > p[q + 3, 1] and (p[q, [0, 2]] != p[q + 3, [0, 2]]).any(): seg.append(LineString([p[q, [0, 2]], p[q + 3, [0, 2]]]))
     if not seg: continue
-    u = shapely.union_all(seg, grid_size=.02); fc = [f for f in polygonize(u) if f.area > .05]; up = i[nr[i[:, 0], 1] > 20]; tr = shapely.polygons(p[up][:, :, [0, 2]]) if len(up) else np.array([]); tt = STRtree(tr[shapely.area(tr) > 1e-4]) if len(tr) else None; g = shapely.union_all([f for f in fc if tt is not None and len(tt.query(f.representative_point(), predicate='intersects'))]) if fc else Polygon()
+    fc = []
+    for gs in (.02, .05):                                                     # manbada 1 sm li mikro-qirra bo'lsa kontur 2 sm da yopilmaydi
+        fc = fc or [f for f in polygonize(shapely.union_all(seg, grid_size=gs)) if f.area > .05]
+    up = i[nr[i[:, 0], 1] > 20]; tr = shapely.polygons(p[up][:, :, [0, 2]]) if len(up) else np.array([]); tt = STRtree(tr[shapely.area(tr) > 1e-4]) if len(tr) else None; g = shapely.union_all([f for f in fc if tt is not None and len(tt.query(f.representative_point(), predicate='intersects'))]) if fc else Polygon()
     iou[k] = g.intersection(raw[k]).area / max(1e-6, g.union(raw[k]).area)
     if iou[k] < .95: low.append((k, round(iou[k], 3)))
 v = np.array(list(iou.values())); ck('2. Bino konturi IoU (o\'rtacha >= 0.95)', v.mean() >= .95 and len(v) == len(S), f'{len(v)}/{len(S)} bino, o\'rtacha {v.mean():.4f}, eng kichik {v.min():.3f}, 0.95 dan past: {len(low)} {sorted(low, key=lambda q: q[1])[:6]}'); OUT['2. Bino konturi IoU (o\'rtacha >= 0.95)']['past'] = low
@@ -74,7 +77,10 @@ for i, w in src.items():
 E2 = collections.Counter((e['i'], *sorted((tuple(round(v, 1) for v in M['nodes'][e['a']]), tuple(round(v, 1) for v in M['nodes'][e['b']])))) for e in M['edges']); near = lambda a, B: any(a[0] == q[0] and (math.dist(a[1], q[1]) < .25 and math.dist(a[2], q[2]) < .25 or math.dist(a[1], q[2]) < .25 and math.dist(a[2], q[1]) < .25) for q in B)
 d1 = [e for e in E1 if e not in E2 and not near(e, [q for q in E2 if q[0] == e[0]])]; d2 = [e for e in E2 if e not in E1 and not near(e, [q for q in E1 if q[0] == e[0]])]
 def comps(E):
-    p = {}; f = lambda x: x if p.setdefault(x, x) == x else f(p[x])
+    p = {}
+    def f(x):
+        while p.setdefault(x, x) != x: p[x] = p[p[x]] if p[x] in p else p[x]; x = p[x]
+        return x
     for a, c in E: p[f(a)] = f(c)
     return len({f(x) for x in list(p)})
 c1 = comps([(q[1], q[2]) for q in E1]); c2 = comps([(e['a'], e['b']) for e in M['edges']]); LS = [LineString(e['c']) for e in M['edges']]; lt = STRtree(LS); X = []
@@ -82,9 +88,9 @@ for a, c in zip(*lt.query(LS, predicate='crosses')):
     if a < c and not {M['edges'][a]['a'], M['edges'][a]['b']} & {M['edges'][c]['a'], M['edges'][c]['b']}: X.append((M['edges'][a]['i'], M['edges'][c]['i']))
 sys.setrecursionlimit(9999); ck("6. Graf ulanishi manba bilan bir xil", not d1 and not d2 and abs(c1 - c2) <= 0, f"bo'laklar {sum(E1.values())}/{len(M['edges'])}, farq {len(d1)}+{len(d2)}, bog'langan qismlar {c1}/{c2}; umumiy tugunsiz kesishgan yo'llar (ulanmagan holda qoldirilgan): {X}")
 # 7
-con = []
+con = []; CAN = {b['id'] for b in PJ['buildings'] if b['tags'].get('building') in ('roof', 'carport')}
 for k, g in raw.items():
-    if k not in foot: continue
+    if k not in foot or k in CAN: continue                                      # soyabon ostidan yo'l o'tishi mumkin
     q = RSg[RS.query(g, predicate='intersects')]; a = shapely.area(shapely.intersection(q, g)).sum()
     if a > 2: con.append((k, round(float(a), 1)))
 arch = {c['building'] for c in M['conf'] if 'arka' in c['action']}; KN = json.loads((ROOT / 'data/known_conflicts.json').read_text(encoding='utf8')); cbad = [c for c in con if c[0] not in arch and c[0] not in KN]; kn = [c for c in con if c[0] not in arch and c[0] in KN]

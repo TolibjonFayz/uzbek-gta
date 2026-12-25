@@ -11,7 +11,7 @@ LAYER = dict(field=5, under=3, canal=10, road=0, parking=1, sidewalk=2, plaza=3,
 RID = dict(field=6, under=4, canal=10, yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
 CURB = 0.12; WORK = 6
 def main():
-    t0 = time.time(); S = surfaces_cached(); T = terrain.Terrain(*S.region.bounds); print('yuzalar', round(time.time() - t0), 's'); B = bl.make(S, T)
+    t0 = time.time(); S = surfaces_cached(); T = terrain.Terrain(*S.region.bounds); print('yuzalar', round(time.time() - t0), 's'); tick = lambda n: print('  ' + n, round(time.time() - t0), 's', flush=True); B = bl.make(S, T); tick('binolar')
     tiles = {}; tile = lambda x, z: tiles.setdefault(geo.tile_of(x, z), dict(G=bl.Mesh(), M=bl.Mesh(), D=bl.Mesh(), walls=[], ids=[]))
     # svetofor ustuni hech qachon qatnov qismida turmaydi: o'ng chet -> uzoqroq o'ng -> chap
     shapely.prepare(S.low)
@@ -81,6 +81,7 @@ def main():
                 if p.geom_type == 'Polygon':
                     for r in [p.exterior, *p.interiors]: wall_line(LineString(r.coords), b['y'] - .5, b['h'] + .5, 1, carve)
         info.append({'id': b['id'], 's': b['src'][0], 'h': b['h'], 'l': b['l'], 'hs': b['hs'], 'st': b['style'], 'n': b['name'], 'y': b['y'], 'r': xz, **({'arch': b['arch']} if 'arch' in b else {})})
+    tick('bino qo\'shish')
     # to'siqlar: devor, panjara, jonli devor (yo'l kesgan joyida uzilgan)
     BAR = {'wall': (2.2, .22, (206, 196, 178), bl.ST['concrete']), 'fence': (1.7, .06, (92, 104, 100), bl.ST['metal']), 'hedge': (1.0, .7, (74, 118, 62), bl.ST['concrete']), 'block': (.6, .5, (200, 200, 196), bl.ST['concrete'])}; lc = low.buffer(.3)
     for q in P['barriers']:
@@ -112,8 +113,9 @@ def main():
         return False
     S.twalls = [q for q in S.twalls if not blocked(q)]
     for w_ in S.twalls: tile(w_[0], w_[1])['walls'].append(w_); wall_n += 1
+    tick('to\'siqlar')
     # --- daraxt, chiroq va boshqa buyumlar
-    pr = collections.defaultdict(list); est = 0; blk = U([S.cut.buffer(1.2), S.take['canal'].buffer(1.4), low.buffer(.9), U(b['g'] for b in B).buffer(1.6), S.take['water'].buffer(1)]); shapely.prepare(blk); put = []; KIND = ['chinor', 'terak', 'tut', 'orik', 'archa']
+    pr = collections.defaultdict(list); est = 0; blk = Block([S.cut.buffer(1.2), S.take['canal'].buffer(1.4), low.buffer(.9), S.take['water'].buffer(1)], [b['g'] for b in B], 1.6); tick('to\'siq hududi'); put = []; KIND = ['chinor', 'terak', 'tut', 'orik', 'archa']
     def H(x, z, up=CURB): return round(float(T.H(x, z)) + up, 2)
     def tree(x, z, k, s, e, i): nonlocal est; pr[k].append([round(x, 2), round(z, 2), H(x, z), round(bl.rnd(i, 'a') * 6.28, 2), round(s, 2), e]); put.append((x, z)); est += e
     for p in P['points']:
@@ -158,7 +160,7 @@ def main():
             for j in range(int((z1 - z0) / 17) + 1):
                 k = f'y{round(x0)}.{round(z0)}.{i}.{j}'; x, z = x0 + (i + bl.rnd(k, 'x')) * 17, z0 + (j + bl.rnd(k, 'z')) * 17
                 if bl.rnd(k) < .52 and g.contains(Point(x, z)) and not pa.contains(Point(x, z)): fill(x, z, ['chinor', 'tut', 'orik', 'terak', 'tut'][int(bl.rnd(k, 'k') * 5)], .8 + bl.rnd(k, 's') * .4, k, 8)
-    lamps = []; lg = collections.defaultdict(list)
+    tick('daraxtlar'); lamps = []; lg = collections.defaultdict(list)
     for r in S.roads:
         b = sf.base(r['cls'])
         if b == 'service': continue
@@ -172,7 +174,7 @@ def main():
                 n = (-t[1] / d * sd, t[0] / d * sd); x, z = p.x + n[0] * (r['w'] / 2 + .75), p.y + n[1] * (r['w'] / 2 + .75)
                 if low.contains(Point(x, z).buffer(.35)) or low.intersects(Point(x, z).buffer(.3)) or any((x - u) ** 2 + (z - v) ** 2 < 16 ** 2 for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in lg[(int(x // 16) + i, int(z // 16) + j)]) : continue
                 lamps.append((x, z)); lg[(int(x // 16), int(z // 16))].append((x, z)); pr['chiroq'].append([round(x, 2), round(z, 2), H(x, z), round(math.atan2(-n[0], -n[1]), 3), 1, 1])
-    lost = []; nl = [r for r in S.roads if r['cls'] != 'service']; ng_ = [LineString(r['c']) for r in nl]; nt = STRtree(ng_)
+    tick('chiroqlar'); lost = []; nl = [r for r in S.roads if r['cls'] != 'service']; ng_ = [LineString(r['c']) for r in nl]; nt = STRtree(ng_)
     def near(x, z): k = nt.nearest(Point(x, z)); return ng_[k].distance(Point(x, z)), nl[k]
     def face(x, z):
         d, r = near(x, z); L = LineString(r['c']); q = L.interpolate(L.project(Point(x, z))); return math.atan2(q.x - x, q.y - z), d, r, q
@@ -192,25 +194,27 @@ def main():
     for p in P['points']:
         if p['id'] == 'n377979982': pr['temur'].append([p['x'], p['z'], H(p['x'], p['z']), 0, 1, 0, p['id'], p['tags']['name']])
     # --- yozish
-    OUT.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUT.glob('*')]; order = [('yard', S.take['yard'])] + [(n, g) for n, g in S.take.items() if n != 'yard']; R = 0.5; N = int(TS / R); tot = 0; idx = []; by = collections.defaultdict(list); print('joylashtirish', round(time.time() - t0), 's')
+    OUT.mkdir(parents=True, exist_ok=True); order = [('yard', S.take['yard'])] + [(n, g) for n, g in S.take.items() if n != 'yard']; R = 0.5; N = int(TS / R); tot = 0; idx = []; by = collections.defaultdict(list); print('joylashtirish', round(time.time() - t0), 's')
     for n, g in order:
         cs = []; quarter(g, T.x0, T.z0, T.x0 + (T.nx - 1) * C, T.z0 + (T.nz - 1) * C, cs); [by[a, b].append((q, RID[n])) for a, b, q in cs]
     def write(it):
         (tx, tz), t = it
-        ox, oz = (tx + .5) * TS, (tz + .5) * TS; blob = b''; H_ = {'walls': t['walls'], 'ids': t['ids']}
+        ox, oz = (tx + .5) * TS, (tz + .5) * TS; blob = b''; H_ = {'walls': t['walls'], 'ids': t['ids']}; ys = [v[1] for k in 'GMD' for v in t[k].v]; oy = round((max(ys) + min(ys)) / 2) if ys and max(map(abs, (max(ys), min(ys)))) > 320 else 0       # int16 sm: juda baland inshoot (teleminora) uchun bo'lak balandligi siljitiladi
+        if oy: H_['oy'] = oy
         def add(a):
             nonlocal blob
             o = len(blob); blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4); return o
         for k in 'GMD':
             M = t[k]
             if not M.i: continue
-            v = np.array(M.v, float); q = np.round((v - [ox, 0, oz]) * 100); assert np.abs(q).max() < 32767, (tx, tz, k); m = {'n': len(v), 'c': len(M.i), 'pos': add(q.astype('<i2')), 'col': add(np.array(M.c, np.uint8))}
+            v = np.array(M.v, float); q = np.round((v - [ox, oy, oz]) * 100); assert np.abs(q).max() < 32767, (tx, tz, k); m = {'n': len(v), 'c': len(M.i), 'pos': add(q.astype('<i2')), 'col': add(np.array(M.c, np.uint8))}
             if k != 'G': n = np.array(M.n, float); n[:, :3] *= 127; m['nrm'] = add(np.round(n).astype(np.int8)); m['uv'] = add(np.round(np.clip(np.array(M.uv) * 64, -32768, 32767)).astype('<i2'))
             m['idx'] = add(np.array(M.i, '<u4')); H_[k] = m
         sh = by[tx, tz]
         ra = features.rasterize(sh, out_shape=(N, N), transform=from_origin(tx * TS, 0, R, R) * from_origin(0, 0, 1, -1) if False else rasterT(tx * TS, tz * TS, R), fill=255, dtype='uint8') if sh else np.full((N, N), 255, np.uint8); H_['ras'] = add(ra); hd = json.dumps(H_, separators=(',', ':')).encode(); hd += b' ' * (-(len(hd) + 4) % 4)
-        z = gzip.compress(struct.pack('<I', len(hd)) + hd + blob, 7, mtime=0); (OUT / f't_{tx}_{tz}.bin').write_bytes(z); return [tx, tz, len(z)]
-    with cf.ThreadPoolExecutor(WORK) as ex: idx = list(ex.map(write, sorted(tiles.items())))
+        z = gzip.compress(struct.pack('<I', len(hd)) + hd + blob, 7, mtime=0); return [tx, tz, len(z)], z
+    with cf.ThreadPoolExecutor(WORK) as ex: done = list(ex.map(write, sorted(tiles.items())))
+    [f.unlink() for f in OUT.glob('*')]; idx = [q for q, _ in done]; [(OUT / f't_{q[0]}_{q[1]}.bin').write_bytes(z) for q, z in done]      # eski xarita faqat hammasi tayyor bo'lgach almashadi
     tot = sum(q[2] for q in idx); print('yozildi', round(time.time() - t0), 's')
     nid = {n: k for k, n in enumerate(S.nodes)}; J = {str(nid[n]): 1 for n in S.junc}
     tid = {i for t in S.tun for i in t['ids']}
@@ -226,6 +230,11 @@ def main():
     z = gzip.compress(json.dumps(MJ, ensure_ascii=False, separators=(',', ':')).encode(), 7, mtime=0); (OUT / 'map.json.gz').write_bytes(z)
     st = {'bo\'laklar': len(idx), 'hajm_MB': round((tot + len(z)) / 1e6, 2), 'yer_uchburchak': ntri, 'bino_uchburchak': sum(len(b['M'].i) // 3 for b in B), 'detal_uchburchak': sum(len(b['D'].i) // 3 for b in B), 'devor_kolliziya': wall_n, 'buyumlar': {k: len(v) for k, v in pr.items()}, 'daraxt_haqiqiy': len(put) - est, 'daraxt_taxminiy': est, 'joylashmagan_belgilar': lost, 'zebra': len(S.zebra), 'svetofor': len(S.signals), 'tunnel': [[t['ids'], t['name'], 'uzunligi', round(t['t'][1] - t['t'][0]), 'yopiq', round(float(t['cov'].mean() * t['s'][-1])), 'nishab_%', t['grade']] for t in S.tun], 'kanal_m2': round(S.take['canal'].area), 'yol_bino_toqnashuvi': len(S.conf), 'olinmagan_ML_bino': len(P['dropped_ml']), 'balandlik_manbai': collections.Counter(b['hs'] for b in B)}
     (ROOT / 'docs/xarita-qurish.json').write_text(json.dumps({**st, 'toqnashuvlar': S.conf, 'olinmagan_ML_binolar': P['dropped_ml'], 'yol_oqi_devorga_2.2m_dan_yaqin': srcc, 'tunnel_emas_darvozaxona_deb_olingan': S.passages}, ensure_ascii=False, indent=1), encoding='utf8'); print(json.dumps(st, ensure_ascii=False)); print('jami', round(time.time() - t0), 's')
+class Block:
+    """buyum qo'yib bo'lmaydigan joy: yuzalar + binolardan d metr (28 ming binoni bitta poligonga birlashtirmasdan)"""
+    def __init__(s, gs, bs, d):
+        s.g = [q for g in gs for q in shapely.get_parts(g) if not q.is_empty]; shapely.prepare(s.g); s.t = STRtree(s.g); s.b = STRtree(bs); s.d = d
+    def contains(s, p): return len(s.b.query(p, predicate='dwithin', distance=s.d)) > 0 or len(s.t.query(p, predicate='within')) > 0
 def _init(T): global _T; _T = T
 def cell_mesh(job):
     """bitta bo'lakdagi bitta qatlam -> TIN bo'yicha kesilgan uchburchaklar"""

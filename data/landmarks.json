@@ -213,5 +213,85 @@
    196
   ],
   "photo": false
+ },
+ "w325125766": {
+  "label": "Toshkent teleminorasi",
+  "style": "blank",
+  "col": [
+   206,
+   210,
+   212
+  ],
+  "photo": false
+ },
+ "r4827007": {
+  "label": "Minor masjidi",
+  "style": "blank",
+  "col": [
+   238,
+   238,
+   232
+  ],
+  "photo": false
+ },
+ "w89782304": {
+  "label": "O'zEkspomarkaz",
+  "style": "glass2",
+  "col": [
+   190,
+   200,
+   206
+  ],
+  "photo": false
+ },
+ "w637838491": {
+  "label": "Suv sport saroyi",
+  "style": "public",
+  "col": [
+   222,
+   226,
+   228
+  ],
+  "photo": false
+ },
+ "w719607534": {
+  "label": "Riviera savdo markazi",
+  "style": "glass2",
+  "col": [
+   196,
+   204,
+   208
+  ],
+  "photo": false
+ },
+ "w140356382": {
+  "label": "Qatag'on qurbonlari xotirasi muzeyi",
+  "style": "blank",
+  "col": [
+   222,
+   206,
+   172
+  ],
+  "photo": false
+ },
+ "w31960610": {
+  "label": "Azimut mehmonxonasi",
+  "style": "modern",
+  "col": [
+   226,
+   220,
+   208
+  ],
+  "photo": false
+ },
+ "w362646096": {
+  "label": "Abu Bakr Siddiq masjidi",
+  "style": "blank",
+  "col": [
+   214,
+   190,
+   148
+  ],
+  "photo": false
  }
 }

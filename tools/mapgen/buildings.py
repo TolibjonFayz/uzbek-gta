@@ -160,8 +160,12 @@ def make(S, T, skip=()):
     for q in sf.P['parts']:
         if q['of']: parts[q['of']].append(q)
     for k, g, _ in S.arch: arch[k].append(g)
+    # manbada ustma-ust chizilgan binolar (poydevor + minora): pastrog'i 6 sm ichkariga — devorlar bir tekislikda miltillamasin
+    ids = [b['id'] for b in sf.P['buildings']]; gg = [S.B[i] for i in ids]; bt = STRtree(gg); inset = set()
+    for a, c in zip(*bt.query(gg, predicate='intersects')):
+        if a < c and shapely.intersection(gg[a], gg[c]).area > .3 * min(gg[a].area, gg[c].area): inset.add(ids[a] if (H[ids[a]][0], gg[a].area) < (H[ids[c]][0], gg[c].area) else ids[c])
     for b in sf.P['buildings']:
-        i, t = b['id'], b['tags']; g = S.B[i]; h, l, src = H[i]; s = SY[i]
+        i, t = b['id'], b['tags']; g = S.B[i]; h, l, src = H[i]; s = SY[i]; g = g.buffer(-.06, join_style='mitre') if i in inset else g
         if i in LM: s.update(style=LM[i]['style'], col=tuple(LM[i]['col']), shop=False); l = LM[i].get('l', l)
         if t.get('building') == 'stadium' and i not in LM: l = max(2, round(h / 7))
         fl = 1 if src == 'est' else 0; M, D = Mesh(), Mesh(); ex = np.array([c for p in shapely.get_parts(g) if p.geom_type == 'Polygon' for c in p.exterior.coords]); y0 = float(T.H(ex[:, 0], ex[:, 1]).min()) + .12; rec = dict(id=i, src=b['src'], h=round(h, 2), l=l, hs=src, style=s['style'], name=t.get('name', ''), y=round(y0, 2), M=M, D=D, g=g, lm=i in skip); out.append(rec)
@@ -230,12 +234,12 @@ def make(S, T, skip=()):
             body = diff(g, cov); rec['parts'] = len(pp)
             if body.area < .15 * g.area: body = None
         if body is not None and not body.is_empty:
-            ar = U(arch[i]) if i in arch else None
+            ar = U(arch[i]) if i in arch and t.get('building') not in ('roof', 'carport') else None      # ustunli soyabon ostidan yo'l o'tsa ham u ochiq qoladi
             if ar is not None and h > 5:
                 ca = 4.4; lowp = diff(body, ar.buffer(.02)); solid(lowp, y0, y0 + ca, max(1, round(l * ca / h)), s['style'], s['col'], False, roof=False); solid(body, y0 + ca, y0 + h, max(1, l - round(l * ca / h)), s['style'], s['col'], False, det=None); pts, tr = tri(inter(body, ar.buffer(.05))); M.tris(pts, tr, y0 + ca, -1, (180, 176, 168), ST['concrete'], flag=fl); rec['arch'] = 1
             elif ar is not None:                                                  # past darvozaxona: ustida soyabon qoladi, ostidan mashina o'tadi
                 solid(diff(body, ar.buffer(.02)), y0, y0 + max(h, 3.6), l, s['style'], s['col'], False, roof=False); solid(body, y0 + max(3.4, h - .4), y0 + max(3.9, h + .1), 1, s['style'], s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(3.4, h - .4), -1, (180, 176, 168), ST['concrete'], flag=fl); rec['arch'] = 2
-            elif t.get('building') == 'roof': solid(body, y0 + max(2.6, h - .5), y0 + max(3.1, h), 1, 'metal', s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(2.6, h - .5), -1, (180, 180, 180), ST['metal'], flag=fl); rec['open'] = 1
+            elif t.get('building') in ('roof', 'carport'): solid(body, y0 + max(2.6, h - .5), y0 + max(3.1, h), 1, 'metal', s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(2.6, h - .5), -1, (180, 180, 180), ST['metal'], flag=fl); rec['open'] = 1
             else:
                 solid(body, y0, y0 + h, l, s['style'], s['col'], s['shop'], det=det)
                 if t.get('roof:shape') in ('dome', 'onion') and not pp:             # manbada gumbaz: qavatlar (devor) ustida; ko'tarilishi teg bo'lmasa taxminiy
