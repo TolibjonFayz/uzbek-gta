@@ -293,5 +293,105 @@
    148
   ],
   "photo": false
+ },
+ "r2413405": {
+  "label": "Milliy stadion",
+  "style": "public",
+  "col": [
+   222,
+   226,
+   230
+  ],
+  "photo": false
+ },
+ "r1345214": {
+  "label": "Toshkent Shimoliy vokzali",
+  "style": "public",
+  "col": [
+   226,
+   218,
+   198
+  ],
+  "photo": false
+ },
+ "w471761355": {
+  "label": "San'at muzeyi",
+  "style": "public",
+  "col": [
+   206,
+   212,
+   214
+  ],
+  "photo": false
+ },
+ "w137207610": {
+  "label": "Toshkent tarixi muzeyi",
+  "style": "public",
+  "col": [
+   222,
+   212,
+   190
+  ],
+  "photo": false
+ },
+ "w982206779": {
+  "label": "Rakat jome masjidi",
+  "style": "blank",
+  "col": [
+   214,
+   190,
+   148
+  ],
+  "photo": false
+ },
+ "r3173178": {
+  "label": "Uspenskiy sobori",
+  "style": "blank",
+  "col": [
+   190,
+   214,
+   226
+  ],
+  "photo": false
+ },
+ "w34867570": {
+  "label": "Ice City",
+  "style": "glass2",
+  "col": [
+   190,
+   208,
+   220
+  ],
+  "photo": false
+ },
+ "w164920640": {
+  "label": "Farhod bozori",
+  "style": "metal",
+  "col": [
+   176,
+   184,
+   190
+  ],
+  "photo": false
+ },
+ "w33503892": {
+  "label": "O'zbekfilm",
+  "style": "public",
+  "col": [
+   220,
+   212,
+   196
+  ],
+  "photo": false
+ },
+ "w110696045": {
+  "label": "Integro savdo markazi",
+  "style": "glass2",
+  "col": [
+   196,
+   204,
+   208
+  ],
+  "photo": false
  }
 }

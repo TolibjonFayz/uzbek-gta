@@ -1,5 +1,6 @@
 """7-qadam: binolar. Aniq kontur (hovlilari bilan) ko'tariladi; balandlik: height -> levels x 3 m -> taxmin (ID dan doimiy tasodif).
 Fasad uslubi tuman, teg, shakl va balandlikdan; deraza qatorlari soni = qavatlar soni."""
+import array, itertools
 import hashlib, json, math, collections
 import numpy as np, shapely
 from shapely import STRtree
@@ -73,8 +74,23 @@ def styles(S, H):
         col = color(t.get('building:colour')) or pal[int(rnd(i, 'c') * len(pal))]; out[i] = dict(style=s, col=col, shop=(shop or near and l >= 3 and s in ('panel', 'panjara', 'brick', 'modern') and r > .35) and l >= 2 and s not in ('glass', 'metal', 'house'), slab=slab, near=near, shop_src='osm' if shop else 'est')
     return out
 
+class Rows:
+    """ro'yxat kabi ishlaydigan ixcham massiv (qatorda k ta son): millionlab kortej o'rniga ~6 marta kam xotira"""
+    __slots__ = ('a', 'k')
+    def __init__(s, t, k): s.a, s.k = array.array(t), k
+    def __len__(s): return len(s.a) // s.k
+    def __iadd__(s, r):
+        if isinstance(r, Rows): s.a.extend(r.a)
+        elif isinstance(r, np.ndarray): s.a.frombytes(r.astype(s.a.typecode).tobytes())
+        elif s.k == 1: s.a.extend(r)
+        else: s.a.extend(itertools.chain.from_iterable(r))
+        return s
+    def append(s, r): s.a.extend(r if s.k > 1 else (r,))
+    def __iter__(s): return iter(s.a) if s.k == 1 else zip(*[iter(s.a)] * s.k)
+    def np(s): q = np.frombuffer(s.a, dtype=s.a.typecode) if len(s.a) else np.zeros(0, s.a.typecode); return q if s.k == 1 else q.reshape(-1, s.k)
 class Mesh:
-    def __init__(s): s.v, s.n, s.uv, s.c, s.i = [], [], [], [], []
+    __slots__ = ('v', 'n', 'uv', 'c', 'i')
+    def __init__(s): s.v, s.n, s.uv, s.c, s.i = Rows('d', 3), Rows('d', 4), Rows('d', 2), Rows('B', 4), Rows('I', 1)
     def quad(s, p, n, uv, col, lay, flag=0):
         k = len(s.v); s.v += p; s.n += [(*n, flag)] * 4; s.uv += uv; s.c += [(*col, lay)] * 4; s.i += [k, k + 1, k + 2, k, k + 2, k + 3]
     def tris(s, pts, tri, y, up, col, lay, sc=.25, flag=0):

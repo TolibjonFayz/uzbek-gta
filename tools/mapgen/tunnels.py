@@ -57,7 +57,9 @@ def build(P, bld, deg):
             if surf[k]['id'] in app: continue
             for q in shapely.get_parts(SL[k].intersection(core)):
                 if q.length < 1.5: continue
-                ss = [path.project(Point(c_)) for c_ in shapely.get_coordinates(q)]; a_, b_ = min(ss) - 4, max(ss) + 4
+                ss = [path.project(Point(c_)) for c_ in shapely.get_coordinates(q)]
+                if n0 in surf[k]['n'] and max(ss) < t0 + 9 or n1 in surf[k]['n'] and min(ss) > t1 - 9: continue      # og'zi shu ko'chaga chiqadi: bu ustidan o'tish emas
+                a_, b_ = min(ss) - 4, max(ss) + 4
                 if b_ > t0 + 2 and a_ < t1 - 2: iv.append((max(t0, a_), min(t1, b_)))
         for k in bt.query(path.buffer(w / 2), predicate='intersects'):
             x = path.intersection(bld[bk[k]].buffer(w / 2 + .5))
@@ -65,7 +67,7 @@ def build(P, bld, deg):
                 ss = [path.project(Point(q)) for q in shapely.get_coordinates(x)]
                 if max(ss) > t0 + 1 and min(ss) < t1 - 1: iv.append((max(t0, min(ss)), min(t1, max(ss))))
         if iv: lo, hi = min(q[0] for q in iv), max(q[1] for q in iv)
-        else: ins = min(TL * .25, D / g); lo, hi = t0 + ins, t1 - ins
+        else: ins = min(TL * (.75 if dead0 != dead1 else .25), D / g + 6); lo, hi = t0 + ins, t1 - ins       # bir uchi berk: rampa uchun ko'proq joy
         # tashqarida to'liq rampa uchun joy bor: manbada tunnel deb belgilangan butun qism yopiq bo'ladi
         if L0 >= D / g: lo = min(lo, t0)
         if L1 >= D / g: hi = max(hi, t1)
@@ -78,7 +80,8 @@ def build(P, bld, deg):
             D = 4.0; g0 = max(g, D / max(4, lo - b0)) if not dead0 else g; g1 = max(g, D / max(4, S - b1 - hi)) if not dead1 else g
         n = max(2, int(math.ceil(S / STEP))); s = np.linspace(0, S, n + 1); vs = [path.project(Point(c_)) for c_ in path.coords[1:-1]]; s = np.unique(np.round(np.concatenate([[v for v in s if v in (0, S) or all(abs(v - u) > .8 for u in vs)], vs]), 3));      # burilish nuqtalari saqlanadi: devor burchakni kesmasin
         u = np.linspace(0, S, max(8, int(S / .5)) + 1); d = np.minimum(D, np.maximum(0, D - np.where(u < lo, (lo - u) * g0, 0) - np.where(u > hi, (u - hi) * g1, 0)))      # silliqlash MASOFA bo'yicha (0.5 m teng qadam, 18 m oyna)
-        kn = 2 * int(round(9 / (u[1] - u[0]))) + 1; pad = np.pad(d, kn // 2 + 1, mode='edge'); sm = np.interp(s, u, np.convolve(pad, np.ones(kn) / kn, 'same')[kn // 2 + 1:-(kn // 2 + 1)]); e = np.minimum(np.minimum(np.maximum(0, s - b0) if not dead0 else 99, np.maximum(0, S - b1 - s) if not dead1 else 99), 9) / 9; d = np.clip(sm * np.minimum(1, e * 3), 0, D)
+        run = min([9.0] + ([(lo - b0) / 3] if not dead0 else []) + ([(S - b1 - hi) / 3] if not dead1 else [])); kn = 2 * max(1, int(round(run / (u[1] - u[0])))) + 1;      # qisqa rampada kichik oyna: oxirida zina hosil bo'lmasin
+        pad = np.pad(d, kn // 2 + 1, mode='edge'); sm = np.interp(s, u, np.convolve(pad, np.ones(kn) / kn, 'same')[kn // 2 + 1:-(kn // 2 + 1)]); e = np.minimum(np.minimum(np.maximum(0, s - b0) if not dead0 else 99, np.maximum(0, S - b1 - s) if not dead1 else 99), 9) / 9; d = np.clip(sm * np.minimum(1, e * 3), 0, D)
         cov = (d >= D * .92) & (s >= t0 - .1) & (s <= t1 + .1); pt = shapely.get_coordinates(shapely.line_interpolate_point(path, s)); out.append(dict(ids=ids, app=sorted(set(app)), w=w, D=D, p=pt, d=d, cov=cov, s=s, path=path, lanes=ch[0][0]['lanes'], oneway=ch[0][0]['oneway'], main=main, grade=round(float(max(g0 if not dead0 else 0, g1 if not dead1 else 0)) * 100, 1), t=(t0, t1), dead=real, name=ch[0][0]['tags'].get('name', '')))
     return out
 def strip_poly(t, mask, half):

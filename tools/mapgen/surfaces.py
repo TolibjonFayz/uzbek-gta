@@ -1,10 +1,11 @@
 """6-qadam: yo'l grafi va yer yuzasining bir-birini qoplamaydigan bo'linmasi (yo'l, trotuar, maydon, o't, suv...)."""
-import json, math, pathlib, collections, time, concurrent.futures as cf
+import json, math, multiprocessing, pathlib, collections, time, concurrent.futures as cf
 import numpy as np, shapely, tunnels
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, MultiPolygon, box
 from shapely.ops import unary_union, substring, linemerge
-ROOT = pathlib.Path(__file__).resolve().parents[2]; P = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); GS = 0.001
+ROOT = pathlib.Path(__file__).resolve().parents[2]; P = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')) if multiprocessing.parent_process() is None else {};      # yordamchi jarayonlarga butun shahar kerak emas
+GS = 0.001
 def cl(g):
     """aralash (poligon + chiziq qoldig'i) natijadan faqat poligonlar"""
     if g.geom_type != 'GeometryCollection': return g
@@ -43,11 +44,11 @@ def graph():
     return nodes, edges
 
 def passages():
-    """tunnel=yes, lekin aslida bino ostidagi darvozaxona: qisqa (<= 25 m) service yo'l, ikki uchi ochiq, layer yo'q, ustidan yo'l o'tmaydi (bunday qisqa joyda yer ostiga tushib chiqib bo'lmaydi). XULOSA — ro'yxatga yoziladi"""
+    """tunnel=yes, lekin aslida bino ostidagi darvozaxona: qisqa (<= 25 m) service yo'l, ikki uchi ochiq (yoki tunnel tegisiz, faqat layer=-1, <= 60 m yo'lak), ustidan yo'l o'tmaydi (bunday qisqa joyda yer ostiga tushib chiqib bo'lmaydi). XULOSA — ro'yxatga yoziladi"""
     use = collections.Counter(n for r in P['roads'] for n in set(r['n'])); L = {r['id']: LineString(r['c']) for r in P['roads']}; ids = list(L); t = STRtree([L[i] for i in ids]); out = []
     for r in P['roads']:
         g = L[r['id']]
-        if r['tags'].get('tunnel') != 'yes' or r['cls'] != 'service' or str(r['tags'].get('layer', '0')).startswith('-') or g.length > 25 or min(use[r['n'][0]], use[r['n'][-1]]) < 2: continue
+        if r['cls'] != 'service' or not (r['tags'].get('tunnel') == 'yes' and g.length <= 25 and min(use[r['n'][0]], use[r['n'][-1]]) >= 2 or 'tunnel' not in r['tags'] and r['layer'] < 0 and g.length <= 60): continue
         if any(ids[k] != r['id'] and g.crosses(L[ids[k]]) for k in t.query(g)): continue
         r['tags'] = {**r['tags'], 'tunnel': 'building_passage'}; r['layer'] = 0; out.append(r['id'])
     return out
@@ -91,7 +92,7 @@ def build():
     for e in S.edges:
         for n in (e['a'], e['b']): deg[n] += 1; wid[n] = max(wid[n], e['road']['w']); kinds[n].append(e['road'])
     S.junc = {n: dict(p=S.nodes[n], w=wid[n], deg=d, main=sum(1 for r in kinds[n] if r['cls'] != 'service')) for n, d in deg.items() if d >= 3}
-    S.tun = tunnels.build(P, B, None); S.cut = U([tunnels.strip_poly(t, ~t['cov'] & (t['d'] > .02), t['w'] / 2 + .35) for t in S.tun] or [Polygon()])
+    S.tun = tunnels.build(P, {b['id']: B[b['id']] for b in P['buildings'] if b['tags'].get('building') not in ('roof', 'carport')}, None); S.cut = U([tunnels.strip_poly(t, ~t['cov'] & (t['d'] > .02), t['w'] / 2 + .35) for t in S.tun] or [Polygon()])
     # yo'l-bino to'qnashuvlari: ro'yxatga olinadi, jimgina surilmaydi. Eni TAXMINIY yo'l bino devorigacha torayadi; o'qi bino ichidan o'tsa — arka (o'tish joyi)
     # ustunli soyabon (zapravka, avtoturargoh) yo'lni to'smaydi: yo'l uning ostidan o'tadi
     canopy = {b['id'] for b in P['buildings'] if b['tags'].get('building') in ('roof', 'carport')}; BW = {k: g for k, g in B.items() if k not in canopy}
@@ -128,11 +129,52 @@ def build():
     soc = lambda t: t.get('leisure') == 'pitch' and ('soccer' in t.get('sport', '') or t.get('surface') == 'grass')
     lay2 = {k: Bag(v) for k, v in dict(road=[S.road], region=[S.region], cut=[S.cut], ar=[ar], b=list(BW.values()), solid=solidb, canal=[diff(chan, deck)], water=still, parking=parking, median=med, under=openb, sidewalk=[*side, deck], plaza=plaza, path=pathp, field=lay(soc, 'green'), pitch=lay(lambda t: t.get('leisure') in ('pitch', 'playground'), 'green'), wood=lay(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest', 'green'), grass=lay(lambda t: 1, 'green')).items()}
     res = list(ex.map(_fill, [(c, {n: q.near(c, M2) for n, q in lay2.items()}) for c in cores], chunksize=2)); print('  yuzalar: qatlamlar', round(time.time() - t0), 's')
-    names = list(res[0]); take = dict(zip(names, ex.map(U, [[q[n] for q in res] for n in names]))); ex.shutdown(); S.low = only_poly(take.pop('low')); take['road'] = S.road
-    order = ['canal', 'water', 'parking', 'curb', 'median', 'under', 'sidewalk', 'plaza', 'path', 'field', 'pitch', 'wood', 'grass', 'yard', 'road']; S.take = {n: take[n] for n in order}; print('  yuzalar: birlashtirish', round(time.time() - t0), 's'); S.roads = roads; S.buf = buf; marks(S); print('  yuzalar: chiziqlar', round(time.time() - t0), 's'); return S
+    names = list(res[0]); DIS = ('low', 'water', 'canal'); take = {n: multi(q[n] for q in res) for n in names if n not in DIS}; take.update(zip(DIS, ex.map(U, [[q[n] for q in res] for n in DIS])));      # cheti chiziladigan qatlamlargina yaxlit bo'lishi shart
+    S.low = only_poly(take.pop('low')); take['road'] = S.road
+    order = ['canal', 'water', 'parking', 'curb', 'median', 'under', 'sidewalk', 'plaza', 'path', 'field', 'pitch', 'wood', 'grass', 'yard', 'road']; S.take = {n: take[n] for n in order}; print('  yuzalar: birlashtirish', round(time.time() - t0), 's'); S.roads = roads; S.buf = buf; marks(S, ex, cores); ex.shutdown(); print('  yuzalar: chiziqlar', round(time.time() - t0), 's'); return S
 
 # --------------------------------------------------------------- belgilar
-def marks(S):
+def multi(gs): p = [q for g in gs for q in shapely.get_parts(g) if q.geom_type == 'Polygon' and not q.is_empty]; return MultiPolygon(p) if p else Polygon()
+def _cellmarks(job):
+    """katakdagi belgilar: birlashtirib, asfalt ichida qoldiriladi"""
+    m, road = job; return only_poly(inter(U(m), U(road))) if m and road else Polygon()
+def lines(r, cz_, last):
+    """bitta yo'lning bo'ylama chiziqlari va strelkalari"""
+    out = []; b = base(r['cls']); L = LineString(r['c']); w, n = r['w'], r['lanes']; cc = shapely.union_all(cz_) if cz_ else Polygon()
+    def strip(L, dash, w=.13):
+        if L.is_empty: return
+        for l in shapely.get_parts(shapely.difference(L, cc)):
+            if l.geom_type != 'LineString' or l.length < 2.5: continue
+            if not dash: out.append(l.buffer(w / 2, cap_style='flat', quad_segs=2)); continue
+            s = 1.0
+            while s + dash[0] < l.length: out.append(substring(l, s, s + dash[0]).buffer(w / 2, cap_style='flat', quad_segs=2)); s += dash[0] + dash[1]
+    def arrow(x, z, t, kinds):
+        n = (-t[1], t[0]); f = lambda a, b: (x + t[0] * a + n[0] * b, z + t[1] * a + n[1] * b); g = [Polygon([f(-2.5, -.09), f(-2.5, .09), f(.6, .09), f(.6, -.09)])]
+        for k in kinds:
+            if k in ('through', '', 'none'): g += [Polygon([f(.5, -.09), f(.5, .09), f(1.5, .09), f(1.5, -.09)]), Polygon([f(1.4, -.42), f(1.4, .42), f(2.7, 0)])]
+            else: q = 1 if 'right' in k else -1; g += [Polygon([f(.35, 0), f(.65, 0), f(1.05, .75 * q), f(.75, .75 * q)]), Polygon([f(.35, .68 * q), f(1.45, .68 * q), f(.9, 1.45 * q)])]
+        return U(g)
+    off = lambda d: L.offset_curve(d, quad_segs=4, join_style='mitre') if abs(d) > .01 else L
+    if r['oneway']:
+        for i in range(1, n): strip(off(-w / 2 + i * w / n), (3, 5))
+        if b in ('primary', 'secondary'): strip(off(w / 2 - .3), None); strip(off(-w / 2 + .3), None)
+    else:
+        if n >= 4: strip(off(.12), None, .1); strip(off(-.12), None, .1)
+        else: strip(L, (3, 5) if b == 'tertiary' else None)
+        for i in range(1, n):
+            if i * 2 != n and n > 2: strip(off(-w / 2 + i * w / n), (3, 5))
+    tl = r['tags'].get('turn:lanes')
+    if tl and r['oneway']:
+        K = tl.split('|')
+        for back in (last + 14, last + 42):
+            if L.length < back + 6: continue
+            p, q = L.interpolate(L.length - back), L.interpolate(L.length - back + 1); t = ((q.x - p.x), (q.y - p.y)); d = math.hypot(*t); t = (t[0] / d, t[1] / d)
+            for i, k in enumerate(K):
+                if len(K) != n or not k or k == 'none': continue
+                o = -w / 2 + (i + .5) * w / n; out.append(arrow(p.x - t[1] * o, p.y + t[0] * o, t, k.split(';')))
+    return out
+def _lines(rs): return [lines(*q) for q in rs]
+def marks(S, ex, cores):
     out = []; J = [Point(j['p']).buffer(j['w'] / 2 + 3.5) for j in S.junc.values() if j['main'] >= 3]; Z = []; S.zebra = []; S.stop = []
     byn = collections.defaultdict(list)
     for r in S.roads:
@@ -167,41 +209,9 @@ def marks(S):
     cp = np.array(J + Z or [Polygon()]); cz = STRtree(cp)      # chiziq kesiladigan zonalar: har yo'l faqat o'z atrofidagilar bilan ishlaydi
     # ikki qatnov qismi qo'shiladigan joyda chiziqlar bir-birini kesmasin
     mr = [r for r in S.roads if base(r['cls']) in MAIN]; fb = [LineString(r['c']).buffer(max(.5, r['w'] / 2 - .45), cap_style='flat') for r in mr]; ft = STRtree(fb)
-    def strip(L, dash, w=.13):
-        if L.is_empty: return
-        for l in shapely.get_parts(shapely.difference(L, cc)):
-            if l.geom_type != 'LineString' or l.length < 2.5: continue
-            if not dash: out.append(l.buffer(w / 2, cap_style='flat', quad_segs=2)); continue
-            s = 1.0
-            while s + dash[0] < l.length: out.append(substring(l, s, s + dash[0]).buffer(w / 2, cap_style='flat', quad_segs=2)); s += dash[0] + dash[1]
-    ARR = {}; S.arrows = 0
-    def arrow(x, z, t, kinds):
-        n = (-t[1], t[0]); f = lambda a, b: (x + t[0] * a + n[0] * b, z + t[1] * a + n[1] * b); g = [Polygon([f(-2.5, -.09), f(-2.5, .09), f(.6, .09), f(.6, -.09)])]
-        for k in kinds:
-            if k in ('through', '', 'none'): g += [Polygon([f(.5, -.09), f(.5, .09), f(1.5, .09), f(1.5, -.09)]), Polygon([f(1.4, -.42), f(1.4, .42), f(2.7, 0)])]
-            else: q = 1 if 'right' in k else -1; g += [Polygon([f(.35, 0), f(.65, 0), f(1.05, .75 * q), f(.75, .75 * q)]), Polygon([f(.35, .68 * q), f(1.45, .68 * q), f(.9, 1.45 * q)])]
-        return U(g)
-    for r in S.roads:
-        b = base(r['cls']); L = LineString(r['c']); w, n = r['w'], r['lanes']
-        if b not in MAIN or L.length < 6: continue
-        me = next(i for i, q in enumerate(mr) if q is r); oth = [fb[k] for k in ft.query(fb[me], predicate='intersects') if k != me and fb[k].intersection(fb[me]).area > 6]; ze = cp[cz.query(fb[me].buffer(3))]; cc = shapely.union_all([*ze, *oth]) if len(ze) or oth else Polygon()
-        off = lambda d: L.offset_curve(d, quad_segs=4, join_style='mitre') if abs(d) > .01 else L
-        if r['oneway']:
-            for i in range(1, n): strip(off(-w / 2 + i * w / n), (3, 5))
-            if b in ('primary', 'secondary'): strip(off(w / 2 - .3), None); strip(off(-w / 2 + .3), None)
-        else:
-            if n >= 4: strip(off(.12), None, .1); strip(off(-.12), None, .1)
-            else: strip(L, (3, 5) if b == 'tertiary' else None)
-            for i in range(1, n):
-                if i * 2 != n and n > 2: strip(off(-w / 2 + i * w / n), (3, 5))
-        tl = r['tags'].get('turn:lanes')
-        if tl and r['oneway']:
-            K = tl.split('|')
-            for back in (last.get(r['id'], 6) + 14, last.get(r['id'], 6) + 42):
-                if L.length < back + 6: continue
-                p, q = L.interpolate(L.length - back), L.interpolate(L.length - back + 1); t = ((q.x - p.x), (q.y - p.y)); d = math.hypot(*t); t = (t[0] / d, t[1] / d)
-                for i, k in enumerate(K):
-                    if len(K) != n or not k or k == 'none': continue
-                    o = -w / 2 + (i + .5) * w / n; out.append(arrow(p.x - t[1] * o, p.y + t[0] * o, t, k.split(';'))); S.arrows += 1
-    out = np.array(out); shapely.prepare(S.road); ins = shapely.contains_properly(S.road, out); part = [q for g in out[~ins] for q in shapely.get_parts(cl(shapely.intersection(g, S.road))) if q.geom_type == 'Polygon' and q.area > .01]
-    S.marks = utile([*out[ins], *part])
+    ix = {r['id']: i for i, r in enumerate(mr)}; jobs = []
+    for r in mr:
+        if LineString(r['c']).length < 6: continue
+        me = ix[r['id']]; oth = [fb[k] for k in ft.query(fb[me], predicate='intersects') if k != me and fb[k].intersection(fb[me]).area > 6]; jobs.append(({k: r[k] for k in ('cls', 'c', 'w', 'lanes', 'oneway', 'tags', 'id')}, [*cp[cz.query(fb[me].buffer(3))], *oth], last.get(r['id'], 6)))
+    for q in ex.map(_lines, [jobs[i:i + 60] for i in range(0, len(jobs), 60)]): out += [p for l in q for p in l]
+    mb, rb = Bag(out), Bag([S.road]); S.marks = multi(ex.map(_cellmarks, [(mb.near(c, 0), rb.near(c, 0)) for c in cores], chunksize=4))
