@@ -1,6 +1,7 @@
 """1-qadam hisoboti: pilot hududda nima haqiqiy, nima taxmin bo'ladi. Natija: data/build/stats.json"""
 import collections, json, math, pathlib, sys
 import duckdb, numpy as np, rasterio
+import geo
 from pyproj import Geod, Transformer
 from shapely import wkb
 from shapely.geometry import LineString, Point, Polygon, MultiPolygon, box
@@ -11,7 +12,7 @@ sys.stdout.reconfigure(encoding='utf8')
 ROOT = pathlib.Path(__file__).resolve().parents[2]; CFG = json.loads((pathlib.Path(__file__).parent / 'config.json').read_text(encoding='utf8'))
 O = CFG['origin']; tr = Transformer.from_crs('EPSG:4326', f"+proj=tmerc +lat_0={O['lat']} +lon_0={O['lon']} +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m", always_xy=True)
 P = lambda g: _tf(g, lambda c: np.column_stack(tr.transform(c[:, 0], c[:, 1])))
-b = CFG['pilot']; ll = box(b['west'], b['south'], b['east'], b['north']); AREA = P(ll.segmentize(0.001))
+b = CFG['pilot']; ll = geo.area_ll(); AREA = P(ll.segmentize(0.001))
 D = json.loads((ROOT / 'data/build/osm.json').read_text(encoding='utf8')); W = D['ways']
 DRIVE = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'road']
 R = {'osm_snapshot': D['snapshot'], 'area_km2': round(AREA.area / 1e6, 3)}

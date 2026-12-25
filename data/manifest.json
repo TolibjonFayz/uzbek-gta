@@ -7,9 +7,9 @@
   "licence": "Copernicus DEM GLO-30 licence"
  },
  "overture": {
-  "file": "overture_buildings_2026-12-16.0_a2.parquet",
-  "sha256": "0350d2855741b9111d374371c5dd79066650eecebc9a04db71ef88883cdfc042",
-  "bytes": 784896,
+  "file": "overture_buildings_2026-12-16.0_a3.parquet",
+  "sha256": "a5679eacd124acc3928673b1649adc17d7abd5ee865134cb0bfa19bb7c90b602",
+  "bytes": 3699952,
   "downloaded": "2026-12-25",
   "licence": "ODbL 1.0"
  },

@@ -11,6 +11,7 @@ def build(P, bld, deg):
         for n in (r['n'][0], r['n'][-1]): (atT if isT(r) else at)[n].append(r)
     mid = collections.Counter(n for r in R for n in r['n'][1:-1]); midT = collections.Counter(n for r in T for n in r['n'][1:-1]); used = set(); out = []
     surf = [r for r in R if not isT(r)]; SL = [LineString(r['c']) for r in surf]; st = STRtree(SL); bk = list(bld); bt = STRtree([bld[k] for k in bk])
+    jn = {n for r in T for n in (r['n'][0], r['n'][-1]) if midT[n]}                 # boshqa tunnel o'rtasiga ulanadigan tugunlar: chuqurlik bir xil qolishi shart
     for r0 in T:
         if r0['id'] in used: continue
         ch = [(r0, False)]; used.add(r0['id'])                                       # tunnel yo'llari zanjiri
@@ -65,11 +66,16 @@ def build(P, bld, deg):
                 if max(ss) > t0 + 1 and min(ss) < t1 - 1: iv.append((max(t0, min(ss)), min(t1, max(ss))))
         if iv: lo, hi = min(q[0] for q in iv), max(q[1] for q in iv)
         else: ins = min(TL * .25, D / g); lo, hi = t0 + ins, t1 - ins
+        # tashqarida to'liq rampa uchun joy bor: manbada tunnel deb belgilangan butun qism yopiq bo'ladi
+        if L0 >= D / g: lo = min(lo, t0)
+        if L1 >= D / g: hi = max(hi, t1)
         if dead0: lo = 0
         if dead1: hi = S
         # tushish katta ko'chaning qatnov qismidan CHIQQANDAN keyin boshlanadi
         others = shapely.union_all([SL[k].buffer(surf[k]['w'] / 2 + 1.2) for k in st.query(path.buffer(1)) if surf[k]['id'] not in app] or [Point(1e9, 1e9)]); clear = lambda f: next((v for v in np.arange(0, min(45, S / 3), 1.0) if not others.contains(path.interpolate(f(v)))), 0); b0, b1 = 0 if dead0 else clear(lambda v: v), 0 if dead1 else clear(lambda v: S - v)
         lo, hi = max(0 if dead0 else b0 + 3, lo), min(S if dead1 else S - b1 - 3, hi); g0 = max(g, D / max(4, lo - b0)) if not dead0 else g; g1 = max(g, D / max(4, S - b1 - hi)) if not dead1 else g
+        if max(g0, g1) > .16 and not main and not (join(n0) or join(n1) or any(midT[n] for r, _ in ch for n in (r['n'][0], r['n'][-1])) or any(at_ in jn for r, _ in ch for at_ in r['n'])):      # joy tor: sayozroq (4.0 m) — qiyalik kamayadi
+            D = 4.0; g0 = max(g, D / max(4, lo - b0)) if not dead0 else g; g1 = max(g, D / max(4, S - b1 - hi)) if not dead1 else g
         n = max(2, int(math.ceil(S / STEP))); s = np.linspace(0, S, n + 1); vs = [path.project(Point(c_)) for c_ in path.coords[1:-1]]; s = np.unique(np.round(np.concatenate([[v for v in s if v in (0, S) or all(abs(v - u) > .8 for u in vs)], vs]), 3));      # burilish nuqtalari saqlanadi: devor burchakni kesmasin
         u = np.linspace(0, S, max(8, int(S / .5)) + 1); d = np.minimum(D, np.maximum(0, D - np.where(u < lo, (lo - u) * g0, 0) - np.where(u > hi, (u - hi) * g1, 0)))      # silliqlash MASOFA bo'yicha (0.5 m teng qadam, 18 m oyna)
         kn = 2 * int(round(9 / (u[1] - u[0]))) + 1; pad = np.pad(d, kn // 2 + 1, mode='edge'); sm = np.interp(s, u, np.convolve(pad, np.ones(kn) / kn, 'same')[kn // 2 + 1:-(kn // 2 + 1)]); e = np.minimum(np.minimum(np.maximum(0, s - b0) if not dead0 else 99, np.maximum(0, S - b1 - s) if not dead1 else 99), 9) / 9; d = np.clip(sm * np.minimum(1, e * 3), 0, D)

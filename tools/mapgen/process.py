@@ -9,7 +9,7 @@ from shapely.ops import polygonize, unary_union
 from shapely.strtree import STRtree
 import geo
 sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; CFG = geo.CFG
-b = CFG['pilot']; AREA = geo.geom_en(box(b['west'], b['south'], b['east'], b['north']).segmentize(0.0005))
+b = CFG['pilot']; AREA = geo.geom_en(geo.area_ll().segmentize(0.0005))
 D = json.loads((ROOT / 'data/build/osm.json').read_text(encoding='utf8')); W, N, RL = D['ways'], D['nodes'], D['relations']
 FIX = json.loads((ROOT / 'data/corrections.json').read_text(encoding='utf8')); used_fix = set()
 def fix(i, t):

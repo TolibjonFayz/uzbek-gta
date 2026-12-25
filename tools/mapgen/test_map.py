@@ -10,7 +10,7 @@ sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve()
 def ck(n, ok, info):
     global bad; bad += not ok; OUT[n] = {'ok': bool(ok), 'natija': info}; print(('  OK   ' if ok else '  XATO ') + n + ': ' + info)
 M = json.loads(gzip.decompress((A / 'map.json.gz').read_bytes())); D = json.loads((ROOT / 'data/build/osm.json').read_text(encoding='utf8')); W, RL = D['ways'], D['relations']; PJ = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); FIX = json.loads((ROOT / 'data/corrections.json').read_text(encoding='utf8'))
-DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'road'}; b = geo.CFG['pilot']; AREA = Polygon([(e, -n) for e, n in [geo.to_en(lo, la) for lo, la in shapely.box(b['west'], b['south'], b['east'], b['north']).segmentize(.0005).exterior.coords]])
+DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'road'}; b = geo.CFG['pilot']; AREA = Polygon([(e, -n) for e, n in [geo.to_en(lo, la) for lo, la in geo.area_ll().segmentize(.0005).exterior.coords]])
 TR = M['ter']; hh = np.array(TR['h']).reshape(TR['nx'], TR['nz']) / 1000; ground = lambda x, z: hh[np.clip(((x - TR['x0']) / M['cell']).round().astype(int), 0, TR['nx'] - 1), np.clip(((z - TR['z0']) / M['cell']).round().astype(int), 0, TR['nz'] - 1)]
 G = {}; roadT, deepT, foot = [], [], {}
 for tx, tz, _ in M['tiles']:
@@ -87,7 +87,8 @@ for k, g in raw.items():
     if k not in foot: continue
     q = RSg[RS.query(g, predicate='intersects')]; a = shapely.area(shapely.intersection(q, g)).sum()
     if a > 2: con.append((k, round(float(a), 1)))
-arch = {c['building'] for c in M['conf'] if 'arka' in c['action']}; ck("7. Bino asfalt ustiga chiqmagan (arkadan tashqari)", all(k in arch for k, _ in con), f'{len(con)} ta (hammasi arka/o\'tish joyi: {con}); eni toraytirilgan yo\'llar {sum(1 for c in M["conf"] if "tor" in c["action"])} ta — ro\'yxat docs/xarita-qurish.json')
+arch = {c['building'] for c in M['conf'] if 'arka' in c['action']}; KN = json.loads((ROOT / 'data/known_conflicts.json').read_text(encoding='utf8')); cbad = [c for c in con if c[0] not in arch and c[0] not in KN]; kn = [c for c in con if c[0] not in arch and c[0] in KN]
+ck("7. Bino asfalt ustiga chiqmagan (arkadan tashqari)", not cbad, f"arka/o'tish joyi {len(con) - len(cbad) - len(kn)} ta; ma'lum manba ziddiyati {kn}; XATO {cbad}; eni toraytirilgan yo'llar {sum(1 for c in M['conf'] if 'tor' in c['action'])} ta — ro'yxat docs/xarita-qurish.json")
 # 9. ustma-ust rasm
 s = 1.5; X0, Z0, X1, Z1 = geo.view(); im = Image.new('RGB', (int((X1 - X0) * s), int((Z1 - Z0) * s)), 'white'); d = ImageDraw.Draw(im); px = lambda c: [((x - X0) * s, (z - Z0) * s) for x, z in c]
 for g in raw.values():

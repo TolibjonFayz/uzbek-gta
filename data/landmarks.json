@@ -123,5 +123,95 @@
    218
   ],
   "photo": false
+ },
+ "w95639945": {
+  "label": "Chorsu bozori",
+  "style": "public",
+  "col": [
+   214,
+   206,
+   186
+  ],
+  "photo": false
+ },
+ "w835335605": {
+  "label": "Islom sivilizatsiyasi markazi",
+  "style": "blank",
+  "col": [
+   222,
+   200,
+   158
+  ],
+  "photo": false
+ },
+ "r19934455": {
+  "label": "Hazrati Imom masjidi",
+  "style": "blank",
+  "col": [
+   214,
+   190,
+   148
+  ],
+  "photo": false
+ },
+ "r2324986": {
+  "label": "Ko'kaldosh madrasasi",
+  "style": "blank",
+  "col": [
+   206,
+   176,
+   132
+  ],
+  "photo": false
+ },
+ "r1553869": {
+  "label": "Baroqxon madrasasi",
+  "style": "blank",
+  "col": [
+   208,
+   178,
+   134
+  ],
+  "photo": false
+ },
+ "w141624570": {
+  "label": "Qaffol Shoshiy maqbarasi",
+  "style": "blank",
+  "col": [
+   200,
+   170,
+   128
+  ],
+  "photo": false
+ },
+ "r2312684": {
+  "label": "Toshkent sirki",
+  "style": "public",
+  "col": [
+   226,
+   224,
+   216
+  ],
+  "photo": false
+ },
+ "w32133277": {
+  "label": "O'zbek milliy akademik drama teatri",
+  "style": "public",
+  "col": [
+   230,
+   224,
+   208
+  ],
+  "photo": false
+ },
+ "w142166237": {
+  "label": "Tabiat muzeyi",
+  "style": "public",
+  "col": [
+   222,
+   214,
+   196
+  ],
+  "photo": false
  }
 }

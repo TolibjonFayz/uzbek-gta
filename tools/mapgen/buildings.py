@@ -36,7 +36,10 @@ def heights(S):
         near = [out[known[k]][1] for k in tr.query(cen[i].buffer(140)) if S.B[known[k]].area > 180 and out[known[k]][2] != 'est']; med = int(np.median(near)) if near else 4
         if kind in ('garage', 'garages', 'carport', 'roof', 'shed', 'kiosk') or a < 45: l = 1
         elif kind in ('school', 'kindergarten'): l = 2 + (r > .5)
-        elif kind == 'house' or a < 170: l = 1 + (r > .55)
+        elif b['tags'].get('amenity') == 'place_of_worship' or kind == 'mosque': l = 1 if a < 300 else 2
+        # teglangan 104 ta kichik uy bo'yicha: 120 m2 gacha 95 %, 120-200 m2 69 % bir qavatli
+        elif a < 120: l = 1 + (r > .95)
+        elif kind == 'house' or a < 200: l = 1 + (r > .69)
         elif 9 <= e[0] <= 18 and e[1] > 32: l = 9 if med >= 8 else 5 if r > .45 else 4                     # uzun "panel" shakl
         elif a < 600: l = max(1, min(med, 2 + int(r * 3)))
         else: l = max(2, min(med, 6))
@@ -52,7 +55,9 @@ def styles(S, H):
         if k in ('garage', 'garages', 'carport', 'shed') or a < 30: s = 'metal' if r > .5 else 'blank'
         elif k == 'roof': s = 'metal'
         elif m == 'glass': s = 'glass'
+        elif k in ('mosque', 'church') or t.get('amenity') == 'place_of_worship': s = 'blank'                  # g'ishtli devor; OSM dagi church/mosque tegidan qat'i nazar
         elif k == 'stadium': s = 'public'
+        elif 6 < a < 90 and h / math.sqrt(a) > 2.2: s = 'blank'                    # ingichka baland minora: derazasiz
         elif l >= 14: s = 'glass' if r < .6 else 'glass2'
         elif l >= 10 and k == 'apartments': s = 'modern'
         elif l >= 10: s = 'glass' if r > .35 else 'glass2'
@@ -64,6 +69,7 @@ def styles(S, H):
         elif l <= 3: s = 'public' if r < .5 else 'brick'
         else: s = ['office', 'stalin', 'public', 'modern', 'panel', 'brick'][int(r * 6)]
         pal = {'panel': [(226, 218, 200), (214, 208, 196), (222, 205, 176), (205, 212, 214)], 'panjara': [(232, 224, 206), (220, 214, 202), (226, 208, 178)], 'brick': [(196, 150, 118), (206, 176, 140), (184, 140, 112)], 'stalin': [(228, 206, 160), (232, 218, 186), (216, 190, 150), (236, 228, 208), (222, 196, 172)], 'glass': [(150, 178, 196), (128, 164, 178), (142, 158, 176)], 'glass2': [(176, 186, 190), (160, 176, 186)], 'modern': [(236, 232, 224), (222, 216, 206), (206, 196, 184)], 'office': [(216, 214, 208), (204, 206, 206), (226, 216, 196)], 'house': [(226, 208, 176), (214, 190, 154), (232, 222, 200), (204, 178, 146)], 'blank': [(206, 200, 188), (190, 184, 172)], 'public': [(230, 220, 198), (222, 210, 188), (214, 214, 208)], 'metal': [(170, 174, 176), (150, 160, 166)]}[s]
+        if t.get('amenity') == 'place_of_worship' or k == 'mosque': pal = [(210, 182, 138), (218, 194, 152), (204, 174, 130)]
         col = color(t.get('building:colour')) or pal[int(rnd(i, 'c') * len(pal))]; out[i] = dict(style=s, col=col, shop=(shop or near and l >= 3 and s in ('panel', 'panjara', 'brick', 'modern') and r > .35) and l >= 2 and s not in ('glass', 'metal', 'house'), slab=slab, near=near, shop_src='osm' if shop else 'est')
     return out
 
@@ -212,7 +218,7 @@ def make(S, T, skip=()):
             for q in pp:
                 qt = q['tags']; ph, pl, mh, ml = num(qt, 'height'), num(qt, 'building:levels'), num(qt, 'min_height') or 0, num(qt, 'building:min_level'); mh = mh or (ml or 0) * 3; ph = ph or (pl * 3 + .6 if pl else h); pg = inter(sf.mk(q['p']), g.buffer(1.5))
                 if ph <= mh: ph = mh + 3
-                rs = qt.get('roof:shape'); col = color(qt.get('building:colour')) or s['col']; lv = max(1, round((ph - mh) / 3.3)); ps = 'glass' if lv >= 12 and s['style'] not in ('glass', 'glass2', 'modern', 'panjara') else s['style']; thin = ph - mh < 2.2 or pg.area < 7
+                rs = qt.get('roof:shape'); col = color(qt.get('building:colour')) or s['col']; lv = max(1, round((ph - mh) / 3.3)); ps = 'glass' if lv >= 12 and s['style'] not in ('glass', 'glass2', 'modern', 'panjara', 'blank') else s['style']; thin = ph - mh < 2.2 or pg.area < 7
                 if rs == 'dome' or rs == 'onion':
                     rh = num(qt, 'roof:height') or min(ph - mh, math.sqrt(pg.area / math.pi)); c = pg.centroid
                     if ph - mh - rh > .3: solid(pg, y0 + mh, y0 + ph - rh, max(1, round((ph - mh - rh) / 3.3)), s['style'], col, False, roof=False)
@@ -230,5 +236,9 @@ def make(S, T, skip=()):
             elif ar is not None:                                                  # past darvozaxona: ustida soyabon qoladi, ostidan mashina o'tadi
                 solid(diff(body, ar.buffer(.02)), y0, y0 + max(h, 3.6), l, s['style'], s['col'], False, roof=False); solid(body, y0 + max(3.4, h - .4), y0 + max(3.9, h + .1), 1, s['style'], s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(3.4, h - .4), -1, (180, 176, 168), ST['concrete'], flag=fl); rec['arch'] = 2
             elif t.get('building') == 'roof': solid(body, y0 + max(2.6, h - .5), y0 + max(3.1, h), 1, 'metal', s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(2.6, h - .5), -1, (180, 180, 180), ST['metal'], flag=fl); rec['open'] = 1
-            else: solid(body, y0, y0 + h, l, s['style'], s['col'], s['shop'], det=det)
+            else:
+                solid(body, y0, y0 + h, l, s['style'], s['col'], s['shop'], det=det)
+                if t.get('roof:shape') in ('dome', 'onion') and not pp:             # manbada gumbaz: qavatlar (devor) ustida; ko'tarilishi teg bo'lmasa taxminiy
+                    mic = shapely.maximum_inscribed_circle(body); R = mic.length; c = Point(mic.coords[0]); R = min(math.sqrt(body.area / math.pi) * .985, R * 1.02); rh = num(t, 'roof:height') or R * .36
+                    dome(M, c.x, c.y, R, y0 + h, rh, color(t.get('roof:colour')) or (64, 140, 158), ST['tile'], fl); rec['h'] = round(h + rh, 2)
     return out

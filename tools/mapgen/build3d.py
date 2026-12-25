@@ -1,5 +1,5 @@
 """5-8-qadam: yakuniy o'yin geometriyasi -> assets/map/*.  Bitta buyruq bilan qayta quriladi, natija har safar bir xil."""
-import gzip, json, math, pathlib, struct, sys, time, collections
+import gzip, json, math, pathlib, struct, sys, time, collections, concurrent.futures as cf
 import numpy as np, shapely
 from rasterio import features
 from rasterio.transform import from_origin
@@ -9,7 +9,7 @@ import geo, surfaces as sf, terrain, buildings as bl
 sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'assets/map'; TS = geo.TILE; C = terrain.C; P = sf.P; U, inter, diff = sf.U, sf.inter, sf.diff
 LAYER = dict(field=5, under=3, canal=10, road=0, parking=1, sidewalk=2, plaza=3, path=4, grass=5, wood=6, median=5, pitch=7, yard=8, curb=9, water=10, mark=11)
 RID = dict(field=6, under=4, canal=10, yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
-CURB = 0.12
+CURB = 0.12; WORK = 6
 def main():
     t0 = time.time(); S = surfaces_cached(); T = terrain.Terrain(*S.region.bounds); print('yuzalar', round(time.time() - t0), 's'); B = bl.make(S, T)
     tiles = {}; tile = lambda x, z: tiles.setdefault(geo.tile_of(x, z), dict(G=bl.Mesh(), M=bl.Mesh(), D=bl.Mesh(), walls=[], ids=[]))
@@ -22,30 +22,27 @@ def main():
         else: q['x'], q['z'] = None, None
     S.signals = [q for q in S.signals if q['x'] is not None]
     # --- yer: har poligon TIN uchburchaklari bo'yicha kesiladi -> yo'l va yer bitta tekislikda, choksiz
-    ntri = 0
-    def surface(g, lay, dy, col=(255, 255, 255)):
+    ntri = 0; jobs = []
+    def put_cell(tx, tz, lay, col, res):
         nonlocal ntri
+        M = tile(tx * TS + 1, tz * TS + 1)['G']
+        for V, I in res: k0 = len(M.v); M.v += V; M.c += [(*col, lay)] * len(V); M.i += [k0 + v for v in I]; ntri += len(I) // 3
+    pooled = False
+    def surface(g, lay, dy, col=(255, 255, 255)):
         cells = []; quarter(g, T.x0, T.z0, T.x0 + (T.nx - 1) * C, T.z0 + (T.nz - 1) * C, cells)
-        for tx, tz, a in cells:
-            if 1:
-                M = tile(tx * TS + 1, tz * TS + 1)['G']
-                for sx in range(5):
-                    b1 = shapely.clip_by_rect(a, tx * TS + sx * 50, tz * TS, tx * TS + sx * 50 + 50, (tz + 1) * TS)
-                    for sz in range(5):
-                        b = shapely.clip_by_rect(b1, tx * TS + sx * 50, tz * TS + sz * 50, tx * TS + sx * 50 + 50, tz * TS + sz * 50 + 50) if not b1.is_empty else b1
-                        if b.is_empty: continue
-                        fc = []
-                        for i in range(4):
-                            for j in range(4): x, z = tx * TS + sx * 50 + i * C, tz * TS + sz * 50 + j * C; fc += [Polygon([(x, z), (x + C, z), (x + C, z + C)]), Polygon([(x, z), (x + C, z + C), (x, z + C)])]
-                        shapely.prepare(b); f = np.array(fc); f = f[shapely.intersects(b, f)]
-                        if not len(f): continue
-                        full = shapely.contains(b, f); q = np.where(full, f, None); part = f[~full]; ps = list(f[full]) + [p for p in shapely.get_parts(shapely.intersection(b, part)) if p.geom_type == 'Polygon' and p.area > 1e-4]
-                        for p in ps:
-                            pts, tr = bl.tri(p)
-                            if not pts: continue
-                            A = np.array(pts); cx, cz = p.representative_point().coords[0]; h = plane(T, cx, cz, A); k = len(M.v); M.v += [(A[n, 0], h[n] + dy, A[n, 1]) for n in range(len(A))]; M.c += [(*col, lay)] * len(A); M.i += [k + v for t in tr for v in t]; ntri += len(tr)
+        if pooled:                                                          # kichik qo'shimcha yuzalar: darhol, shu jarayonda
+            for tx, tz, a in cells: put_cell(tx, tz, lay, col, cell_mesh((tx, tz, a, lay, dy)))
+        else: jobs.extend((tx, tz, a, lay, dy) for tx, tz, a in cells); cols.extend([col] * len(cells))
+    cols = []
     for n, g in S.take.items(): surface(g, LAYER[n], 0 if n in ('road', 'parking') else -1.7 if n == 'canal' else CURB if n != 'water' else CURB - .22, (205, 225, 215) if n == 'canal' else (255, 255, 255))
-    ng = ntri; surface(S.marks, LAYER['mark'], .012); print('yer uchburchaklari', ng, 'belgilar', ntri - ng, round(time.time() - t0), 's')
+    nj = len(jobs); surface(S.marks, LAYER['mark'], .012); ng = 0
+    # bo'laklar bir-biriga bog'liq emas: alohida jarayonlarda hisoblanadi, natija tartibi o'zgarmaydi
+    with cf.ProcessPoolExecutor(WORK, initializer=_init, initargs=(T,)) as ex:
+        for k, ((tx, tz, _, lay, dy), res) in enumerate(zip(jobs, ex.map(cell_mesh, jobs, chunksize=6))):
+            if k == nj: ng = ntri
+            put_cell(tx, tz, lay, cols[k], res)
+    pooled = True; _init(T)
+    print('yer uchburchaklari', ng, 'belgilar', ntri - ng, round(time.time() - t0), 's')
     # bordyurning tik yuzi
     def strip(rgs, lo, hi, lay, inward):
         for c in rgs:
@@ -195,8 +192,11 @@ def main():
     for p in P['points']:
         if p['id'] == 'n377979982': pr['temur'].append([p['x'], p['z'], H(p['x'], p['z']), 0, 1, 0, p['id'], p['tags']['name']])
     # --- yozish
-    OUT.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUT.glob('*')]; order = [('yard', S.take['yard'])] + [(n, g) for n, g in S.take.items() if n != 'yard']; R = 0.5; N = int(TS / R); tot = 0; idx = []
-    for (tx, tz), t in sorted(tiles.items()):
+    OUT.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUT.glob('*')]; order = [('yard', S.take['yard'])] + [(n, g) for n, g in S.take.items() if n != 'yard']; R = 0.5; N = int(TS / R); tot = 0; idx = []; by = collections.defaultdict(list); print('joylashtirish', round(time.time() - t0), 's')
+    for n, g in order:
+        cs = []; quarter(g, T.x0, T.z0, T.x0 + (T.nx - 1) * C, T.z0 + (T.nz - 1) * C, cs); [by[a, b].append((q, RID[n])) for a, b, q in cs]
+    def write(it):
+        (tx, tz), t = it
         ox, oz = (tx + .5) * TS, (tz + .5) * TS; blob = b''; H_ = {'walls': t['walls'], 'ids': t['ids']}
         def add(a):
             nonlocal blob
@@ -207,15 +207,17 @@ def main():
             v = np.array(M.v, float); q = np.round((v - [ox, 0, oz]) * 100); assert np.abs(q).max() < 32767, (tx, tz, k); m = {'n': len(v), 'c': len(M.i), 'pos': add(q.astype('<i2')), 'col': add(np.array(M.c, np.uint8))}
             if k != 'G': n = np.array(M.n, float); n[:, :3] *= 127; m['nrm'] = add(np.round(n).astype(np.int8)); m['uv'] = add(np.round(np.clip(np.array(M.uv) * 64, -32768, 32767)).astype('<i2'))
             m['idx'] = add(np.array(M.i, '<u4')); H_[k] = m
-        w = box(tx * TS, tz * TS, (tx + 1) * TS, (tz + 1) * TS); sh = [(g2, RID[n]) for n, g in order for g2 in [inter(g, w)] if not g2.is_empty]
+        sh = by[tx, tz]
         ra = features.rasterize(sh, out_shape=(N, N), transform=from_origin(tx * TS, 0, R, R) * from_origin(0, 0, 1, -1) if False else rasterT(tx * TS, tz * TS, R), fill=255, dtype='uint8') if sh else np.full((N, N), 255, np.uint8); H_['ras'] = add(ra); hd = json.dumps(H_, separators=(',', ':')).encode(); hd += b' ' * (-(len(hd) + 4) % 4)
-        z = gzip.compress(struct.pack('<I', len(hd)) + hd + blob, 7, mtime=0); (OUT / f't_{tx}_{tz}.bin').write_bytes(z); tot += len(z); idx.append([tx, tz, len(z)])
+        z = gzip.compress(struct.pack('<I', len(hd)) + hd + blob, 7, mtime=0); (OUT / f't_{tx}_{tz}.bin').write_bytes(z); return [tx, tz, len(z)]
+    with cf.ThreadPoolExecutor(WORK) as ex: idx = list(ex.map(write, sorted(tiles.items())))
+    tot = sum(q[2] for q in idx); print('yozildi', round(time.time() - t0), 's')
     nid = {n: k for k, n in enumerate(S.nodes)}; J = {str(nid[n]): 1 for n in S.junc}
     tid = {i for t in S.tun for i in t['ids']}
     bg = [b['g'] for b in B]; bs = STRtree(bg); ad = {(a[2], a[0]) for a in S.arch}; srcc = {}      # manbaning o'zida yo'l o'qi devorga juda yaqin
     for r in S.roads:
         L = LineString(r['c'])
-        for k in bs.query(L.buffer(1.5), predicate='intersects'):
+        for k in bs.query(L.buffer(2.2), predicate='intersects'):
             if (r['id'], B[k]['id']) not in ad: srcc.setdefault(r['id'], []).append([B[k]['id'], round(L.distance(bg[k]), 2)])
     MJ = {'v': 1, 'src_conf': srcc, 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'snapshot': P['snapshot'], 'tile': TS, 'cell': C, 'ras': R, 'curb': CURB, 'zero_amsl': round(T.zero, 2), 'tiles': idx, 'ter': {'x0': T.x0, 'z0': T.z0, 'nx': T.nx, 'nz': T.nz, 'h': [int(round(v * 1000)) for v in T.h.flatten()]},
           'nodes': [[round(c, 2) for c in p] for p in S.nodes.values()], 'edges': [{'i': e['id'], 'a': nid[e['a']], 'b': nid[e['b']], 'c': [[round(v, 2) for v in q] for q in e['c']], 'w': e['road']['w'], 'l': e['road']['lanes'], 'o': e['road']['oneway'], 'k': e['road']['cls'], 'e': len(e['road']['est']), **({'t': 1} if e['id'] in tid else {}), **({'n': e['road']['tags']['name']} if 'name' in e['road']['tags'] else {}), **({'s': int(''.join(c for c in e['road']['tags']['maxspeed'] if c.isdigit()) or 0)} if e['road']['tags'].get('maxspeed', '')[:2].isdigit() else {})} for e in S.edges],
@@ -223,7 +225,27 @@ def main():
           'green': [[round(v, 1) for c in shapely.simplify(p, 1).exterior.coords for v in c] for g in ('grass', 'wood', 'pitch') for p in shapely.get_parts(S.take[g]) if p.area > 60], 'water': [[round(v, 1) for c in p.exterior.coords for v in c] for p in shapely.get_parts(S.take['water']) if p.geom_type == 'Polygon'], 'lm': {k: v for k, v in bl.LM.items()}}
     z = gzip.compress(json.dumps(MJ, ensure_ascii=False, separators=(',', ':')).encode(), 7, mtime=0); (OUT / 'map.json.gz').write_bytes(z)
     st = {'bo\'laklar': len(idx), 'hajm_MB': round((tot + len(z)) / 1e6, 2), 'yer_uchburchak': ntri, 'bino_uchburchak': sum(len(b['M'].i) // 3 for b in B), 'detal_uchburchak': sum(len(b['D'].i) // 3 for b in B), 'devor_kolliziya': wall_n, 'buyumlar': {k: len(v) for k, v in pr.items()}, 'daraxt_haqiqiy': len(put) - est, 'daraxt_taxminiy': est, 'joylashmagan_belgilar': lost, 'zebra': len(S.zebra), 'svetofor': len(S.signals), 'tunnel': [[t['ids'], t['name'], 'uzunligi', round(t['t'][1] - t['t'][0]), 'yopiq', round(float(t['cov'].mean() * t['s'][-1])), 'nishab_%', t['grade']] for t in S.tun], 'kanal_m2': round(S.take['canal'].area), 'yol_bino_toqnashuvi': len(S.conf), 'olinmagan_ML_bino': len(P['dropped_ml']), 'balandlik_manbai': collections.Counter(b['hs'] for b in B)}
-    (ROOT / 'docs/xarita-qurish.json').write_text(json.dumps({**st, 'toqnashuvlar': S.conf, 'olinmagan_ML_binolar': P['dropped_ml'], 'yol_oqi_devorga_1.5m_dan_yaqin': srcc}, ensure_ascii=False, indent=1), encoding='utf8'); print(json.dumps(st, ensure_ascii=False)); print('jami', round(time.time() - t0), 's')
+    (ROOT / 'docs/xarita-qurish.json').write_text(json.dumps({**st, 'toqnashuvlar': S.conf, 'olinmagan_ML_binolar': P['dropped_ml'], 'yol_oqi_devorga_2.2m_dan_yaqin': srcc, 'tunnel_emas_darvozaxona_deb_olingan': S.passages}, ensure_ascii=False, indent=1), encoding='utf8'); print(json.dumps(st, ensure_ascii=False)); print('jami', round(time.time() - t0), 's')
+def _init(T): global _T; _T = T
+def cell_mesh(job):
+    """bitta bo'lakdagi bitta qatlam -> TIN bo'yicha kesilgan uchburchaklar"""
+    tx, tz, a, lay, dy = job; T = _T; out = []
+    for sx in range(5):
+        b1 = shapely.clip_by_rect(a, tx * TS + sx * 50, tz * TS, tx * TS + sx * 50 + 50, (tz + 1) * TS)
+        for sz in range(5):
+            b = shapely.clip_by_rect(b1, tx * TS + sx * 50, tz * TS + sz * 50, tx * TS + sx * 50 + 50, tz * TS + sz * 50 + 50) if not b1.is_empty else b1
+            if b.is_empty: continue
+            fc = []
+            for i in range(4):
+                for j in range(4): x, z = tx * TS + sx * 50 + i * C, tz * TS + sz * 50 + j * C; fc += [Polygon([(x, z), (x + C, z), (x + C, z + C)]), Polygon([(x, z), (x + C, z + C), (x, z + C)])]
+            shapely.prepare(b); f = np.array(fc); f = f[shapely.intersects(b, f)]
+            if not len(f): continue
+            full = shapely.contains(b, f); part = f[~full]; ps = list(f[full]) + [p for p in shapely.get_parts(shapely.intersection(b, part)) if p.geom_type == 'Polygon' and p.area > 1e-4]
+            for p in ps:
+                pts, tr = bl.tri(p)
+                if not pts: continue
+                A = np.array(pts); cx, cz = p.representative_point().coords[0]; h = plane(T, cx, cz, A); out.append(([(A[n, 0], h[n] + dy, A[n, 1]) for n in range(len(A))], [v for t in tr for v in t]))
+    return out
 def surfaces_cached():
     """yuzalar bosqichi sekin: kirish fayllari va kod o'zgarmagan bo'lsa keshdan olinadi"""
     import hashlib, pickle
