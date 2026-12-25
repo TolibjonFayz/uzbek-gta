@@ -16,7 +16,7 @@ def tile_of(x, z): return math.floor(x / TILE), math.floor(z / TILE)     # bo'la
 
 def area_ll():
     """quriladigan hudud: config.areas to'rtburchaklari birlashmasi (lon, lat). 'pilot' — faqat yuklash/ko'rish uchun umumiy chegara"""
-    g = shapely.union_all([shapely.box(a['west'], a['south'], a['east'], a['north']) for a in CFG['areas'].values()]); assert g.geom_type == 'Polygon', 'hududlar ulanmagan'; return g
+    g = shapely.union_all([shapely.box(a['west'], a['south'], a['east'], a['north']) for a in CFG['areas'].values()]); assert g.geom_type == 'Polygon', 'hududlar ulanmagan'; assert not g.interiors, f'hududda teshik bor: {[tuple(round(v, 4) for v in r.bounds) for r in g.interiors]}'; return g
 
 def view(m=8):
     """2D rasmlar chegarasi (o'yin metri): x0, z0, x1, z1"""

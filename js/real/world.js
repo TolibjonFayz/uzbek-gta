@@ -1,7 +1,7 @@
 // ============ Haqiqiy Toshkent (pilot): assets/map bo'laklarini oqimda yuklash, relyef, to'qnashuv, buyumlar ============
 // Hammasi tools/mapgen/build3d.py natijasidan. O'yin ichida hech narsa o'ylab topilmaydi.
 (function () {
-  var RX = G.RX = G.RX || {}, M = null, scene = null, tiles = {}, V = 32, LOAD = G.IS_TOUCH ? 520 : 950, DROP = G.IS_TOUCH ? 760 : 1250, DET = G.IS_TOUCH ? 110 : 190; G.REAL = true;
+  var RX = G.RX = G.RX || {}, M = null, scene = null, tiles = {}, V = 41, LOAD = G.IS_TOUCH ? 520 : 950, DROP = G.IS_TOUCH ? 760 : 1250, DET = G.IS_TOUCH ? 110 : 190; G.REAL = true;
   function gz(url, type) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip')))[type](); }); }
   RX.ready = gz('assets/map/map.json.gz?v=' + V, 'json').then(function (j) { M = RX.map = j; return gz('assets/map/ter.bin.gz?v=' + V, 'arrayBuffer'); }).then(prep); RX.gz = gz; RX.V = V;
   var wmr = G.whenModelsReady; G.whenModelsReady = function (cb) { wmr(function () { RX.ready.then(function () { return Promise.all(near(0, 0, 420).map(fetchTile)); }).then(cb).catch(function (e) { console.error('[xarita]', e); if (G.onLoadError) G.onLoadError(function () { location.reload(); }); }); }); };
@@ -15,24 +15,51 @@
   // bordyur: 0.5 m katak markazlari orasida bichiziqli — zinapoya emas, silliq chiqish
   function curb(x, z) { var u = x / 0.5 - 0.5, v = z / 0.5 - 0.5, i = Math.floor(u), j = Math.floor(v); u -= i; v -= j; var f = function (a, b) { var r = ras(a, b); return r === 1 || r === 2 ? 0 : r === 9 ? -0.2 : r === 10 ? -14 : 1; }, a = f(i, j), b = f(i + 1, j), c = f(i, j + 1), d = f(i + 1, j + 1); if (a === b && a === c && a === d) return a * M.curb; return ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v) * M.curb; }
   // --- yer osti yo'llari: chuqurlik profili bo'yicha ikkinchi sath. y berilsa — shu balandlikka mos qavat tanlanadi ---
-  var TG = null, TC = 12, uo = { y: 0, open: false, gx: 0, gz: 0 }; function tunGrid() { TG = {}; (M.tun || []).forEach(function (t) { for (var i = 1; i < t.c.length; i++) { var a = t.c[i - 1], b = t.c[i], r = t.w / 2 + 0.5; if (a[2] < 0.02 && b[2] < 0.02) continue; for (var u = Math.floor((Math.min(a[0], b[0]) - r) / TC); u <= Math.floor((Math.max(a[0], b[0]) + r) / TC); u++) for (var v = Math.floor((Math.min(a[1], b[1]) - r) / TC); v <= Math.floor((Math.max(a[1], b[1]) + r) / TC); v++) (TG[u * 100003 + v] || (TG[u * 100003 + v] = [])).push([a, b, t.w / 2 + 0.3]); } }); }
-  function under(x, z) { if (!TG) tunGrid(); var l = TG[Math.floor(x / TC) * 100003 + Math.floor(z / TC)]; if (!l) return null; var best = 1e9, ok = false; for (var i = 0; i < l.length; i++) { var a = l[i][0], b = l[i][1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / L2; var L = Math.sqrt(L2), ov = Math.max(0, -t, t - 1) * L; if (ov > ((t < 0 ? a[2] : b[2]) > 1 ? l[i][2] : 0.12 * L)) continue; var o = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / L; if (o > l[i][2] || o + Math.max(0, -t, t - 1) * L >= best) continue; best = o + Math.max(0, -t, t - 1) * L; var tc = Math.max(0, Math.min(1, t)), cx = a[0] + dx * tc, cz = a[1] + dz * tc, da = a[2], db = b[2], ya = ter(a[0], a[1]) - da, yb = ter(b[0], b[1]) - db; ok = true; uo.y = ya + (yb - ya) * tc; uo.open = !(a[3] && b[3]); uo.gx = (yb - ya) * dx / L2; uo.gz = (yb - ya) * dz / L2; } return ok ? uo : null; }
+  var TG = null, TC = 12, uo = { y: 0, open: false, gx: 0, gz: 0 }; function tunGrid() { TG = {}; (M.tun || []).forEach(function (t) { for (var i = 1; i < t.c.length; i++) { var a = t.c[i - 1], b = t.c[i], r = t.w / 2 + 0.5; if (Math.abs(a[2]) < 0.02 && Math.abs(b[2]) < 0.02) continue; for (var u = Math.floor((Math.min(a[0], b[0]) - r) / TC); u <= Math.floor((Math.max(a[0], b[0]) + r) / TC); u++) for (var v = Math.floor((Math.min(a[1], b[1]) - r) / TC); v <= Math.floor((Math.max(a[1], b[1]) + r) / TC); v++) (TG[u * 100003 + v] || (TG[u * 100003 + v] = [])).push([a, b, t.w / 2 + 0.3]); } }); }
+  // ko'p qavatli yo'l: tunnel (d > 0) va ko'prik (d < 0). qy — so'rovchining balandligi: undan pastdagi eng yuqori sath tanlanadi.
+  // qy berilmasa — faqat yerni almashtirgan ochiq joylar (tunnel o'ymasi, yopiq rampa). null = oddiy yer
+  function under(x, z, qy, tol) {
+    if (!TG) tunGrid(); var l = TG[Math.floor(x / TC) * 100003 + Math.floor(z / TC)]; if (!l) return null;
+    var g = ter(x, z), has = false, sy = 0, sb = 1e9, i, open = false, lim = qy === undefined ? 1e9 : qy + (tol || 0.45), top = -1e9, bot = 1e9, oext = false, cin = false;
+    for (var pass = 0; pass < 2; pass++) {
+      for (i = 0; i < l.length; i++) {
+        var a = l[i][0], b = l[i][1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / L2, L = Math.sqrt(L2), ov = Math.max(0, -t, t - 1) * L; if (ov > (Math.abs(t < 0 ? a[2] : b[2]) > 1 ? l[i][2] : 0.12 * L)) continue;
+        var o = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / L; if (o > l[i][2]) continue; o += ov;
+        var tc = Math.max(0, Math.min(1, t)), ya = ter(a[0], a[1]) - a[2], yb = ter(b[0], b[1]) - b[2], y = ya + (yb - ya) * tc, op = !(a[3] && b[3]), inn = ov <= 0.12 * L;
+        if (pass === 0) { has = true; if (op) { if (inn) open = true; else oext = true; } else if (inn) cin = true; if (qy === undefined && !op) continue; if (y <= lim && y > top) top = y; if (y < bot) bot = y; continue; }
+        if (qy === undefined && !op || Math.abs(y - sy) > 0.8 || o >= sb) continue;
+        sb = o; uo.y = y; uo.open = op; uo.gx = (yb - ya) * dx / L2; uo.gz = (yb - ya) * dz / L2;
+      }
+      if (pass === 0 && oext && !cin) open = true;                 // ochiq qismning burchak davomi yopiq qism ustidagi yerni yo'q qilmasin
+      if (!has || qy === undefined && !open) return null;
+      if (pass === 0) { if (!open) { if (g <= lim && g > top || g > lim && top < -1e8 && g < bot) return null; } sy = top > -1e8 ? top : bot; }
+    }
+    return sb < 1e9 ? uo : null;
+  }
   RX.under = under;
-  G.groundY = function (x, z, y) { var u = under(x, z); if (u && (u.open || (y !== undefined && y < ter(x, z) - 1.6))) return u.y; return ter(x, z) + curb(x, z); };
+  G.groundY = function (x, z, y) { var u = under(x, z, y, 1.4); return u ? u.y : ter(x, z) + curb(x, z); };
+  // yo'l bo'lagining sathi uchun boshlang'ich balandlik: tunnel — eng past, ko'prik — eng yuqori, oddiy yo'l — yer
+  // ko'p qavatli chorrahada qaysi qavat ekani yo'l ID si bo'yicha aniqlanadi
+  var DK = null; RX.hint = function (e, x, z) {
+    if (!e || !e.t) return ter(x, z) + 0.6; if (e.t === 1) return -999;
+    if (!DK) { DK = {}; (M.tun || []).forEach(function (t) { if (t.b) (DK[t.i[0]] || (DK[t.i[0]] = [])).push(t.c); }); }
+    var l = DK[e.i], best = 25, y = ter(x, z); if (l) for (var k = 0; k < l.length; k++) for (var c = l[k], i = 1; i < c.length; i++) { var a = c[i - 1], b = c[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), o = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (o < best) { best = o; y = ter(a[0], a[1]) - a[2] + (ter(b[0], b[1]) - b[2] - ter(a[0], a[1]) + a[2]) * t; } }
+    return y + 0.6;
+  };
   RX.ter = ter; RX.fetchTile = function (t) { return fetchTile(t); };
 
   // --- fizika dunyosi ---
   var SURF = [3, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0];
   G.realPhys = function () {
     var P = G.Phys, W = new P.World('asphalt'); RX.W = W; W.surfaceFn = function (x, z) { return SURF[RX.cell(x, z)] || 0; };
-    W.heightFn = function (x, z, h, qy) { var u = under(x, z); h.under = false; if (u && (u.open || qy < ter(x, z) - 0.9)) { var ul = 1 / Math.sqrt(1 + u.gx * u.gx + u.gz * u.gz); h.nx = -u.gx * ul; h.ny = ul; h.nz = -u.gz * ul; h.under = true; return u.y; } var y = ter(x, z), a = gn.x, b = gn.z, c = curb(x, z); if (c !== 0 && c !== M.curb) { a += (curb(x + 0.1, z) - curb(x - 0.1, z)) * 5; b += (curb(x, z + 0.1) - curb(x, z - 0.1)) * 5; } var l = 1 / Math.sqrt(1 + a * a + b * b); h.nx = -a * l; h.ny = l; h.nz = -b * l; return y + c; };
+    W.heightFn = function (x, z, h, qy) { var u = under(x, z, qy, 0.45); h.under = false; if (u) { var ul = 1 / Math.sqrt(1 + u.gx * u.gx + u.gz * u.gz); h.nx = -u.gx * ul; h.ny = ul; h.nz = -u.gz * ul; h.under = true; return u.y; } var y = ter(x, z), a = gn.x, b = gn.z, c = curb(x, z); if (c !== 0 && c !== M.curb) { a += (curb(x + 0.1, z) - curb(x - 0.1, z)) * 5; b += (curb(x, z + 0.1) - curb(x, z - 0.1)) * 5; } var l = 1 / Math.sqrt(1 + a * a + b * b); h.nx = -a * l; h.ny = l; h.nz = -b * l; return y + c; };
     Object.keys(tiles).forEach(function (k) { addWalls(tiles[k]); }); poles(W); return W;
   };
   function addWalls(t) { if (!RX.W || t.inW || !t.walls) return; t.inW = true; t.wb = t.walls.map(function (q) { return RX.W.addBox({ x: q[0], y: q[4] + q[5] / 2, z: q[1], hx: q[2] + 0.04, hy: q[5] / 2, hz: 0.12, yaw: q[3], wall: true, tag: 'w' + q[6] }); }); ['chinor', 'terak', 'tut', 'orik', 'archa'].forEach(function (k) { (t.h.props[k] || []).forEach(function (p) { t.wb.push(RX.W.addBox({ x: p[0], y: p[2] + 1.5, z: p[1], hx: 0.2, hy: 1.6, hz: 0.2, wall: true, tag: 'tree' })); }); }); }
-  function poles(W) { M.signals.forEach(function (p) { W.addBox({ x: p.x, y: ter(p.x, p.z) + 2, z: p.z, hx: 0.12, hy: 2, hz: 0.12, wall: true, tag: 'pole' }); }); }
+  function poles(W) { M.signals.forEach(function (p) { W.addBox({ x: p.x, y: ter(p.x, p.z) + (p.h || 0) + 2, z: p.z, hx: 0.12, hy: 2, hz: 0.12, wall: true, tag: 'pole' }); }); }
   // piyoda, militsiya va urilgan mashinalar uchun ham aynan shu devorlar
-  G.resolveCircleVsColliders = function (x, z, r) {
-    var W = G.Phys.cityWorld(), gy = ter(x, z) + 0.5; for (var it = 0; it < 2; it++) { var l = W.cell(x, z); for (var k = 0; k < l.length; k++) { var b = W.boxes[l[k]]; if (!b.wall || b.off || gy > b.y + b.hy) continue; var R = b.R, dx = x - b.x, dz = z - b.z, a = R[0] * dx + R[2] * dz, e = R[6] * dx + R[8] * dz, qa = Math.max(-b.hx, Math.min(b.hx, a)), qe = Math.max(-b.hz, Math.min(b.hz, e)), ua = a - qa, ue = e - qe, d2 = ua * ua + ue * ue; if (d2 >= r * r) continue; var L = Math.sqrt(d2), p; if (L > 1e-5) { p = (r - L) / L; } else { ua = 0; ue = e < 0 ? -1 : 1; p = r + b.hz - Math.abs(e); } x += (R[0] * ua + R[6] * ue) * p; z += (R[2] * ua + R[8] * ue) * p; } } return { x: x, z: z }; };
+  G.resolveCircleVsColliders = function (x, z, r, y) {
+    var W = G.Phys.cityWorld(), gy = (y === undefined ? ter(x, z) : y) + 0.5; for (var it = 0; it < 2; it++) { var l = W.cell(x, z); for (var k = 0; k < l.length; k++) { var b = W.boxes[l[k]]; if (!b.wall || b.off || gy > b.y + b.hy || b.y - b.hy > gy + 1.6) continue; var R = b.R, dx = x - b.x, dz = z - b.z, a = R[0] * dx + R[2] * dz, e = R[6] * dx + R[8] * dz, qa = Math.max(-b.hx, Math.min(b.hx, a)), qe = Math.max(-b.hz, Math.min(b.hz, e)), ua = a - qa, ue = e - qe, d2 = ua * ua + ue * ue; if (d2 >= r * r) continue; var L = Math.sqrt(d2), p; if (L > 1e-5) { p = (r - L) / L; } else { ua = 0; ue = e < 0 ? -1 : 1; p = r + b.hz - Math.abs(e); } x += (R[0] * ua + R[6] * ue) * p; z += (R[2] * ua + R[8] * ue) * p; } } return { x: x, z: z }; };
 
   // --- bo'laklar ---
   function near(x, z, r) { return M.tiles.filter(function (t) { var cx = (t[0] + 0.5) * M.tile, cz = (t[1] + 0.5) * M.tile, dx = Math.max(0, Math.abs(x - cx) - M.tile / 2), dz = Math.max(0, Math.abs(z - cz) - M.tile / 2); return dx * dx + dz * dz < r * r; }); }
@@ -81,7 +108,7 @@
     var cv = document.createElement('canvas'); cv.width = cv.height = 64; var c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,212,150,.62)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); RX.lampMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
     var m = new THREE.Matrix4(); lampSync();
     // tunnel chiroqlari: kunduzi ham yoniq (yo'lda yorug' dog' + shiftda chiroq)
-    var tl = []; (M.tun || []).forEach(function (t) { var last = -99, s0 = 0; for (var i = 1; i < t.c.length; i++) { var a = t.c[i - 1], b = t.c[i]; s0 += Math.hypot(b[0] - a[0], b[1] - a[1]); if (!b[3] || s0 - last < 11) continue; last = s0; tl.push([b[0], b[1], ter(b[0], b[1]) - b[2], t.w]); } });
+    var tl = []; (M.tun || []).forEach(function (t) { var last = -99, s0 = 0; for (var i = 1; i < t.c.length; i++) { var a = t.c[i - 1], b = t.c[i]; s0 += Math.hypot(b[0] - a[0], b[1] - a[1]); if (t.b || !b[3] || s0 - last < 11) continue; last = s0; tl.push([b[0], b[1], ter(b[0], b[1]) - b[2], t.w]); } });
     if (tl.length) { var tp = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: RX.lampMat.map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), tl.length), tb = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 0.06, 0.3), new THREE.MeshBasicMaterial({ color: 0xfff3d0 }), tl.length); tl.forEach(function (p, i) { m.makeScale(17, 1, 17); m.setPosition(p[0], p[2] + 0.06, p[1]); tp.setMatrixAt(i, m); m.makeTranslation(p[0], ter(p[0], p[1]) - 0.96, p[1]); tb.setMatrixAt(i, m); }); tp.frustumCulled = tb.frustumCulled = false; s.add(tp, tb); }
     var ic = { hotel: 'O' }, y; M.lmp.forEach(function (q) { G.landmarks.push({ x: q[1], z: q[2], name: q[0], r: 55, color: '#c8a24a', id: q[3] }); }); G.landmarks.push({ x: 0, z: 0, name: 'Amir Temur xiyoboni', r: 120, color: '#4d8a42' });
     var mn = {}; M.metro.forEach(function (p) { if (!p[2] || mn[p[2]]) return; mn[p[2]] = 1; G.landmarks.push({ x: p[0], z: p[1], name: 'Metro ' + p[2], r: 16, color: '#1650c8' }); }); Object.keys({}).length;

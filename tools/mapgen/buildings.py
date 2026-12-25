@@ -90,7 +90,7 @@ class Rows:
     def np(s): q = np.frombuffer(s.a, dtype=s.a.typecode) if len(s.a) else np.zeros(0, s.a.typecode); return q if s.k == 1 else q.reshape(-1, s.k)
 class Mesh:
     __slots__ = ('v', 'n', 'uv', 'c', 'i')
-    def __init__(s): s.v, s.n, s.uv, s.c, s.i = Rows('d', 3), Rows('d', 4), Rows('d', 2), Rows('B', 4), Rows('I', 1)
+    def __init__(s): s.v, s.n, s.uv, s.c, s.i = Rows('f', 3), Rows('f', 4), Rows('f', 2), Rows('B', 4), Rows('I', 1)
     def quad(s, p, n, uv, col, lay, flag=0):
         k = len(s.v); s.v += p; s.n += [(*n, flag)] * 4; s.uv += uv; s.c += [(*col, lay)] * 4; s.i += [k, k + 1, k + 2, k, k + 2, k + 3]
     def tris(s, pts, tri, y, up, col, lay, sc=.25, flag=0):
@@ -170,18 +170,25 @@ def dome(M, cx, cz, R, y, rise, col, lay, flag=0, seg=40, rows=10):
     for j in range(rows):
         for i in range(seg): a = k + j * (seg + 1) + i; M.i += [a, a + seg + 1, a + seg + 2, a, a + seg + 2, a + 1]
 
-def make(S, T, skip=()):
-    """-> har bino: dict(id, main Mesh, detail Mesh, ma'lumot)"""
-    H = heights(S); SY = styles(S, H); parts = collections.defaultdict(list); out = []; arch = collections.defaultdict(list)
-    for q in sf.P['parts']:
-        if q['of']: parts[q['of']].append(q)
-    for k, g, _ in S.arch: arch[k].append(g)
-    # manbada ustma-ust chizilgan binolar (poydevor + minora): pastrog'i 6 sm ichkariga — devorlar bir tekislikda miltillamasin
-    ids = [b['id'] for b in sf.P['buildings']]; gg = [S.B[i] for i in ids]; bt = STRtree(gg); inset = set()
-    for a, c in zip(*bt.query(gg, predicate='intersects')):
-        if a < c and shapely.intersection(gg[a], gg[c]).area > .3 * min(gg[a].area, gg[c].area): inset.add(ids[a] if (H[ids[a]][0], gg[a].area) < (H[ids[c]][0], gg[c].area) else ids[c])
-    for b in sf.P['buildings']:
-        i, t = b['id'], b['tags']; g = S.B[i]; h, l, src = H[i]; s = SY[i]; g = g.buffer(-.06, join_style='mitre') if i in inset else g
+_T = None                                                                          # yordamchi jarayonda relyef (build3d._init o'rnatadi)
+def wall_rows(line, y, h, kind, seg=40):
+    """to'qnashuv devorlari: [x, z, yarim uzunlik, burilish, y, balandlik, tur]"""
+    out = []
+    for l in shapely.get_parts(line):
+        if l.geom_type != 'LineString': continue
+        c = list(l.simplify(.12).coords)
+        for a, b in zip(c, c[1:]):
+            n = max(1, math.ceil(math.dist(a, b) / seg))
+            for k in range(n):
+                p = (a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); q = (a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n); L = math.dist(p, q)
+                if L >= .08: out.append([round((p[0] + q[0]) / 2, 2), round((p[1] + q[1]) / 2, 2), round(L / 2, 2), round(math.atan2(q[1] - p[1], q[0] - p[0]), 4), round(y, 2), round(h, 2), kind])
+    return out
+def many(js): return [one(*j) for j in js]
+def one(b_, g_, H_, s_, parts_, arch_, carve_):
+    """bitta bino: boshqalariga bog'liq emas, shuning uchun alohida jarayonda"""
+    T = _T; i = b_['id']; parts = {i: parts_}; arch = {i: arch_} if arch_ else {}; out = []; skip = ()
+    for b, g, (h, l, src), s in [(b_, g_, H_, s_)]:
+        t = b['tags']
         if i in LM: s.update(style=LM[i]['style'], col=tuple(LM[i]['col']), shop=False); l = LM[i].get('l', l)
         if t.get('building') == 'stadium' and i not in LM: l = max(2, round(h / 7))
         fl = 1 if src == 'est' else 0; M, D = Mesh(), Mesh(); ex = np.array([c for p in shapely.get_parts(g) if p.geom_type == 'Polygon' for c in p.exterior.coords]); y0 = float(T.H(ex[:, 0], ex[:, 1]).min()) + .12; rec = dict(id=i, src=b['src'], h=round(h, 2), l=l, hs=src, style=s['style'], name=t.get('name', ''), y=round(y0, 2), M=M, D=D, g=g, lm=i in skip); out.append(rec)
@@ -261,4 +268,24 @@ def make(S, T, skip=()):
                 if t.get('roof:shape') in ('dome', 'onion') and not pp:             # manbada gumbaz: qavatlar (devor) ustida; ko'tarilishi teg bo'lmasa taxminiy
                     mic = shapely.maximum_inscribed_circle(body); R = mic.length; c = Point(mic.coords[0]); R = min(math.sqrt(body.area / math.pi) * .985, R * 1.02); rh = num(t, 'roof:height') or R * .36
                     dome(M, c.x, c.y, R, y0 + h, rh, color(t.get('roof:colour')) or (64, 140, 158), ST['tile'], fl); rec['h'] = round(h + rh, 2)
-    return out
+    rec = out[0]; rec['walls'] = []
+    if not rec.get('open'):
+        for p in shapely.get_parts(rec['g']):
+            if p.geom_type == 'Polygon':
+                for r in [p.exterior, *p.interiors]: ln = LineString(r.coords); rec['walls'] += wall_rows(diff(ln, shapely.union_all(carve_)) if carve_ else ln, rec['y'] - .5, rec['h'] + .5, 1)
+    return rec
+
+def make(S, ap, at, ex):
+    """-> har bino: dict(id, main Mesh, detail Mesh, ma'lumot)"""
+    H = heights(S); SY = styles(S, H); parts = collections.defaultdict(list); arch = collections.defaultdict(list)
+    for q in sf.P['parts']:
+        if q['of']: parts[q['of']].append(q)
+    for k, g, _ in S.arch: arch[k].append(g)
+    # manbada ustma-ust chizilgan binolar (poydevor + minora): pastrog'i 6 sm ichkariga — devorlar bir tekislikda miltillamasin
+    ids = [b['id'] for b in sf.P['buildings']]; gg = [S.B[i] for i in ids]; bt = STRtree(gg); inset = set()
+    for a, c in zip(*bt.query(gg, predicate='intersects')):
+        if a < c and shapely.intersection(gg[a], gg[c]).area > .3 * min(gg[a].area, gg[c].area): inset.add(ids[a] if (H[ids[a]][0], gg[a].area) < (H[ids[c]][0], gg[c].area) else ids[c])
+    js = []
+    for b in sf.P['buildings']:
+        i = b['id']; g = S.B[i]; g = g.buffer(-.06, join_style='mitre') if i in inset else g; js.append((dict(id=i, tags=b['tags'], src=b['src']), g, H[i], SY[i], parts.get(i, []), arch.get(i), [ap[k] for k in at.query(g, predicate='intersects')]))
+    return itertools.chain.from_iterable(ex.map(many, [js[k:k + 120] for k in range(0, len(js), 120)]))

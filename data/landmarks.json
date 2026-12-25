@@ -393,5 +393,65 @@
    208
   ],
   "photo": false
+ },
+ "w150186707": {
+  "label": "Ecobozor",
+  "style": "glass2",
+  "col": [
+   196,
+   206,
+   200
+  ],
+  "photo": false
+ },
+ "r2317149": {
+  "label": "Shayx Zayniddin jome masjidi",
+  "style": "blank",
+  "col": [
+   214,
+   190,
+   148
+  ],
+  "photo": false
+ },
+ "w1211186618": {
+  "label": "Tepamasjid jome masjidi",
+  "style": "blank",
+  "col": [
+   216,
+   196,
+   156
+  ],
+  "photo": false
+ },
+ "w466841435": {
+  "label": "Islomobod masjidi",
+  "style": "blank",
+  "col": [
+   212,
+   188,
+   146
+  ],
+  "photo": false
+ },
+ "w1080191656": {
+  "label": "Geologiya muzeyi",
+  "style": "public",
+  "col": [
+   220,
+   212,
+   196
+  ],
+  "photo": false
+ },
+ "w58888812": {
+  "label": "Qurolli Kuchlar muzeyi",
+  "style": "public",
+  "col": [
+   214,
+   206,
+   186
+  ],
+  "photo": false
  }
 }

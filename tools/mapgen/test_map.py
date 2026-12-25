@@ -24,7 +24,7 @@ for tx, tz, _ in M['tiles']:
     h = pack.read_tile((A / f't_{tx}_{tz}.bin').read_bytes()); ox, oz = (tx + .5) * geo.TILE, (tz + .5) * geo.TILE
     arr = lambda k, m: (h[k]['pos'] / 100 + [ox, h['oy'], oz], h[k]['col'], h[k]['idx'].reshape(-1, 3))
     if 'G' in h:
-        p, c, i = arr('G', 0); f = i[c[i[:, 0], 3] == 0]; yy = p[f][:, :, 1].mean(1); cc = p[f][:, :, [0, 2]].mean(1); roadT.append(p[f][:, :, [0, 2]]); deepT.append(yy < ground(cc[:, 0], cc[:, 1]) - .4); G[(tx, tz)] = (p, c, i)
+        p, c, i = arr('G', 0); f = i[c[i[:, 0], 3] == 0]; yy = p[f][:, :, 1].mean(1); cc = p[f][:, :, [0, 2]].mean(1); roadT.append(p[f][:, :, [0, 2]]); deepT.append((yy < ground(cc[:, 0], cc[:, 1]) - .4) | (yy > ground(cc[:, 0], cc[:, 1]) + 2.5)); G[(tx, tz)] = (p, c, i)
     if 'M' in h:
         p, c, i = arr('M', 0); nr = h['M']['nrm']
         for bid, s, k in h['ids']: foot[bid] = (p[s:s + k], nr[s:s + k], i[(i[:, 0] >= s) & (i[:, 0] < s + k)] - s)
@@ -40,7 +40,7 @@ if PART == '1':
         for s in np.arange(0, L.length + .01, 2.0):
             q = L.interpolate(s); p = g.interpolate(g.project(q)) if g.geom_type == 'LineString' else shapely.shortest_line(q, g).coords[1]; p = p if isinstance(p, tuple) else p.coords[0]; lo, la = geo.to_ll(*p); lo2, la2 = geo.to_ll(q.x, q.y); err.append(geo.GEOD.inv(lo, la, lo2, la2)[2]); samp.append((q.x, q.y))
     err = np.array(err); ck("1a. Yo'l o'qi xatosi (95% < 1 m)", np.percentile(err, 95) < 1, f'{len(err)} nuqta: o\'rtacha {err.mean()*100:.2f} sm, 95% {np.percentile(err,95)*100:.2f} sm, eng katta {err.max()*100:.1f} sm')
-    sp = shapely.points(np.array(samp)); hit = np.zeros(len(sp), bool); hit[np.unique(rt.query(sp, predicate='dwithin', distance=.05)[0])] = True; miss = np.array(samp)[~hit]; ck("1b. Yo'l o'qi haqiqatan asfalt yuzasida (o'yin meshi)", hit.mean() > .99, f'{hit.mean()*100:.2f}% nuqta asfaltda; {len(miss)} tasi yo\'q')
+    sp = shapely.points(np.array(samp)); hit = np.zeros(len(sp), bool); hit[np.unique(rt.query(sp, predicate='dwithin', distance=.05)[0])] = True; miss = np.array(samp)[~hit]; ck("1b. Yo'l o'qi haqiqatan asfalt yuzasida (o'yin meshi)", hit.mean() > .9999, f'{hit.mean()*100:.2f}% nuqta asfaltda; {len(miss)} tasi yo\'q')
 # 2. bino konturi (devor poydevoridan tiklangan)
 S = {}; ring = lambda c: [geo.to_game(n[1], n[2]) for n in c]
 for x in PJ['buildings']: S[x['id']] = shapely.make_valid(MultiPolygon([Polygon(q[0], q[1:]) for q in x['p']]))
@@ -61,11 +61,12 @@ if PART == '2':
         for q in range(0, len(p) - 3):                                           # devor to'rtburchagi: pastki qirra
             if hz[q] and hz[q + 3] and abs(p[q, 0] - p[q + 1, 0]) < .011 and abs(p[q, 2] - p[q + 1, 2]) < .011 and p[q + 1, 1] > p[q, 1] and abs(p[q + 2, 0] - p[q + 3, 0]) < .011 and p[q + 2, 1] > p[q + 3, 1] and (p[q, [0, 2]] != p[q + 3, [0, 2]]).any(): seg.append(LineString([p[q, [0, 2]], p[q + 3, [0, 2]]]))
         if not seg: continue
-        fc = []
+        up = i[nr[i[:, 0], 1] > 20]; tr = shapely.polygons(p[up][:, :, [0, 2]]) if len(up) else np.array([]); tt = STRtree(tr[shapely.area(tr) > 1e-4]) if len(tr) else None; iou[k] = 0
+        ends = shapely.points(np.unique(np.round(np.concatenate([np.array(l.coords) for l in seg]), 3), axis=0)); et = STRtree(ends); seg += [LineString([ends[a_], ends[b_]]) for a_, b_ in zip(*et.query(ends, predicate='dwithin', distance=.03)) if a_ < b_]      # manbadagi 1-3 sm li mikro-qirra
         for gs in (.02, .05):                                                     # manbada 1 sm li mikro-qirra bo'lsa kontur 2 sm da yopilmaydi
-            fc = fc or [f for f in polygonize(shapely.union_all(seg, grid_size=gs)) if f.area > .05]
-        up = i[nr[i[:, 0], 1] > 20]; tr = shapely.polygons(p[up][:, :, [0, 2]]) if len(up) else np.array([]); tt = STRtree(tr[shapely.area(tr) > 1e-4]) if len(tr) else None; g = shapely.union_all([f for f in fc if tt is not None and len(tt.query(f.representative_point(), predicate='intersects'))]) if fc else Polygon()
-        iou[k] = g.intersection(raw[k]).area / max(1e-6, g.union(raw[k]).area)
+            if iou[k] > .9: break
+            fc = [f for f in polygonize(shapely.union_all(seg, grid_size=gs)) if f.area > .05]; g = shapely.union_all([f for f in fc if tt is not None and len(tt.query(f.representative_point(), predicate='intersects'))]) if fc else Polygon()
+            iou[k] = max(iou[k], g.intersection(raw[k]).area / max(1e-6, g.union(raw[k]).area))
         if iou[k] < .95: low.append((k, round(iou[k], 3)))
     v = np.array(list(iou.values())); ck('2. Bino konturi IoU (o\'rtacha >= 0.95)', v.mean() >= .95 and len(v) == len(S), f'{len(v)}/{len(S)} bino, o\'rtacha {v.mean():.4f}, eng kichik {v.min():.3f}, 0.95 dan past: {len(low)} {sorted(low, key=lambda q: q[1])[:6]}'); OUT['2. Bino konturi IoU (o\'rtacha >= 0.95)']['past'] = low
 if PART == '1':
@@ -117,4 +118,25 @@ if PART == '2':
     for q in M['bld']: d.line(px(q['r']), fill=(225, 0, 0), width=2)
     for e in M['edges']: d.line(px(e['c']), fill=(225, 0, 0), width=2)
     im.save(ROOT / 'data/build/overlay_game.png')
+if PART == '1':
+    # 10. ko'priklar: manbada bridge/layer > 0 yo'l boshqa yo'l ustidan (umumiy tugunsiz) o'tgan har joyda haqiqiy oraliq
+    LV = lambda t: max(int(float(t.get('layer', 0) or 0)) if str(t.get('layer', '0')).lstrip('-').isdigit() else 0, 1 if t.get('bridge') else -9); K = [i for i in src]; LL = {i: LineString(ring(src[i]['nodes'])) for i in K}; KT = STRtree([LL[i] for i in K]); DK = collections.defaultdict(list)
+    for u in M['tun']:
+        if u.get('b'): DK[u['i'][0]].append((LineString([c[:2] for c in u['c']]), np.array([[c[2]] for c in u['c']])[:, 0]))
+    def hgt(i, p):
+        o = 0
+        for l, d in DK.get(i, ()):
+            if l.distance(p) < .3: cs = [l.project(Point(q)) for q in l.coords]; o = max(o, float(np.interp(l.project(p), cs, -d)))
+        return o
+    nb, low10, mn, flat10 = 0, [], 99, []
+    for a, b in zip(*KT.query([LL[i] for i in K], predicate='crosses')):
+        i, j = K[a], K[b]; ti, tj = src[i]['tags'], src[j]['tags']
+        if tj.get('tunnel') in ('yes', 'covered') or LV(ti) <= max(0, LV(tj)) or {n[0] for n in src[i]['nodes']} & {n[0] for n in src[j]['nodes']}: continue
+        sm = lambda q: src[q]['tags']['highway'] in ('service', 'residential', 'living_street', 'unclassified', 'road')
+        if sm(i) and sm(j) and LL[i].length < 40: flat10.append((i, j)); continue
+        for p in shapely.get_parts(LL[i].intersection(LL[j])):
+            if p.geom_type != 'Point' or not AREA.contains(p): continue
+            nb += 1; cl = hgt(i, p) - hgt(j, p) - .9; mn = min(mn, cl)
+            if cl < 4.4: low10.append((i, j, round(cl, 1)))
+    ck("91. Ko'prik ostidagi oraliq (>= 4.4 m)", not low10, f"{nb} kesishuv, eng kichik oraliq {mn:.2f} m; past: {low10[:12]}; kichik yo'llarda yerga tekis qoldirilgan: {flat10}")
 (ROOT / f'data/build/test_{PART}.json').write_text(json.dumps(OUT, ensure_ascii=False), encoding='utf8'); print('qism', PART, round(time.time() - t0), 's'); sys.exit(bad > 0)

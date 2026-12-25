@@ -6,7 +6,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point
 STEP = 3.0
 def build(P, bld, deg):
-    R = P['roads']; isT = lambda r: r['tags'].get('tunnel') in ('yes', 'covered') or (r['layer'] < 0 and r['tags'].get('tunnel') != 'building_passage'); T = [r for r in R if isT(r)]; at = collections.defaultdict(list); atT = collections.defaultdict(list)
+    R = P['roads']; isT = lambda r: r['tags'].get('tunnel') in ('yes', 'covered'); T = [r for r in R if isT(r)]; at = collections.defaultdict(list); atT = collections.defaultdict(list)
     for r in R:
         for n in (r['n'][0], r['n'][-1]): (atT if isT(r) else at)[n].append(r)
     mid = collections.Counter(n for r in R for n in r['n'][1:-1]); midT = collections.Counter(n for r in T for n in r['n'][1:-1]); used = set(); out = []
