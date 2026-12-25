@@ -249,7 +249,7 @@ window.G = window.G || {};
       var perpX = -hz, perpZ = hx;
       var frontX = car.x + hx * car.spec.len * 0.5;
       var frontZ = car.z + hz * car.spec.len * 0.5;
-      var gy = G.groundY ? G.groundY(car.x, car.z) : 0, y = gy + car.spec.noseH * 0.6 + 0.25;
+      var gy = G.groundY ? G.groundY(car.x, car.z, car.mesh.position.y) : 0, y = gy + car.spec.noseH * 0.6 + 0.25;
       var offs = car.spec.wid * 0.32;
       headL.position.set(frontX + perpX * offs, y, frontZ + perpZ * offs);
       headR.position.set(frontX - perpX * offs, y, frontZ - perpZ * offs);

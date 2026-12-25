@@ -4,7 +4,9 @@
 window.G = window.G || {};
 
 (function () {
-  var WORLD = G.MAP_WORLD || 2590;   // xarita chegarasi (±)
+  var WORLD = 2590, CX = 0, CZ = 0;   // CX, CZ: haqiqiy xaritada markaz nolda emas
+  G.onMapBounds = function () { WORLD = G.MAP_WORLD; CX = G.MAP_C[0]; CZ = G.MAP_C[1]; };
+   // xarita chegarasi (±)
   var overlay = null, cv = null, c2 = null, open = false;
 
   G.waypoint = null;                            // {x, z} — qo'lda qo'yilgan manzil
@@ -156,7 +158,7 @@ window.G = window.G || {};
 
   // ---------- KATTA XARITA ----------
   function mapToWorld(mx, my) {
-    return { x: mx / cv.width * 2 * WORLD - WORLD, z: my / cv.height * 2 * WORLD - WORLD };
+    return { x: mx / cv.width * 2 * WORLD - WORLD + CX, z: my / cv.height * 2 * WORLD - WORLD + CZ };
   }
 
   function ensureDom() {
@@ -211,8 +213,8 @@ window.G = window.G || {};
     c2.lineJoin = 'round';
     c2.lineCap = 'round';
     c2.beginPath();
-    c2.moveTo((pts[0].x + WORLD) * sc, (pts[0].z + WORLD) * sc);
-    for (var i = 1; i < pts.length; i++) c2.lineTo((pts[i].x + WORLD) * sc, (pts[i].z + WORLD) * sc);
+    c2.moveTo((pts[0].x - CX + WORLD) * sc, (pts[0].z - CZ + WORLD) * sc);
+    for (var i = 1; i < pts.length; i++) c2.lineTo((pts[i].x - CX + WORLD) * sc, (pts[i].z - CZ + WORLD) * sc);
     c2.stroke();
   }
 
@@ -220,14 +222,14 @@ window.G = window.G || {};
     if (!open || !cv) return;
     var W = cv.width;
     var sc = W / (2 * WORLD);
-    var wx = function (x) { return (x + WORLD) * sc; };
-    var wz = function (z) { return (z + WORLD) * sc; };
+    var wx = function (x) { return (x - CX + WORLD) * sc; };
+    var wz = function (z) { return (z - CZ + WORLD) * sc; };
 
     // fon
     c2.fillStyle = '#151f16';
     c2.fillRect(0, 0, W, W);
     c2.fillStyle = '#1c2a1d';
-    c2.fillRect(wx(-2500), wz(-2500), 5000 * sc, 5000 * sc);
+    if (G.RX) c2.fillRect(0, 0, W, W); else c2.fillRect(wx(-2500), wz(-2500), 5000 * sc, 5000 * sc);
 
     if (G.RX) G.RX.drawBig(c2, W, sc); else {
     // tumanlar
@@ -284,7 +286,9 @@ window.G = window.G || {};
     drawRoute(G.routes.race, 'rgba(255,140,26,0.95)', 5, sc);
 
     // diqqatga sazovor joylar
-    var br = Math.max(8, W * 0.015);
+    var br = Math.max(8, W * 0.015), used = [];      // haqiqiy xaritada yozuvlar bir-birining ustiga chiqmaydi: ostiga, ustiga, bo'lmasa faqat belgi
+    var free = function (x, y, w, h) { for (var i = 0; i < used.length; i++) { var u = used[i]; if (Math.abs(u[0] - x) < (u[2] + w) / 2 && Math.abs(u[1] - y) < (u[3] + h) / 2) return false; } used.push([x, y, w, h]); return true; };
+    if (G.RX) G.landmarks.forEach(function (L) { if (G.LANDMARK_ICONS[L.name]) used.push([wx(L.x), wz(L.z), br * 1.6, br * 1.6]); });
     G.landmarks.forEach(function (L) {
       var icon = G.LANDMARK_ICONS[L.name];
       var small = NO_LABEL[L.name];
@@ -295,8 +299,10 @@ window.G = window.G || {};
           c2.lineWidth = 3;
           c2.strokeStyle = 'rgba(10,14,10,0.85)';
           c2.fillStyle = 'rgba(255,245,220,0.95)';
-          c2.strokeText(L.name, wx(L.x), wz(L.z) + br * 1.75);
-          c2.fillText(L.name, wx(L.x), wz(L.z) + br * 1.75);
+          var lw = c2.measureText(L.name).width + 4, lh = Math.max(8, W * 0.012) + 2, lx = wx(L.x), ly = wz(L.z) + br * 1.75;
+          if (G.RX) { lx = Math.max(lw / 2 + 4, Math.min(W - lw / 2 - 4, lx)); if (!free(lx, ly, lw, lh)) { ly = wz(L.z) - br * 1.75; if (!free(lx, ly, lw, lh)) return; } }
+          c2.strokeText(L.name, lx, ly);
+          c2.fillText(L.name, lx, ly);
         }
       }
     });

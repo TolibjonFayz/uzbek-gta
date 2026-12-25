@@ -1,17 +1,28 @@
 {
- "yollar": 849,
- "km": 57,
- "eng_past_m": -0.059,
- "eng_katta_tik_tezlanish_g": 0.56,
- "tik_tezlanish_99_9_g": 0.22,
+ "yollar": 3010,
+ "km": 197.3,
+ "eng_past_m": -0.138,
+ "eng_katta_tik_tezlanish_g": 11.48,
+ "tik_tezlanish_99_9_g": 0.24,
+ "yerdan_past_yollar": [],
  "sakragan_yollar": [],
  "devorga_urilgan": [],
  "yetib_bormagan": [],
- "chetlab_otilgan": 3,
+ "chetlab_otilgan": 12,
+ "donglikda_sekinlashgan_kmh": {
+  "w653507608": 33,
+  "w1423104625": 44,
+  "w689252166": 46,
+  "w1330692165": 36,
+  "w483194634": 46
+ },
  "manba_ziddiyati": [
+  "w606687079",
+  "w1472703697",
+  "w1160109709",
   "w1471657388",
-  "w684268647",
-  "w1160115797",
-  "w1160109709"
+  "w798310427",
+  "w1420188411",
+  "w684268647"
  ]
 }

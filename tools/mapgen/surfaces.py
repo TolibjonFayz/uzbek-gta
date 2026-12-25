@@ -1,13 +1,17 @@
 """6-qadam: yo'l grafi va yer yuzasining bir-birini qoplamaydigan bo'linmasi (yo'l, trotuar, maydon, o't, suv...)."""
 import json, math, pathlib, collections
-import numpy as np, shapely
+import numpy as np, shapely, tunnels
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, MultiPolygon, box
 from shapely.ops import unary_union, substring, linemerge
 ROOT = pathlib.Path(__file__).resolve().parents[2]; P = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); GS = 0.001
-U = lambda g: shapely.union_all(list(g), grid_size=GS); diff = lambda a, b: shapely.difference(a, b, grid_size=GS); inter = lambda a, b: shapely.intersection(a, b, grid_size=GS)
+def cl(g):
+    """aralash (poligon + chiziq qoldig'i) natijadan faqat poligonlar"""
+    if g.geom_type != 'GeometryCollection': return g
+    p = [q for q in shapely.get_parts(g) if q.geom_type == 'Polygon']; return shapely.union_all(p, grid_size=GS) if p else (g if len(shapely.get_parts(g)) and all('Line' in q.geom_type for q in shapely.get_parts(g)) else Polygon())
+U = lambda g: cl(shapely.union_all([cl(q) for q in g], grid_size=GS)); diff = lambda a, b: cl(shapely.difference(cl(a), cl(b), grid_size=GS)); inter = lambda a, b: cl(shapely.intersection(cl(a), cl(b), grid_size=GS))
 def only_poly(g): return U([p for p in shapely.get_parts(g) if p.geom_type == 'Polygon']) if not g.is_empty else Polygon()
-def mk(p): return shapely.make_valid(MultiPolygon([Polygon(q[0], q[1:]) for q in p]))
+def mk(p): return only_poly(shapely.make_valid(MultiPolygon([Polygon(q[0], q[1:]) for q in p])))
 base = lambda c: c.replace('_link', ''); MAIN = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')
 
 class Surf: pass
@@ -36,6 +40,7 @@ def build():
     # chorraha burchaklari: faqat chorraha atrofida, haqiqiy birlashgan poligon ustida yumaloqlanadi (ajratkichlar yopilib ketmasin)
     for r, cond in ((7.0, lambda j: j['w'] >= 7 and j['main'] >= 3), (4.5, lambda j: j['main'] >= 2 and j['w'] < 7), (2.5, lambda j: j['main'] < 3)):
         z = U(Point(j['p']).buffer(j['w'] / 2 + r + 1.5) for j in S.junc.values() if cond(j)); road = U([road, inter(only_poly(road.buffer(r).buffer(-r)), z)])
+    S.tun = tunnels.build(P, B, None); S.cut = U([tunnels.strip_poly(t, ~t['cov'] & (t['d'] > .02), t['w'] / 2 + .35) for t in S.tun] or [Polygon()])
     # yo'l-bino to'qnashuvlari: ro'yxatga olinadi, jimgina surilmaydi. Eni TAXMINIY yo'l bino devorigacha torayadi; o'qi bino ichidan o'tsa — arka (o'tish joyi)
     S.conf = []; S.arch = []; T = STRtree(list(B.values())); keys = list(B)
     for r in roads:
@@ -47,15 +52,19 @@ def build():
             if through: S.arch.append((keys[k], inter(L.buffer(min(r['w'], 4.4) / 2, cap_style='flat'), g.buffer(0.05)), r['id']))
     allb = U(B.values()); ar = U([a[1] for a in S.arch]) if S.arch else Polygon(); S.arches = ar
     road = U([diff(road, allb), ar]); road = U(p for p in shapely.get_parts(road) if p.area > 2)
-    road = U(Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 5]) for p in shapely.get_parts(road) if p.geom_type == 'Polygon'); road = inter(shapely.simplify(road, 0.03), S.region); S.road = only_poly(road)
+    road = U(Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 5]) for p in shapely.get_parts(road) if p.geom_type == 'Polygon'); road = diff(inter(shapely.simplify(road, 0.03), S.region), S.cut); S.road = only_poly(road)
     # qismlardan iborat (ustunli, soyabonli) va ochiq binolar ostida ham yer bo'ladi
     op = {q['of'] for q in P['parts'] if q['of']} | {b['id'] for b in P['buildings'] if b['tags'].get('building') in ('roof', 'carport')}; under = only_poly(diff(U([B[k] for k in op if k in B] or [Polygon()]), S.road)); solidb = U([g for k, g in B.items() if k not in op])
-    free = diff(diff(S.region, S.road), diff(solidb, ar)); take = {}
+    free = diff(diff(diff(S.region, S.road), diff(solidb, ar)), S.cut); take = {}
     def grab(n, g):
         nonlocal free
-        a = only_poly(inter(g, free)); a = U(p for p in shapely.get_parts(a) if p.area > 0.15) if not a.is_empty else a; take[n] = a; free = only_poly(diff(free, a))
+        a = inter(g, free); a = MultiPolygon([p for p in shapely.get_parts(a) if p.geom_type == 'Polygon' and p.area > 0.15]) if not a.is_empty else Polygon(); take[n] = a; free = diff(free, a) if not a.is_empty else free
     lay = lambda f, l: U([mk(a['p']) for a in P[l] if f(a['tags']) and int(float(a['tags'].get('layer', 0) or 0)) >= 0] or [Polygon()])
-    grab('water', lay(lambda t: 1, 'water')); grab('parking', lay(lambda t: t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey'), 'plazas'))
+    # kanal va hovuzlar. Ko'prik (bridge=yes) ustida suv emas, trotuar. Faqat chiziq bo'lgan kanalning eni taxminiy
+    deck = U([LineString(r['c']).buffer(r['w'] / 2 + 2.4, cap_style='flat') for r in roads if r['tags'].get('bridge')] + [LineString(p['c']).buffer(1.6, cap_style='flat') for p in P['paths'] if p['tags'].get('bridge') and len(p['c']) > 1] or [Polygon()])
+    still = lay(lambda t: 1, 'water'); chan = U([mk(a['p']) for a in P['water'] if a['tags'].get('natural') == 'water' and not a['tags'].get('amenity') and mk(a['p']).area > 2500] + [LineString(q['c']).buffer((float(q['tags']['width']) if q['tags'].get('width', '').replace('.', '').isdigit() else 7.0 if q['cls'] == 'canal' else 2.0) / 2, cap_style='flat') for q in P['waterways'] if q['cls'] in ('canal', 'river', 'stream', 'ditch', 'drain') and not q['tags'].get('tunnel')] or [Polygon()])
+    chan = only_poly(chan); canw = [q for q in P['waterways'] if q['cls'] in ('canal', 'river', 'stream') and not q['tags'].get('tunnel')]; ct = shapely.union_all([LineString(q['c']) for q in canw]) if canw else Polygon(); chan = U([p for p in shapely.get_parts(only_poly(chan)) if p.intersects(ct) or p.area < 2500] or [Polygon()])
+    grab('canal', diff(chan, deck)); grab('water', still); grab('parking', lay(lambda t: t.get('amenity') == 'parking' and t.get('parking') not in ('underground', 'multi-storey'), 'plazas'))
     low = U([S.road, take['parking']]).buffer(0.3, join_style='mitre').buffer(-0.3, join_style='mitre'); S.low = only_poly(diff(low, diff(allb, ar)))
     free = only_poly(diff(free, S.low)); take['parking'] = only_poly(diff(S.low, S.road))
     grab('curb', diff(S.low.buffer(0.18, join_style='mitre', mitre_limit=2), S.low))
@@ -64,7 +73,7 @@ def build():
     side = U([buf[r['id']].buffer(3.4 if base(r['cls']) in ('primary', 'secondary') else 2.4 if base(r['cls']) == 'tertiary' else 1.7) for r in roads if r['cls'] != 'service']); S.side = side
     plaza = U([lay(lambda t: 'highway' in t or t.get('place') == 'square', 'plazas'), *[LineString(p['c']).buffer(3) for p in P['paths'] if p['cls'] == 'pedestrian' and p['tags'].get('tunnel') != 'yes' and len(p['c']) > 1]])
     pathp = U([LineString(p['c']).buffer(float(p['tags']['width'].split()[0]) / 2 if str(p['tags'].get('width', '')).replace('.', '').isdigit() else 1.0 if p['tags'].get('footway') != 'sidewalk' else 1.3, cap_style='flat', quad_segs=3) for p in P['paths'] if p['cls'] in ('footway', 'path', 'steps', 'cycleway') and p['tags'].get('tunnel') is None and p['tags'].get('footway') != 'crossing' and p['tags'].get('indoor') != 'yes' and p['layer'] >= 0])
-    grab('under', under); grab('sidewalk', side); grab('plaza', plaza); grab('path', pathp); grab('pitch', lay(lambda t: t.get('leisure') in ('pitch', 'playground'), 'green')); grab('wood', lay(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest', 'green')); grab('grass', lay(lambda t: 1, 'green'))
+    grab('under', under); grab('sidewalk', U([side, deck])); grab('plaza', plaza); grab('path', pathp); soc = lambda t: t.get('leisure') == 'pitch' and ('soccer' in t.get('sport', '') or t.get('surface') == 'grass'); grab('field', lay(soc, 'green')); grab('pitch', lay(lambda t: t.get('leisure') in ('pitch', 'playground'), 'green')); grab('wood', lay(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest', 'green')); grab('grass', lay(lambda t: 1, 'green'))
     take['yard'] = free; take['road'] = S.road; S.take = take; S.roads = roads; S.buf = buf; marks(S); return S
 
 # --------------------------------------------------------------- belgilar
@@ -100,7 +109,7 @@ def marks(S):
         for end, n in ((0, r['n'][0]), (L.length, r['n'][-1])):
             if n in S.junc and 0 < abs(end - s) < 32: Z.append(substring(L, min(s, end), max(s, end)).buffer(r['w'] / 2 + .4, cap_style='flat'))
         if L.length - s < 40: last[r['id']] = max(last.get(r['id'], 0), L.length - s)
-    cut = U(J + Z) if J or Z else Polygon()
+    cp = np.array(J + Z or [Polygon()]); cz = STRtree(cp)      # chiziq kesiladigan zonalar: har yo'l faqat o'z atrofidagilar bilan ishlaydi
     # ikki qatnov qismi qo'shiladigan joyda chiziqlar bir-birini kesmasin
     mr = [r for r in S.roads if base(r['cls']) in MAIN]; fb = [LineString(r['c']).buffer(max(.5, r['w'] / 2 - .45), cap_style='flat') for r in mr]; ft = STRtree(fb)
     def strip(L, dash, w=.13):
@@ -120,7 +129,7 @@ def marks(S):
     for r in S.roads:
         b = base(r['cls']); L = LineString(r['c']); w, n = r['w'], r['lanes']
         if b not in MAIN or L.length < 6: continue
-        me = next(i for i, q in enumerate(mr) if q is r); oth = [fb[k] for k in ft.query(fb[me], predicate='intersects') if k != me and fb[k].intersection(fb[me]).area > 6]; cc = U([cut, *oth]) if oth else cut
+        me = next(i for i, q in enumerate(mr) if q is r); oth = [fb[k] for k in ft.query(fb[me], predicate='intersects') if k != me and fb[k].intersection(fb[me]).area > 6]; ze = cp[cz.query(fb[me].buffer(3))]; cc = shapely.union_all([*ze, *oth]) if len(ze) or oth else Polygon()
         off = lambda d: L.offset_curve(d, quad_segs=4, join_style='mitre') if abs(d) > .01 else L
         if r['oneway']:
             for i in range(1, n): strip(off(-w / 2 + i * w / n), (3, 5))
@@ -139,4 +148,5 @@ def marks(S):
                 for i, k in enumerate(K):
                     if len(K) != n or not k or k == 'none': continue
                     o = -w / 2 + (i + .5) * w / n; out.append(arrow(p.x - t[1] * o, p.y + t[0] * o, t, k.split(';'))); S.arrows += 1
-    S.marks = only_poly(inter(U(out), S.road))
+    out = np.array(out); shapely.prepare(S.road); ins = shapely.contains_properly(S.road, out); part = [q for g in out[~ins] for q in shapely.get_parts(cl(shapely.intersection(g, S.road))) if q.geom_type == 'Polygon' and q.area > .01]
+    S.marks = only_poly(shapely.union_all([*out[ins], *part], grid_size=GS))

@@ -133,11 +133,15 @@ window.G = window.G || {};
       });
       // yaqin: to'liq model, sig'im — bir vaqtda R ichida bo'lishi mumkin bo'lgan eng ko'p nusxa
       var cap = 0;
-      items.forEach(function (a) {
+      if (items.length < 1500) items.forEach(function (a) {
         var n = 0;
         for (var j = 0; j < items.length; j++) { var dx = items[j].x - a.x, dz = items[j].z - a.z; if (dx * dx + dz * dz < 4 * R * R) n++; }
         cap = Math.max(cap, n);
       });
+      else {   // ko'p nusxa: 3x3 katak yig'indisi — R radiusli doirani har doim qoplaydi (yuqori chegara)
+        var cn = {}; items.forEach(function (a) { var k = Math.floor(a.x / R) + ',' + Math.floor(a.z / R); cn[k] = (cn[k] || 0) + 1; });
+        Object.keys(cn).forEach(function (k) { var p = k.split(','), n = 0; for (var u = -2; u <= 2; u++) for (var v = -2; v <= 2; v++) n += cn[(+p[0] + u) + ',' + (+p[1] + v)] || 0; cap = Math.max(cap, n); });
+      }
       var pools = split(G.rawModel('s/' + name)).map(function (part) {
         var im = new THREE.InstancedMesh(part.geo, matOf(part.key, name, hasColor(part.key)), cap);
         im.frustumCulled = false; // sig'im o'zgaruvchan — yo'nalishni o'zimiz tekshiramiz

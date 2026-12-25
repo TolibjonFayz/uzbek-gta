@@ -1,14 +1,14 @@
-"""4-qadam: solishtirish uchun openstreetmap.org rasmi (faqat 64 ta plitka, keshlanadi) -> bizning proyeksiyaga qayta tortiladi.
+"""4-qadam: solishtirish uchun openstreetmap.org rasmi (oz sonli plitka, bir marta yuklanadi va keshlanadi) -> bizning proyeksiyaga qayta tortiladi.
 Rasm o'yinga KIRMAYDI. © OpenStreetMap contributors."""
 import io, math, pathlib, sys, time, urllib.request
 import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates
 import geo
-sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; C = ROOT / 'data/raw/tiles'; Z = 17; S = 2; H = 760   # S px/m, ko'rinish ±H m
+sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; C = ROOT / 'data/raw/tiles'; Z = 16; S = 1; X0, Z0, X1, Z1 = geo.view()   # S px/m
 def main():
     C.mkdir(parents=True, exist_ok=True); n = 2 ** Z
-    gx, gz = np.meshgrid(np.linspace(-H, H, 2 * H * S), np.linspace(-H, H, 2 * H * S)); lon, lat = geo.to_ll(gx, gz)
+    gx, gz = np.meshgrid(np.arange(X0, X1, 1 / S), np.arange(Z0, Z1, 1 / S)); lon, lat = geo.to_ll(gx, gz)
     X = (np.asarray(lon) + 180) / 360 * n; Y = (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * n
     x0, x1, y0, y1 = int(X.min()), int(X.max()), int(Y.min()), int(Y.max()); im = np.zeros(((y1 - y0 + 1) * 256, (x1 - x0 + 1) * 256, 3), np.uint8); k = 0
     for x in range(x0, x1 + 1):

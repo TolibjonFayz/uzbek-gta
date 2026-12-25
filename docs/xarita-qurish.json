@@ -1,36 +1,188 @@
 {
- "bo'laklar": 65,
- "hajm_MB": 6.75,
- "yer_uchburchak": 300012,
- "bino_uchburchak": 98742,
- "detal_uchburchak": 79774,
- "devor_kolliziya": 6386,
+ "bo'laklar": 194,
+ "hajm_MB": 21.98,
+ "yer_uchburchak": 961546,
+ "bino_uchburchak": 284310,
+ "detal_uchburchak": 243632,
+ "devor_kolliziya": 22263,
  "buyumlar": {
-  "terak": 1352,
-  "chinor": 3671,
-  "tut": 1822,
-  "archa": 557,
-  "orik": 786,
-  "chiroq": 828,
-  "bekat": 21,
-  "metro": 7,
-  "urna": 28,
-  "skameyka": 26,
+  "tut": 6104,
+  "terak": 4850,
+  "chinor": 14686,
+  "archa": 2709,
+  "orik": 2020,
+  "chiroq": 2227,
+  "bekat": 60,
+  "metro": 31,
+  "urna": 39,
+  "skameyka": 286,
   "temur": 1
  },
- "daraxt_haqiqiy": 822,
- "daraxt_taxminiy": 7366,
+ "daraxt_haqiqiy": 2973,
+ "daraxt_taxminiy": 27396,
  "joylashmagan_belgilar": [],
- "zebra": 140,
- "svetofor": 52,
- "yol_bino_toqnashuvi": 29,
- "olinmagan_ML_bino": 15,
+ "zebra": 329,
+ "svetofor": 115,
+ "tunnel": [
+  [
+   [
+    "w31742449"
+   ],
+   "Bunyodkor shoh ko'chasi",
+   "uzunligi",
+   245,
+   "yopiq",
+   249,
+   "nishab_%",
+   6.0
+  ],
+  [
+   [
+    "w32031749"
+   ],
+   "Furqat ko'chasi",
+   "uzunligi",
+   378,
+   "yopiq",
+   377,
+   "nishab_%",
+   6.0
+  ],
+  [
+   [
+    "w32034549"
+   ],
+   "Bunyodkor shoh ko'chasi",
+   "uzunligi",
+   253,
+   "yopiq",
+   254,
+   "nishab_%",
+   6.0
+  ],
+  [
+   [
+    "w275187159"
+   ],
+   "Abdulla Qodiriy ko'chasi",
+   "uzunligi",
+   160,
+   "yopiq",
+   160,
+   "nishab_%",
+   6.0
+  ],
+  [
+   [
+    "w653509618"
+   ],
+   "",
+   "uzunligi",
+   8,
+   "yopiq",
+   8,
+   "nishab_%",
+   20.0
+  ],
+  [
+   [
+    "w791023417"
+   ],
+   "",
+   "uzunligi",
+   188,
+   "yopiq",
+   169,
+   "nishab_%",
+   12.0
+  ],
+  [
+   [
+    "w791039167"
+   ],
+   "",
+   "uzunligi",
+   192,
+   "yopiq",
+   119,
+   "nishab_%",
+   12.0
+  ],
+  [
+   [
+    "w1084289493"
+   ],
+   "",
+   "uzunligi",
+   30,
+   "yopiq",
+   24,
+   "nishab_%",
+   12.0
+  ],
+  [
+   [
+    "w1084289505",
+    "w1423046719"
+   ],
+   "",
+   "uzunligi",
+   65,
+   "yopiq",
+   54,
+   "nishab_%",
+   12.0
+  ],
+  [
+   [
+    "w1421416720"
+   ],
+   "Furqat ko'chasi",
+   "uzunligi",
+   87,
+   "yopiq",
+   80,
+   "nishab_%",
+   6.0
+  ],
+  [
+   [
+    "w1423046720"
+   ],
+   "",
+   "uzunligi",
+   541,
+   "yopiq",
+   463,
+   "nishab_%",
+   12.0
+  ]
+ ],
+ "kanal_m2": 65573,
+ "yol_bino_toqnashuvi": 136,
+ "olinmagan_ML_bino": 51,
  "balandlik_manbai": {
-  "est": 237,
-  "height": 64,
-  "levels": 226
+  "est": 1252,
+  "height": 142,
+  "levels": 700
  },
  "toqnashuvlar": [
+  {
+   "road": "w31822588",
+   "building": "w1456930417",
+   "overlap_m2": 2.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w32883419",
+   "building": "212000ea-1064-42c8-a4b2-0b976a8ac945",
+   "overlap_m2": 1.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
   {
    "road": "w44932610",
    "building": "ee957c2c-7703-4215-833b-92a5de83aec1",
@@ -40,9 +192,121 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w88477637",
+   "building": "925caa48-d7e0-45ad-bfef-222c7f98787c",
+   "overlap_m2": 17.4,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w103394787",
+   "building": "w1225856679",
+   "overlap_m2": 5.9,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w103394793",
+   "building": "w1227344793",
+   "overlap_m2": 0.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w137457307",
+   "building": "w1154990504",
+   "overlap_m2": 1.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w137457307",
+   "building": "w1154990505",
+   "overlap_m2": 2.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w164885995",
+   "building": "w490018331",
+   "overlap_m2": 1.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w165166039",
+   "building": "w1457119148",
+   "overlap_m2": 1.4,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w165166039",
+   "building": "w356449753",
+   "overlap_m2": 3.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w175009243",
+   "building": "w1227946609",
+   "overlap_m2": 6.0,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w175009243",
+   "building": "w1227946608",
+   "overlap_m2": 2.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w175009243",
+   "building": "w1227946605",
+   "overlap_m2": 2.6,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w182175760",
+   "building": "w1474290301",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w239454415",
+   "building": "w1154712411",
+   "overlap_m2": 1.6,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w260896906",
    "building": "w31963118",
    "overlap_m2": 8.0,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w340875484",
+   "building": "925caa48-d7e0-45ad-bfef-222c7f98787c",
+   "overlap_m2": 34.3,
    "centerline_inside_m": 0.0,
    "road_width_estimated": true,
    "action": "taxminiy yo'l eni toraytirildi"
@@ -64,6 +328,38 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w439998488",
+   "building": "w1347284619",
+   "overlap_m2": 2.3,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w441114275",
+   "building": "w32882285",
+   "overlap_m2": 16.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w443761792",
+   "building": "w344954000",
+   "overlap_m2": 4.4,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w443761792",
+   "building": "6a1a34f1-6cb6-42d8-8874-43c004ca47d8",
+   "overlap_m2": 1.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w483194634",
    "building": "w44351799",
    "overlap_m2": 6.2,
@@ -80,12 +376,124 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w486025625",
+   "building": "w343384552",
+   "overlap_m2": 4.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w486025625",
+   "building": "w343384904",
+   "overlap_m2": 5.3,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w604567399",
+   "building": "w179495812",
+   "overlap_m2": 19.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w604567399",
+   "building": "w88779370",
+   "overlap_m2": 1.3,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w604574072",
+   "building": "w181550452",
+   "overlap_m2": 7.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w604574072",
+   "building": "w181550442",
+   "overlap_m2": 15.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w604591579",
+   "building": "w1461808992",
+   "overlap_m2": 7.3,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w606687079",
+   "building": "w174913013",
+   "overlap_m2": 3.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w614476853",
+   "building": "w1227533829",
+   "overlap_m2": 25.3,
+   "centerline_inside_m": 6.3,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w614479455",
+   "building": "w614479456",
+   "overlap_m2": 13.6,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w653507608",
+   "building": "w32851695",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w653523346",
+   "building": "148e3ac1-6ef3-4cee-92ee-44bdba059f57",
+   "overlap_m2": 0.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w655934619",
    "building": "r13478564",
    "overlap_m2": 59.4,
    "centerline_inside_m": 14.8,
    "road_width_estimated": true,
    "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w668617233",
+   "building": "w1219954721",
+   "overlap_m2": 37.8,
+   "centerline_inside_m": 13.9,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w668617233",
+   "building": "w1219954722",
+   "overlap_m2": 17.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
   },
   {
    "road": "w671416409",
@@ -152,6 +560,78 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w689252166",
+   "building": "r20244188",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w689252179",
+   "building": "w689252181",
+   "overlap_m2": 0.6,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w689254775",
+   "building": "w614470444",
+   "overlap_m2": 5.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w722742366",
+   "building": "w1154724527",
+   "overlap_m2": 1.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w748941222",
+   "building": "w1184869918",
+   "overlap_m2": 46.4,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w748941223",
+   "building": "2a31f40f-e1bb-43b1-b8ee-73c484b02f2f",
+   "overlap_m2": 13.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w748941223",
+   "building": "1703ccaa-2c69-4041-8521-46c1be628dd7",
+   "overlap_m2": 29.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w748941223",
+   "building": "cd5f4e1a-5fa8-48ab-ac4a-e26c5f14dad0",
+   "overlap_m2": 19.6,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w748941225",
+   "building": "w1471498428",
+   "overlap_m2": 55.9,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w757459076",
    "building": "w149530188",
    "overlap_m2": 4.0,
@@ -160,9 +640,97 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w791039201",
+   "building": "w1471498428",
+   "overlap_m2": 2.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w798310427",
+   "building": "w32882139",
+   "overlap_m2": 7.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w839394452",
+   "building": "r20244188",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w839394465",
+   "building": "r20244188",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w849495326",
+   "building": "w1132560153",
+   "overlap_m2": 262.5,
+   "centerline_inside_m": 65.6,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w856947237",
+   "building": "w528058882",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w944066425",
+   "building": "ef1702ee-af46-4777-8b08-b9078c5581ba",
+   "overlap_m2": 0.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w944066425",
+   "building": "w1225645053",
+   "overlap_m2": 18.9,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w1096751893",
    "building": "w442388880",
    "overlap_m2": 0.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1154724537",
+   "building": "w1154724527",
+   "overlap_m2": 4.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1154990510",
+   "building": "w1456220444",
+   "overlap_m2": 6.3,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1155005397",
+   "building": "w1155005401",
+   "overlap_m2": 7.3,
    "centerline_inside_m": 0.0,
    "road_width_estimated": true,
    "action": "taxminiy yo'l eni toraytirildi"
@@ -200,12 +768,140 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w1218927609",
+   "building": "w1174637188",
+   "overlap_m2": 2.0,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1218927611",
+   "building": "w1154724530",
+   "overlap_m2": 8.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1220203888",
+   "building": "w32851493",
+   "overlap_m2": 1.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1225645044",
+   "building": "w597151588",
+   "overlap_m2": 11.0,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1225856634",
+   "building": "3605c4ae-1797-405d-8c56-460db8afbf68",
+   "overlap_m2": 0.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1225860161",
+   "building": "w1225860158",
+   "overlap_m2": 0.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w1230241781",
    "building": "w1000761151",
    "overlap_m2": 66.0,
    "centerline_inside_m": 16.7,
    "road_width_estimated": true,
    "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1263926665",
+   "building": "w639987153",
+   "overlap_m2": 3.4,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1263926667",
+   "building": "w44864779",
+   "overlap_m2": 0.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1314652947",
+   "building": "w1227946636",
+   "overlap_m2": 3.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1323960008",
+   "building": "w44929253",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1330692165",
+   "building": "w1056268200",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1331912130",
+   "building": "w32882884",
+   "overlap_m2": 1.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1339078608",
+   "building": "w179495812",
+   "overlap_m2": 12.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1339078608",
+   "building": "w88779370",
+   "overlap_m2": 1.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1339078609",
+   "building": "w179495812",
+   "overlap_m2": 100.0,
+   "centerline_inside_m": 18.9,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1339078609",
+   "building": "w88779370",
+   "overlap_m2": 16.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
   },
   {
    "road": "w1342427975",
@@ -216,9 +912,145 @@
    "action": "arka (bino ostidan o'tish)"
   },
   {
+   "road": "w1388132215",
+   "building": "67ced5c8-d839-4f78-839b-b03958ef163c",
+   "overlap_m2": 45.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w1415126405",
    "building": "w44919337",
    "overlap_m2": 21.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1418682054",
+   "building": "w152789956",
+   "overlap_m2": 1.4,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1418858789",
+   "building": "w32851695",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1419940172",
+   "building": "w32851373",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1419940173",
+   "building": "w32851373",
+   "overlap_m2": 53.1,
+   "centerline_inside_m": 13.3,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1419940175",
+   "building": "w32851373",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1419942093",
+   "building": "w1219954720",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1419942094",
+   "building": "w1219954720",
+   "overlap_m2": 53.9,
+   "centerline_inside_m": 13.5,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1419942095",
+   "building": "w1219954720",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420188411",
+   "building": "w1461808997",
+   "overlap_m2": 3.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420760453",
+   "building": "w173721877",
+   "overlap_m2": 9.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420760453",
+   "building": "093d0abe-bf78-452c-9b7c-89f2249729b8",
+   "overlap_m2": 0.7,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420761072",
+   "building": "w32882193",
+   "overlap_m2": 28.9,
+   "centerline_inside_m": 7.2,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1420761073",
+   "building": "w32882193",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420761075",
+   "building": "w32882193",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420762113",
+   "building": "w173744581",
+   "overlap_m2": 3.0,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1420898283",
+   "building": "w486019184",
+   "overlap_m2": 3.7,
    "centerline_inside_m": 0.0,
    "road_width_estimated": true,
    "action": "taxminiy yo'l eni toraytirildi"
@@ -240,9 +1072,145 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w1423104623",
+   "building": "w878651866",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1423104625",
+   "building": "w878651866",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1426821526",
+   "building": "w614470444",
+   "overlap_m2": 41.2,
+   "centerline_inside_m": 10.4,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1426821527",
+   "building": "w614470444",
+   "overlap_m2": 6.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1426821758",
+   "building": "w1461808989",
+   "overlap_m2": 27.6,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1432296543",
+   "building": "w149998191",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1471467539",
+   "building": "w1184869918",
+   "overlap_m2": 46.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1471467540",
+   "building": "w1184869918",
+   "overlap_m2": 50.6,
+   "centerline_inside_m": 4.8,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1471498426",
+   "building": "w1471498428",
+   "overlap_m2": 88.7,
+   "centerline_inside_m": 7.4,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1471498427",
+   "building": "w1471498428",
+   "overlap_m2": 55.9,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1471637671",
+   "building": "5879c85a-c674-4679-810e-f02f0d3ff24d",
+   "overlap_m2": 0.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w1471657388",
    "building": "w114787587",
    "overlap_m2": 6.8,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1472690411",
+   "building": "w1075340743",
+   "overlap_m2": 4.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1472703697",
+   "building": "w114949205",
+   "overlap_m2": 12.3,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1472703700",
+   "building": "w1154712410",
+   "overlap_m2": 8.9,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1473675788",
+   "building": "w1221764213",
+   "overlap_m2": 19.1,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1474025624",
+   "building": "w1132560153",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1474025625",
+   "building": "w1132560153",
+   "overlap_m2": 6.3,
    "centerline_inside_m": 0.0,
    "road_width_estimated": true,
    "action": "taxminiy yo'l eni toraytirildi"
@@ -256,9 +1224,33 @@
    "action": "taxminiy yo'l eni toraytirildi"
   },
   {
+   "road": "w1474290299",
+   "building": "w1474290301",
+   "overlap_m2": 51.6,
+   "centerline_inside_m": 12.9,
+   "road_width_estimated": true,
+   "action": "arka (bino ostidan o'tish)"
+  },
+  {
+   "road": "w1474290300",
+   "building": "w1474290301",
+   "overlap_m2": 6.2,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
    "road": "w1474442030",
    "building": "w105437570",
    "overlap_m2": 2.5,
+   "centerline_inside_m": 0.0,
+   "road_width_estimated": true,
+   "action": "taxminiy yo'l eni toraytirildi"
+  },
+  {
+   "road": "w1474765373",
+   "building": "w138314896",
+   "overlap_m2": 32.6,
    "centerline_inside_m": 0.0,
    "road_width_estimated": true,
    "action": "taxminiy yo'l eni toraytirildi"
@@ -266,10 +1258,46 @@
  ],
  "olinmagan_ML_binolar": [
   {
+   "id": "00797cf3-629b-4dfb-9e64-e888e8ec5bb0",
+   "road": "w1227946583",
+   "dist_m": 1.05,
+   "area_m2": 66
+  },
+  {
+   "id": "026cb524-df44-463f-938a-b7f4bfb406bb",
+   "road": "w1084289483",
+   "dist_m": 0.53,
+   "area_m2": 45
+  },
+  {
+   "id": "03e292df-bf28-4a8f-be43-516dc6c09db9",
+   "road": "w1155005391",
+   "dist_m": 1.49,
+   "area_m2": 142
+  },
+  {
+   "id": "075e473a-1184-4e60-90c1-4d68feef02db",
+   "road": "w1221764214",
+   "dist_m": 0.67,
+   "area_m2": 21
+  },
+  {
    "id": "0fca8e37-5b7f-4de7-867c-24884dcde71b",
    "road": "w1117807470",
    "dist_m": 0.17,
    "area_m2": 12
+  },
+  {
+   "id": "0ff55582-eb04-4d53-bf92-97dc04d5858e",
+   "road": "w181555470",
+   "dist_m": 1.04,
+   "area_m2": 220
+  },
+  {
+   "id": "10abe7e9-a332-48b4-b0db-93300814a08b",
+   "road": "w1155005429",
+   "dist_m": 0.58,
+   "area_m2": 44
   },
   {
    "id": "2357948c-d170-4a65-9653-d45a106b7acc",
@@ -284,10 +1312,46 @@
    "area_m2": 70
   },
   {
+   "id": "2ded141c-0706-4633-93ad-d23b43fdcda2",
+   "road": "w617240523",
+   "dist_m": 1.15,
+   "area_m2": 20
+  },
+  {
+   "id": "30536bb6-0bf6-4a87-93d1-c2fd3ba7bde0",
+   "road": "w653523347",
+   "dist_m": 0.33,
+   "area_m2": 38
+  },
+  {
    "id": "307fd394-ec9b-4618-858a-a465acedfaf8",
    "road": "w1415126405",
    "dist_m": 0.14,
    "area_m2": 267
+  },
+  {
+   "id": "3378be0e-3f8d-4b0f-b4f1-b480ff9b03f4",
+   "road": "w1390294497",
+   "dist_m": 0.65,
+   "area_m2": 153
+  },
+  {
+   "id": "39dcdc05-8c66-419a-b951-c451d5cd25d6",
+   "road": "w1453182717",
+   "dist_m": 1.0,
+   "area_m2": 164
+  },
+  {
+   "id": "4167425b-9ca4-425c-a253-291a943c73f0",
+   "road": "w748941223",
+   "dist_m": 1.42,
+   "area_m2": 28
+  },
+  {
+   "id": "4b32957c-51fc-4932-9612-fbd44f68a953",
+   "road": "w89040398",
+   "dist_m": 0.5,
+   "area_m2": 32
   },
   {
    "id": "57b08dda-722a-4d30-a6c4-51bee7071b7f",
@@ -302,16 +1366,46 @@
    "area_m2": 363
   },
   {
+   "id": "6390e729-998b-4c36-9811-331624f82638",
+   "road": "w748941223",
+   "dist_m": 0.8,
+   "area_m2": 69
+  },
+  {
+   "id": "63c92909-4854-4c29-b37a-547638ba6d5f",
+   "road": "w1471467543",
+   "dist_m": 0.64,
+   "area_m2": 189
+  },
+  {
    "id": "67e60ce5-7df6-4fc6-8c90-5563da0c2401",
    "road": "w1286944090",
    "dist_m": 0.3,
    "area_m2": 127
   },
   {
+   "id": "684d846a-9428-4d63-b6bf-81389d23e1cb",
+   "road": "w748941223",
+   "dist_m": 0.88,
+   "area_m2": 33
+  },
+  {
    "id": "687d45e3-575b-420e-af9d-8df1dc5f03f9",
    "road": "w1415128205",
    "dist_m": 0.08,
    "area_m2": 180
+  },
+  {
+   "id": "69a1c2cd-2237-4398-a1b1-698359b32eed",
+   "road": "w604567399",
+   "dist_m": 1.4,
+   "area_m2": 25
+  },
+  {
+   "id": "6a0fb9d7-8137-46b5-b1d5-dbb8af69b826",
+   "road": "w657053796",
+   "dist_m": 0.91,
+   "area_m2": 22
   },
   {
    "id": "6d99c322-a837-4917-8f97-da00b37d91e6",
@@ -326,10 +1420,28 @@
    "area_m2": 26
   },
   {
+   "id": "74e319ec-d6cc-41fb-b0bf-11c33349adf4",
+   "road": "w175009243",
+   "dist_m": 0.19,
+   "area_m2": 17
+  },
+  {
+   "id": "7fe1f46f-03b4-48c5-97e0-1dd1af309e08",
+   "road": "w790953490",
+   "dist_m": 1.15,
+   "area_m2": 80
+  },
+  {
    "id": "808dbf7a-4efe-4db1-b8fe-3364f616074a",
    "road": "w671416409",
    "dist_m": 1.26,
    "area_m2": 720
+  },
+  {
+   "id": "8f28017b-9c11-4e75-aaa4-b04e6394f076",
+   "road": "w1420760453",
+   "dist_m": 1.19,
+   "area_m2": 198
   },
   {
    "id": "8fdfe1cd-28a9-4759-8772-07621561a8ba",
@@ -338,10 +1450,22 @@
    "area_m2": 34
   },
   {
+   "id": "94ef8b89-bc3e-488b-bcce-b418af72b0e7",
+   "road": "w1418855162",
+   "dist_m": 0.49,
+   "area_m2": 16
+  },
+  {
    "id": "98dded7d-df9a-4fc2-9bde-9a413b0cd627",
    "road": "w1415127662",
    "dist_m": 1.49,
    "area_m2": 39
+  },
+  {
+   "id": "9eae7655-4f41-4b56-94c1-33acb58c563f",
+   "road": "w1388132215",
+   "dist_m": 1.5,
+   "area_m2": 47
   },
   {
    "id": "9eb3205f-85b4-405a-bacd-d73f00741013",
@@ -350,10 +1474,488 @@
    "area_m2": 150
   },
   {
+   "id": "a512b5fc-95eb-4ace-813f-7e302a4d974f",
+   "road": "w748941223",
+   "dist_m": 0.63,
+   "area_m2": 25
+  },
+  {
+   "id": "c459f451-0b45-4cd5-83fb-a02c0d510f00",
+   "road": "w1420759143",
+   "dist_m": 1.1,
+   "area_m2": 12
+  },
+  {
+   "id": "c4bfa222-a408-45c1-943e-170893c51e18",
+   "road": "w1118045191",
+   "dist_m": 0.01,
+   "area_m2": 34
+  },
+  {
+   "id": "c6a5e92f-6153-4d83-9d66-84e10ff745ba",
+   "road": "w614476861",
+   "dist_m": 0.73,
+   "area_m2": 18
+  },
+  {
+   "id": "c73577c4-7f66-46cc-a39a-7ac30600d14f",
+   "road": "w1420748539",
+   "dist_m": 1.24,
+   "area_m2": 68
+  },
+  {
+   "id": "ce28c7dd-4e49-495b-8cf8-0c5dc3f8aa92",
+   "road": "w656173523",
+   "dist_m": 0.55,
+   "area_m2": 106
+  },
+  {
+   "id": "d1b8201b-3a08-4641-9a1a-6976c6be71e2",
+   "road": "w1473582415",
+   "dist_m": 1.21,
+   "area_m2": 49
+  },
+  {
+   "id": "df759084-e418-4424-b973-a34c4dc6bb77",
+   "road": "w178852490",
+   "dist_m": 0.45,
+   "area_m2": 32
+  },
+  {
+   "id": "ebfd8439-c06e-4bce-a228-c8dfbf2f2874",
+   "road": "w1420751480",
+   "dist_m": 1.42,
+   "area_m2": 102
+  },
+  {
+   "id": "ed462152-3b3c-4b25-8df8-795032c01fd4",
+   "road": "w1420905712",
+   "dist_m": 0.81,
+   "area_m2": 10
+  },
+  {
+   "id": "f0e21e9c-fe7d-4984-ab15-7cf31ef3d0cc",
+   "road": "w604567401",
+   "dist_m": 1.47,
+   "area_m2": 24
+  },
+  {
+   "id": "f0e92e7e-2c77-4248-9207-c220501fffb6",
+   "road": "w1388132215",
+   "dist_m": 0.47,
+   "area_m2": 17
+  },
+  {
+   "id": "fbd4a5e2-6095-48d8-ae7c-2dd78eb63f0b",
+   "road": "w791040129",
+   "dist_m": 0.59,
+   "area_m2": 25
+  },
+  {
+   "id": "fe94c173-f8f4-4c8a-b1cf-5c552d89cada",
+   "road": "w604531177",
+   "dist_m": 0.79,
+   "area_m2": 52
+  },
+  {
    "id": "feab60ea-b500-4aa0-ab7e-62fd463bb080",
    "road": "w1230241783",
    "dist_m": 0.42,
    "area_m2": 45
   }
- ]
+ ],
+ "yol_oqi_devorga_1.5m_dan_yaqin": {
+  "w164885995": [
+   [
+    "w490018331",
+    1.43
+   ]
+  ],
+  "w165166039": [
+   [
+    "w356449753",
+    1.4
+   ]
+  ],
+  "w182175760": [
+   [
+    "w1474290301",
+    0.0
+   ]
+  ],
+  "w260896906": [
+   [
+    "w31963118",
+    1.08
+   ]
+  ],
+  "w384292375": [
+   [
+    "w1323491676",
+    1.06
+   ]
+  ],
+  "w441114275": [
+   [
+    "w32882285",
+    1.33
+   ]
+  ],
+  "w483194634": [
+   [
+    "w44351799",
+    0.0
+   ]
+  ],
+  "w484515066": [
+   [
+    "w1453132338",
+    1.36
+   ]
+  ],
+  "w604567399": [
+   [
+    "w179495812",
+    0.0
+   ]
+  ],
+  "w604574072": [
+   [
+    "w181550442",
+    0.64
+   ]
+  ],
+  "w604591579": [
+   [
+    "w1461808992",
+    1.32
+   ],
+   [
+    "w1461808991",
+    1.44
+   ]
+  ],
+  "w606687079": [
+   [
+    "w174913013",
+    1.49
+   ]
+  ],
+  "w614479455": [
+   [
+    "w614479456",
+    1.07
+   ]
+  ],
+  "w653507608": [
+   [
+    "w32851695",
+    0.0
+   ]
+  ],
+  "w668617233": [
+   [
+    "w1219954722",
+    0.63
+   ]
+  ],
+  "w671416409": [
+   [
+    "w31972469",
+    1.08
+   ]
+  ],
+  "w684268647": [
+   [
+    "w983529454",
+    0.03
+   ],
+   [
+    "w684268649",
+    0.52
+   ]
+  ],
+  "w689252166": [
+   [
+    "r20244188",
+    0.0
+   ]
+  ],
+  "w689254775": [
+   [
+    "w614470444",
+    0.0
+   ]
+  ],
+  "w748941222": [
+   [
+    "w1184869918",
+    0.0
+   ]
+  ],
+  "w748941225": [
+   [
+    "w1471498428",
+    0.0
+   ]
+  ],
+  "w791039201": [
+   [
+    "w1471498428",
+    0.9
+   ]
+  ],
+  "w798310427": [
+   [
+    "w32882139",
+    0.89
+   ]
+  ],
+  "w839394452": [
+   [
+    "r20244188",
+    0.0
+   ]
+  ],
+  "w839394465": [
+   [
+    "r20244188",
+    0.0
+   ]
+  ],
+  "w856947237": [
+   [
+    "w528058882",
+    0.0
+   ]
+  ],
+  "w1096751893": [
+   [
+    "w442388880",
+    1.37
+   ]
+  ],
+  "w1155005397": [
+   [
+    "w1155005401",
+    1.34
+   ]
+  ],
+  "w1160109709": [
+   [
+    "w180961055",
+    1.0
+   ]
+  ],
+  "w1160115797": [
+   [
+    "w1474567825",
+    0.57
+   ]
+  ],
+  "w1160115798": [
+   [
+    "w1474571551",
+    1.36
+   ]
+  ],
+  "w1218927611": [
+   [
+    "w1154724530",
+    1.3
+   ]
+  ],
+  "w1220203888": [
+   [
+    "w32851493",
+    1.18
+   ]
+  ],
+  "w1225645044": [
+   [
+    "w597151588",
+    0.57
+   ]
+  ],
+  "w1314652947": [
+   [
+    "w1227946636",
+    1.17
+   ]
+  ],
+  "w1323960008": [
+   [
+    "w44929253",
+    0.0
+   ]
+  ],
+  "w1330692165": [
+   [
+    "w1056268200",
+    0.0
+   ]
+  ],
+  "w1339078608": [
+   [
+    "w179495812",
+    0.0
+   ]
+  ],
+  "w1415126405": [
+   [
+    "w44919337",
+    0.77
+   ]
+  ],
+  "w1418858789": [
+   [
+    "w32851695",
+    0.0
+   ]
+  ],
+  "w1419940172": [
+   [
+    "w32851373",
+    0.0
+   ]
+  ],
+  "w1419940175": [
+   [
+    "w32851373",
+    0.0
+   ]
+  ],
+  "w1419942093": [
+   [
+    "w1219954720",
+    0.0
+   ]
+  ],
+  "w1419942095": [
+   [
+    "w1219954720",
+    0.0
+   ]
+  ],
+  "w1420188411": [
+   [
+    "w1461808997",
+    0.9
+   ]
+  ],
+  "w1420760453": [
+   [
+    "w173721877",
+    1.44
+   ]
+  ],
+  "w1420761073": [
+   [
+    "w32882193",
+    0.0
+   ]
+  ],
+  "w1420761075": [
+   [
+    "w32882193",
+    0.0
+   ]
+  ],
+  "w1420762113": [
+   [
+    "w173744581",
+    0.91
+   ]
+  ],
+  "w1423104623": [
+   [
+    "w878651866",
+    0.0
+   ]
+  ],
+  "w1423104625": [
+   [
+    "w878651866",
+    0.0
+   ]
+  ],
+  "w1426821527": [
+   [
+    "w614470444",
+    0.0
+   ]
+  ],
+  "w1426821758": [
+   [
+    "w1461808989",
+    0.83
+   ]
+  ],
+  "w1432296543": [
+   [
+    "w149998191",
+    0.0
+   ]
+  ],
+  "w1471467539": [
+   [
+    "w1184869918",
+    0.0
+   ]
+  ],
+  "w1471498427": [
+   [
+    "w1471498428",
+    0.0
+   ]
+  ],
+  "w1471657388": [
+   [
+    "w114787587",
+    1.48
+   ]
+  ],
+  "w1472703697": [
+   [
+    "w114949205",
+    1.09
+   ]
+  ],
+  "w1472703700": [
+   [
+    "w1154712410",
+    0.72
+   ]
+  ],
+  "w1473675788": [
+   [
+    "w1221764213",
+    0.52
+   ]
+  ],
+  "w1474025624": [
+   [
+    "w1132560153",
+    0.0
+   ]
+  ],
+  "w1474025625": [
+   [
+    "w1132560153",
+    0.0
+   ]
+  ],
+  "w1474290300": [
+   [
+    "w1474290301",
+    0.0
+   ]
+  ],
+  "w1474765373": [
+   [
+    "w138314896",
+    1.36
+   ]
+  ]
+ }
 }

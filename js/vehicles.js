@@ -582,7 +582,7 @@ window.G = window.G || {};
     car.mesh.position.x = car.x;
     car.mesh.position.z = car.z;
     if (G.groundY) {   // relyef: balandlik va qiyalik (old va orqa o'q ostidagi yer)
-      var hx = Math.cos(car.heading), hz = Math.sin(car.heading), q = car.spec.len * 0.32, a = G.groundY(car.x + hx * q, car.z + hz * q), b = G.groundY(car.x - hx * q, car.z - hz * q);
+      var hx = Math.cos(car.heading), hz = Math.sin(car.heading), q = car.spec.len * 0.32, py = car.uy !== undefined ? car.uy : car.mesh.position.y, a = G.groundY(car.x + hx * q, car.z + hz * q, py), b = G.groundY(car.x - hx * q, car.z - hz * q, py);
       car.mesh.position.y = (a + b) / 2; car.mesh.rotation.order = 'YXZ'; car.mesh.rotation.z = Math.atan2(a - b, 2 * q) + (car._dentZ || 0); car.mesh.rotation.x = 0;
     }
     car.mesh.rotation.y = -car.heading;

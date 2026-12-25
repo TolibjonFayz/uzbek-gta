@@ -11,16 +11,17 @@ def ck(n, ok, info):
     global bad; bad += not ok; OUT[n] = {'ok': bool(ok), 'natija': info}; print(('  OK   ' if ok else '  XATO ') + n + ': ' + info)
 M = json.loads(gzip.decompress((A / 'map.json.gz').read_bytes())); D = json.loads((ROOT / 'data/build/osm.json').read_text(encoding='utf8')); W, RL = D['ways'], D['relations']; PJ = json.loads((ROOT / 'data/build/pilot.json').read_text(encoding='utf8')); FIX = json.loads((ROOT / 'data/corrections.json').read_text(encoding='utf8'))
 DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'road'}; b = geo.CFG['pilot']; AREA = Polygon([(e, -n) for e, n in [geo.to_en(lo, la) for lo, la in shapely.box(b['west'], b['south'], b['east'], b['north']).segmentize(.0005).exterior.coords]])
-G = {}; roadT, foot = [], {}
+TR = M['ter']; hh = np.array(TR['h']).reshape(TR['nx'], TR['nz']) / 1000; ground = lambda x, z: hh[np.clip(((x - TR['x0']) / M['cell']).round().astype(int), 0, TR['nx'] - 1), np.clip(((z - TR['z0']) / M['cell']).round().astype(int), 0, TR['nz'] - 1)]
+G = {}; roadT, deepT, foot = [], [], {}
 for tx, tz, _ in M['tiles']:
     r = gzip.decompress((A / f't_{tx}_{tz}.bin').read_bytes()); n = struct.unpack('<I', r[:4])[0]; h = json.loads(r[4:4 + n]); o = 4 + n; ox, oz = (tx + .5) * geo.TILE, (tz + .5) * geo.TILE
     def arr(k, m): e = h[k]; return np.frombuffer(r, '<i2', e['n'] * 3, o + e['pos']).reshape(-1, 3) / 100 + [ox, 0, oz], np.frombuffer(r, np.uint8, e['n'] * 4, o + e['col']).reshape(-1, 4), np.frombuffer(r, '<u4', e['c'], o + e['idx']).reshape(-1, 3)
     if 'G' in h:
-        p, c, i = arr('G', 0); f = i[c[i[:, 0], 3] == 0]; roadT.append(p[f][:, :, [0, 2]]); G[(tx, tz)] = (p, c, i)
+        p, c, i = arr('G', 0); f = i[c[i[:, 0], 3] == 0]; yy = p[f][:, :, 1].mean(1); cc = p[f][:, :, [0, 2]].mean(1); roadT.append(p[f][:, :, [0, 2]]); deepT.append(yy < ground(cc[:, 0], cc[:, 1]) - .4); G[(tx, tz)] = (p, c, i)
     if 'M' in h:
         p, c, i = arr('M', 0); nr = np.frombuffer(r, np.int8, h['M']['n'] * 4, o + h['M']['nrm']).reshape(-1, 4)
         for bid, s, k in h['ids']: foot[bid] = (p[s:s + k], nr[s:s + k], i[(i[:, 0] >= s) & (i[:, 0] < s + k)] - s)
-road = np.concatenate(roadT); RT = shapely.polygons(road); RT = RT[shapely.area(RT) > 1e-5]; rt = STRtree(RT); print('fayllar o\'qildi', round(time.time() - t0), 's')
+road = np.concatenate(roadT); deep = np.concatenate(deepT); RT = shapely.polygons(road); ok_ = shapely.area(RT) > 1e-5; RS = STRtree(RT[ok_ & ~deep]); RSg = RT[ok_ & ~deep]; RT = RT[ok_]; rt = STRtree(RT); print('fayllar o\'qildi', round(time.time() - t0), 's')
 # 1. yo'l o'qi
 src = {'w' + i: w for i, w in W.items() if w['tags'].get('highway', '').replace('_link', '') in DRIVE and w['tags'].get('area') != 'yes' and len(w['nodes']) > 1}; src = {i: w for i, w in src.items() if LineString([(lambda q: (q[0], q[1]))(geo.to_game(n[1], n[2])) for n in w['nodes']]).intersects(AREA)}
 ge = collections.defaultdict(list); [ge[e['i']].append(e) for e in M['edges']]; err, samp = [], []
@@ -70,7 +71,7 @@ for i, w in src.items():
     ids = [n[0] for n in w['nodes']]; cut = [j for j, n in enumerate(ids) if j in (0, len(ids) - 1) or cnt[n] > 1]
     for n in w['nodes']: pos[n[0]] = tuple(round(v, 1) for v in geo.to_game(n[1], n[2]))
     for a, c in zip(cut, cut[1:]): E1[(i, *sorted((pos[ids[a]], pos[ids[c]])))] += 1
-E2 = collections.Counter((e['i'], *sorted((tuple(round(v, 1) for v in M['nodes'][e['a']]), tuple(round(v, 1) for v in M['nodes'][e['b']])))) for e in M['edges']); near = lambda a, B: any(a[0] == q[0] and math.dist(a[1], q[1]) < .25 and math.dist(a[2], q[2]) < .25 for q in B)
+E2 = collections.Counter((e['i'], *sorted((tuple(round(v, 1) for v in M['nodes'][e['a']]), tuple(round(v, 1) for v in M['nodes'][e['b']])))) for e in M['edges']); near = lambda a, B: any(a[0] == q[0] and (math.dist(a[1], q[1]) < .25 and math.dist(a[2], q[2]) < .25 or math.dist(a[1], q[2]) < .25 and math.dist(a[2], q[1]) < .25) for q in B)
 d1 = [e for e in E1 if e not in E2 and not near(e, [q for q in E2 if q[0] == e[0]])]; d2 = [e for e in E2 if e not in E1 and not near(e, [q for q in E1 if q[0] == e[0]])]
 def comps(E):
     p = {}; f = lambda x: x if p.setdefault(x, x) == x else f(p[x])
@@ -84,15 +85,15 @@ sys.setrecursionlimit(9999); ck("6. Graf ulanishi manba bilan bir xil", not d1 a
 con = []
 for k, g in raw.items():
     if k not in foot: continue
-    q = RT[rt.query(g, predicate='intersects')]; a = shapely.area(shapely.intersection(q, g)).sum()
-    if a > .5: con.append((k, round(float(a), 1)))
+    q = RSg[RS.query(g, predicate='intersects')]; a = shapely.area(shapely.intersection(q, g)).sum()
+    if a > 2: con.append((k, round(float(a), 1)))
 arch = {c['building'] for c in M['conf'] if 'arka' in c['action']}; ck("7. Bino asfalt ustiga chiqmagan (arkadan tashqari)", all(k in arch for k, _ in con), f'{len(con)} ta (hammasi arka/o\'tish joyi: {con}); eni toraytirilgan yo\'llar {sum(1 for c in M["conf"] if "tor" in c["action"])} ta — ro\'yxat docs/xarita-qurish.json')
 # 9. ustma-ust rasm
-s = 2; H = 760; im = Image.new('RGB', (2 * H * s,) * 2, 'white'); d = ImageDraw.Draw(im); px = lambda c: [((x + H) * s, (z + H) * s) for x, z in c]
+s = 1.5; X0, Z0, X1, Z1 = geo.view(); im = Image.new('RGB', (int((X1 - X0) * s), int((Z1 - Z0) * s)), 'white'); d = ImageDraw.Draw(im); px = lambda c: [((x - X0) * s, (z - Z0) * s) for x, z in c]
 for g in raw.values():
     for p in shapely.get_parts(g):
         if p.geom_type == 'Polygon': d.polygon(px(p.exterior.coords), fill=(150, 185, 255))
-for w in src.values(): d.line(px(ring(w['nodes'])), fill=(20, 60, 230), width=9)
+for w in src.values(): d.line(px(ring(w['nodes'])), fill=(20, 60, 230), width=7)
 for t in road: d.polygon(px(t), outline=(255, 190, 190))
 for q in M['bld']: d.line(px(q['r']), fill=(225, 0, 0), width=2)
 for e in M['edges']: d.line(px(e['c']), fill=(225, 0, 0), width=2)

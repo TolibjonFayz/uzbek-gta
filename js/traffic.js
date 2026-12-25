@@ -387,7 +387,7 @@ window.G = window.G || {};
             }
           }
         }
-        if (maxOv > 0) {
+        if (maxOv > 0 && Math.abs(a.mesh.position.y - b.mesh.position.y) < 2.2) {
           // ---- massali to'qnashuv: og'ir mashina kamroq, yengili ko'proq siljiydi ----
           var ma = carMass(a), mb = carMass(b);
           if (a.isParked) ma *= 1.7; // turgan mashina qo'l tormozida — og'irroq

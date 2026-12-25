@@ -6,8 +6,8 @@
   },
   "pilot": {
     "south": 41.3043,
-    "west": 69.2707,
-    "north": 41.3179,
+    "west": 69.2385,
+    "north": 41.3215,
     "east": 69.2887
   },
   "sources": {
@@ -24,11 +24,25 @@
       "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
     },
     "overture": {
-      "file": "overture_buildings_2026-12-16.0_pilot.parquet",
+      "file": "overture_buildings_2026-12-16.0_a2.parquet",
       "release": "2026-12-16.0",
       "licence": "ODbL 1.0",
       "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; building footprints: Microsoft"
     }
   },
-  "tile": 250
+  "tile": 250,
+  "areas": {
+    "1_amir_temur": {
+      "south": 41.3043,
+      "west": 69.2707,
+      "north": 41.3179,
+      "east": 69.2887
+    },
+    "2_mustaqillik_tashkent_city": {
+      "south": 41.3043,
+      "west": 69.2385,
+      "north": 41.3215,
+      "east": 69.2887
+    }
+  }
 }

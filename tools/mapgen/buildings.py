@@ -52,7 +52,10 @@ def styles(S, H):
         if k in ('garage', 'garages', 'carport', 'shed') or a < 30: s = 'metal' if r > .5 else 'blank'
         elif k == 'roof': s = 'metal'
         elif m == 'glass': s = 'glass'
-        elif l >= 10 and k != 'apartments': s = 'glass' if r > .35 else 'glass2'
+        elif k == 'stadium': s = 'public'
+        elif l >= 14: s = 'glass' if r < .6 else 'glass2'
+        elif l >= 10 and k == 'apartments': s = 'modern'
+        elif l >= 10: s = 'glass' if r > .35 else 'glass2'
         elif k in ('hotel',): s = 'modern'
         elif any(w in name for w in ('vazirlig', 'universitet', 'institut', 'teatr', 'театр', 'palata', 'senat', 'bank', 'галере', 'galerey', 'министер', 'agency', 'агентств')) or k in ('university', 'civic', 'museum', 'school', 'public'): s = ('stalin' if l <= 5 else 'office') if r < .62 else 'public'
         elif b['src'] == 'microsoft' and a < 240 or l <= 2 and a < 260: s = 'house' if r < .75 else 'blank'
@@ -100,7 +103,7 @@ def walls(M, p, y0, y1, l, sty, col, shop, flag, blank=False, bay=3.2, seed=0, d
             for k in ch:
                 a, b = E[k]; e = math.dist(a, b); nx, nz = (b[1] - a[1]) / e, -(b[0] - a[0]) / e; u0, u1 = (sd + (1 - s / L) * n, sd + (1 - (s + e) / L) * n) if not solid else (sd + .02, sd + .06); s += e
                 F = lambda ya, yb, va, vb, ly, cl: M.quad([(a[0], ya, a[1]), (a[0], yb, a[1]), (b[0], yb, b[1]), (b[0], ya, b[1])], (nx, 0, nz), [(u0, va), (u0, vb), (u1, vb), (u1, va)], cl, ly, flag)
-                M.quad([(a[0], y0 - 1.6, a[1]), (a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y0 - 1.6, b[1])], (nx, 0, nz), [(s * .3, 0), (s * .3, .5), ((s + e) * .3, .5), ((s + e) * .3, 0)], (150, 146, 138), ST['concrete'], flag)
+                M.quad([(a[0], y0 - .7, a[1]), (a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y0 - .7, b[1])], (nx, 0, nz), [(s * .3, 0), (s * .3, .5), ((s + e) * .3, .5), ((s + e) * .3, 0)], (150, 146, 138), ST['concrete'], flag)
                 if shop and not solid and fl > 1: ys = y0 + (y1 - y0) / fl * 1.12; F(y0, ys, 0, 1, ST['shop'], (235, 232, 226)); F(ys, y1, 1, fl, lay, col)
                 else: F(y0, y1, 0, fl, lay, col)
             if detail and not solid and L > 6: detail(E, ch, L, n, info)
@@ -154,6 +157,7 @@ def make(S, T, skip=()):
     for b in sf.P['buildings']:
         i, t = b['id'], b['tags']; g = S.B[i]; h, l, src = H[i]; s = SY[i]
         if i in LM: s.update(style=LM[i]['style'], col=tuple(LM[i]['col']), shop=False); l = LM[i].get('l', l)
+        if t.get('building') == 'stadium' and i not in LM: l = max(2, round(h / 7))
         fl = 1 if src == 'est' else 0; M, D = Mesh(), Mesh(); ex = np.array([c for p in shapely.get_parts(g) if p.geom_type == 'Polygon' for c in p.exterior.coords]); y0 = float(T.H(ex[:, 0], ex[:, 1]).min()) + .12; rec = dict(id=i, src=b['src'], h=round(h, 2), l=l, hs=src, style=s['style'], name=t.get('name', ''), y=round(y0, 2), M=M, D=D, g=g, lm=i in skip); out.append(rec)
         if i in skip: continue
         def balcony(E, ch, L, n, inf):
@@ -208,12 +212,12 @@ def make(S, T, skip=()):
             for q in pp:
                 qt = q['tags']; ph, pl, mh, ml = num(qt, 'height'), num(qt, 'building:levels'), num(qt, 'min_height') or 0, num(qt, 'building:min_level'); mh = mh or (ml or 0) * 3; ph = ph or (pl * 3 + .6 if pl else h); pg = inter(sf.mk(q['p']), g.buffer(1.5))
                 if ph <= mh: ph = mh + 3
-                rs = qt.get('roof:shape'); col = color(qt.get('building:colour')) or s['col']; lv = max(1, round((ph - mh) / 3.3)); thin = ph - mh < 2.2 or pg.area < 7
+                rs = qt.get('roof:shape'); col = color(qt.get('building:colour')) or s['col']; lv = max(1, round((ph - mh) / 3.3)); ps = 'glass' if lv >= 12 and s['style'] not in ('glass', 'glass2', 'modern', 'panjara') else s['style']; thin = ph - mh < 2.2 or pg.area < 7
                 if rs == 'dome' or rs == 'onion':
                     rh = num(qt, 'roof:height') or min(ph - mh, math.sqrt(pg.area / math.pi)); c = pg.centroid
                     if ph - mh - rh > .3: solid(pg, y0 + mh, y0 + ph - rh, max(1, round((ph - mh - rh) / 3.3)), s['style'], col, False, roof=False)
                     dome(M, c.x, c.y, math.sqrt(pg.area / math.pi), y0 + ph - rh, max(.5, rh), color(qt.get('roof:colour')) or (70, 130, 150), ST['tile'], fl)
-                else: solid(pg, y0 + mh, y0 + ph, lv, s['style'], col, s['shop'] and mh == 0, bl=thin)
+                else: solid(pg, y0 + mh, y0 + ph, lv, ps, (150, 172, 190) if ps != s['style'] else col, s['shop'] and mh == 0, bl=thin)
                 if mh > 0:
                     pts, tr = tri(pg); M.tris(pts, tr, y0 + mh, -1, (170, 168, 162), ST['concrete'], flag=fl)
                 rec['h'] = max(rec['h'], round(ph, 2))
@@ -223,7 +227,8 @@ def make(S, T, skip=()):
             ar = U(arch[i]) if i in arch else None
             if ar is not None and h > 5:
                 ca = 4.4; lowp = diff(body, ar.buffer(.02)); solid(lowp, y0, y0 + ca, max(1, round(l * ca / h)), s['style'], s['col'], False, roof=False); solid(body, y0 + ca, y0 + h, max(1, l - round(l * ca / h)), s['style'], s['col'], False, det=None); pts, tr = tri(inter(body, ar.buffer(.05))); M.tris(pts, tr, y0 + ca, -1, (180, 176, 168), ST['concrete'], flag=fl); rec['arch'] = 1
-            elif ar is not None: solid(diff(body, ar.buffer(.02)), y0, y0 + h, l, s['style'], s['col'], False); rec['arch'] = 2
+            elif ar is not None:                                                  # past darvozaxona: ustida soyabon qoladi, ostidan mashina o'tadi
+                solid(diff(body, ar.buffer(.02)), y0, y0 + max(h, 3.6), l, s['style'], s['col'], False, roof=False); solid(body, y0 + max(3.4, h - .4), y0 + max(3.9, h + .1), 1, s['style'], s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(3.4, h - .4), -1, (180, 176, 168), ST['concrete'], flag=fl); rec['arch'] = 2
             elif t.get('building') == 'roof': solid(body, y0 + max(2.6, h - .5), y0 + max(3.1, h), 1, 'metal', s['col'], False, bl=True); pts, tr = tri(body); M.tris(pts, tr, y0 + max(2.6, h - .5), -1, (180, 180, 180), ST['metal'], flag=fl); rec['open'] = 1
             else: solid(body, y0, y0 + h, l, s['style'], s['col'], s['shop'], det=det)
     return out

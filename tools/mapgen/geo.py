@@ -13,3 +13,7 @@ def to_game(lon, lat): e, n = _f.transform(lon, lat); return e, -n       # -> x,
 def to_ll(x, z): return _i.transform(x, -z)                              # x, z -> lon, lat
 def geom_en(g): return shapely.transform(g, lambda c: np.column_stack(_f.transform(c[:, 0], c[:, 1])))
 def tile_of(x, z): return math.floor(x / TILE), math.floor(z / TILE)     # bo'lak raqami; geometriya bo'lak burchagiga nisbatan saqlanadi
+
+def view(m=8):
+    """2D rasmlar chegarasi (o'yin metri): x0, z0, x1, z1"""
+    b = CFG['pilot']; x0, z0 = to_game(b['west'], b['north']); x1, z1 = to_game(b['east'], b['south']); return math.floor(x0) - m, math.floor(z0) - m, math.ceil(x1) + m, math.ceil(z1) + m

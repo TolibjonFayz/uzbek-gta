@@ -109,6 +109,9 @@ window.G = window.G || {};
       var dx = px - car.x, dz = pz - car.z;
       var dist = Math.hypot(dx, dz);
       if (dist < 200) anyNear = true;
+      if (G.REAL && dist > 520 && G.realRoadPoint) {   // juda orqada qolgan ekipaj: yaqinroq ko'chadan yangisi chiqadi
+        var np = G.realRoadPoint(px, pz, function () { return ''; }, 260); car.x = np.x; car.z = np.z; car.heading = np.h; car.speed = 12; car.path = null; G.updateCarMesh(car); continue;
+      }
 
       // ta'qib: o'yinchi tomon burilish
       var gx = px, gz = pz;

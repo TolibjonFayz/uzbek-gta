@@ -61,5 +61,67 @@
   ],
   "photo": false,
   "l": 6
+ },
+ "w636288920": {
+  "label": "Humo Arena",
+  "style": "glass2",
+  "col": [
+   214,
+   222,
+   228
+  ],
+  "l": 3,
+  "photo": false
+ },
+ "w528058882": {
+  "label": "Xalqlar do'stligi saroyi",
+  "style": "panjara",
+  "col": [
+   226,
+   218,
+   200
+  ],
+  "l": 4,
+  "photo": false
+ },
+ "w1076824766": {
+  "label": "Kongress markazi",
+  "style": "glass",
+  "col": [
+   170,
+   190,
+   204
+  ],
+  "photo": false
+ },
+ "w1056268200": {
+  "label": "Tashkent City Mall",
+  "style": "glass2",
+  "col": [
+   220,
+   220,
+   216
+  ],
+  "photo": false
+ },
+ "w663102409": {
+  "label": "Tashkent City mehmonxonasi",
+  "style": "glass",
+  "col": [
+   150,
+   172,
+   190
+  ],
+  "photo": false
+ },
+ "w31742442": {
+  "label": "Qonunchilik palatasi",
+  "style": "public",
+  "col": [
+   236,
+   230,
+   218
+  ],
+  "photo": false
  }
 }

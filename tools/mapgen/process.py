@@ -47,7 +47,7 @@ def area_layers(i, t, g):
     if g.is_empty or not g.intersects(AREA): return
     rec = {'id': i, 'p': poly(g), 'tags': {k: v for k, v in t.items() if k in ('name', 'amenity', 'leisure', 'landuse', 'natural', 'surface', 'highway', 'place', 'layer', 'parking', 'historic', 'sport')}}
     if t.get('natural') == 'water' or t.get('waterway') == 'riverbank' or t.get('amenity') == 'fountain': water.append(rec)
-    elif t.get('leisure') in ('park', 'garden', 'pitch', 'playground', 'stadium', 'swimming_pool') or t.get('landuse') in ('grass', 'forest', 'flowerbed', 'recreation_ground', 'village_green', 'cemetery', 'meadow') or t.get('natural') in ('wood', 'scrub', 'grassland', 'grass', 'tree_group'): green.append(rec)
+    elif t.get('leisure') in ('park', 'garden', 'pitch', 'playground', 'stadium', 'swimming_pool') or t.get('landuse') in ('grass', 'forest', 'flowerbed', 'recreation_ground', 'village_green', 'cemetery', 'meadow', 'greenery') or t.get('natural') in ('wood', 'scrub', 'grassland', 'grass', 'tree_group'): green.append(rec)
     elif t.get('highway') or t.get('place') == 'square' or t.get('amenity') == 'parking' or t.get('man_made') == 'bridge': plazas.append(rec)
     else:
         for k in ('landuse', 'amenity', 'tourism', 'leisure', 'historic', 'man_made', 'office', 'shop'):
@@ -117,6 +117,7 @@ for i, n in N.items():
 un = set(FIX['objects']) - used_fix
 if un: sys.exit("TO'XTADI: corrections.json dagi ID topilmadi: " + ', '.join(sorted(un)))
 P = {'snapshot': D['snapshot'], 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'area': xz(AREA.exterior.coords), 'roads': roads, 'paths': paths, 'plazas': plazas, 'buildings': buildings, 'parts': pout, 'water': water, 'waterways': wlines, 'green': green, 'rail': rail, 'tree_rows': treerows, 'barriers': barriers, 'points': points, 'dropped_ml': dropped}
+P['view'] = geo.view()
 (ROOT / 'data/build/pilot.json').write_text(json.dumps(P, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 for k, v in P.items():
     if isinstance(v, list) and k != 'area': print(f'{k:10} {len(v)}')

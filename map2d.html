@@ -5,18 +5,18 @@
 <canvas id="v"></canvas><div class="b"><button data-m="ours">Bizniki</button><button data-m="osm">OpenStreetMap</button><button data-m="split" class="on">Yarim-yarim</button><button data-m="overlay">Ustma-ust</button><span>Suring, g'ildirak bilan kattalashtiring</span></div>
 <div id="i">Yo'l yoki bino ustiga bosing: manba ID va teglari chiqadi.</div><div id="c">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture, Microsoft</div>
 <script src="js/geo/proj.js"></script><script>
-const H=760,S=2,cv=document.getElementById('v'),x=cv.getContext('2d'),I={},$=e=>document.getElementById(e);let m='split',z=.6,ox=0,oz=0,d=null,sel=null,P=null,split=.5;
+const cv=document.getElementById('v'),x=cv.getContext('2d'),I={},$=e=>document.getElementById(e);let m='split',z=.6,ox=0,oz=0,d=null,sel=null,P=null,VW=null,split=.5;
 for(const [k,f] of [['ours','pilot_2d'],['osm','osm_ref'],['overlay','overlay']]){I[k]=new Image();I[k].onload=draw;I[k].src='data/build/'+f+'.png'}
-fetch('data/build/pilot.json').then(r=>r.json()).then(j=>P=j);
+fetch('data/build/pilot.json').then(r=>r.json()).then(j=>{P=j;VW=j.view;ox=(VW[0]+VW[2])/2;oz=(VW[1]+VW[3])/2;z=Math.min(innerWidth/(VW[2]-VW[0]),innerHeight/(VW[3]-VW[1]));draw()});
 const sx=v=>innerWidth/2+(v-ox)*z,sy=v=>innerHeight/2+(v-oz)*z,gx=v=>(v-innerWidth/2)/z+ox,gz=v=>(v-innerHeight/2)/z+oz;
-function draw(){const q=devicePixelRatio;cv.width=innerWidth*q;cv.height=innerHeight*q;x.setTransform(q,0,0,q,0,0);const im=(k)=>I[k].complete&&x.drawImage(I[k],sx(-H),sy(-H),2*H*z,2*H*z);
+function draw(){if(!VW)return;const q=devicePixelRatio;cv.width=innerWidth*q;cv.height=innerHeight*q;x.setTransform(q,0,0,q,0,0);const im=(k)=>I[k].complete&&x.drawImage(I[k],sx(VW[0]),sy(VW[1]),(VW[2]-VW[0])*z,(VW[3]-VW[1])*z);
 if(m!='split')im(m);else{im('osm');x.save();x.beginPath();x.rect(0,0,innerWidth*split,innerHeight);x.clip();im('ours');x.restore();x.fillStyle='#d00';x.fillRect(innerWidth*split-1.5,0,3,innerHeight)}
 if(sel){x.strokeStyle='#f0f';x.lineWidth=3;for(const r of sel){x.beginPath();r.forEach((p,i)=>x[i?'lineTo':'moveTo'](sx(p[0]),sy(p[1])));x.stroke()}}}
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{m=b.dataset.m;document.querySelectorAll('button').forEach(q=>q.className=q==b?'on':'');draw()});
 cv.onpointerdown=e=>{d={x:e.clientX,y:e.clientY,ox,oz,mv:0,sp:m=='split'&&Math.abs(e.clientX-innerWidth*split)<14};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!d)return;d.mv+=Math.abs(e.movementX)+Math.abs(e.movementY);if(d.sp)split=Math.max(.02,Math.min(.98,e.clientX/innerWidth));else{ox=d.ox-(e.clientX-d.x)/z;oz=d.oz-(e.clientY-d.y)/z}draw()};
 cv.onpointerup=e=>{if(d&&d.mv<5)pick(gx(e.clientX),gz(e.clientY));d=null};addEventListener('resize',draw);
-cv.onwheel=e=>{e.preventDefault();const a=gx(e.clientX),b=gz(e.clientY);z=Math.max(.3,Math.min(12,z*Math.exp(-e.deltaY*.0015)));ox=a-(e.clientX-innerWidth/2)/z;oz=b-(e.clientY-innerHeight/2)/z;draw()};
+cv.onwheel=e=>{e.preventDefault();const a=gx(e.clientX),b=gz(e.clientY);z=Math.max(.12,Math.min(12,z*Math.exp(-e.deltaY*.0015)));ox=a-(e.clientX-innerWidth/2)/z;oz=b-(e.clientY-innerHeight/2)/z;draw()};
 const inR=(r,a,b)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>b)!=(r[j][1]>b)&&a<(r[j][0]-r[i][0])*(b-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
 function pick(a,b){if(!P)return;let o=null,k='';for(const q of P.buildings)if(q.p.some(p=>inR(p[0],a,b)&&!p.slice(1).some(h=>inR(h,a,b)))){o=q;k='Bino';sel=q.p.flat()}
 if(!o){let bd=9;for(const r of P.roads)for(let i=1;i<r.c.length;i++){const [p,q]=[r.c[i-1],r.c[i]],dx=q[0]-p[0],dy=q[1]-p[1],t=Math.max(0,Math.min(1,((a-p[0])*dx+(b-p[1])*dy)/(dx*dx+dy*dy||1))),D=Math.hypot(a-p[0]-t*dx,b-p[1]-t*dy);if(D<bd&&D<Math.max(3,r.w/2+1)){bd=D;o=r;k="Yo'l ("+r.cls+', '+r.w+' m, '+r.lanes+' qator)';sel=[r.c]}}}

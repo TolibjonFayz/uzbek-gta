@@ -56,7 +56,7 @@
   W.raycast = function (ox, oy, oz, dx, dy, dz, len, h) {
     h.hit = false; h.t = len; h.box = -1;
     if (this.heightFn) {                                       // relyef: nur deyarli tik, ikki marta aniqlashtiriladi
-      if (dy < -0.05) { var gy = this.heightFn(ox, oz, gh), t9 = (gy - oy) / dy; gy = this.heightFn(ox + dx * t9, oz + dz * t9, gh); t9 = (gy - oy) / dy; if (t9 >= 0 && t9 <= len) { h.hit = true; h.t = t9; h.nx = gh.nx; h.ny = gh.ny; h.nz = gh.nz; h.surf = this.surfaceAt(ox + dx * t9, oz + dz * t9); } }
+      if (dy < -0.05) { var gy = this.heightFn(ox, oz, gh, oy), t9 = (gy - oy) / dy; gy = this.heightFn(ox + dx * t9, oz + dz * t9, gh, oy); t9 = (gy - oy) / dy; if (t9 >= 0 && t9 <= len) { h.hit = true; h.t = t9; h.nx = gh.nx; h.ny = gh.ny; h.nz = gh.nz; h.surf = gh.under ? 0 : this.surfaceAt(ox + dx * t9, oz + dz * t9); } }
     } else if (dy < -1e-6 && oy >= this.y0) {
       var t = (this.y0 - oy) / dy;
       if (t <= len) { h.hit = true; h.t = t; h.nx = 0; h.ny = 1; h.nz = 0; h.surf = this.surfaceAt(ox + dx * t, oz + dz * t); }
@@ -88,7 +88,7 @@
   // nuqta kontakti: h = { depth, nx, ny, nz, surf }; depth > 0 — ichkarida
   // noSlab: mashina g'ildiraklarida turganda bamper trotuar chetiga ilinmaydi (g'ildiraklar olib chiqadi)
   W.pointContact = function (x, y, z, h, noSlab) {
-    h.nx = 0; h.ny = 1; h.nz = 0; h.box = -1; h.depth = (this.heightFn ? this.heightFn(x, z, h) : this.y0) - y;
+    h.nx = 0; h.ny = 1; h.nz = 0; h.box = -1; h.depth = (this.heightFn ? this.heightFn(x, z, h, y) : this.y0) - y;
     var l = this.cell(x, z);
     for (var i = 0; i < l.length; i++) {
       var b = this.boxes[l[i]]; if (b.wall || b.off) continue;

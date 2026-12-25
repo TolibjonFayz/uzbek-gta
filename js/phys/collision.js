@@ -17,7 +17,7 @@
     for (var i = 0; i < 4; i++) {
       B.toWorld(o, xm + span * (i / 1.5 - 1), 0, 0); var l = W.cell(o[0], o[2]);
       for (var k = 0; k < l.length; k++) {
-        var b = W.boxes[l[k]]; if (!b.wall || b.off || bot > b.y + b.hy) continue;
+        var b = W.boxes[l[k]]; if (!b.wall || b.off || bot > b.y + b.hy || bot + d.height - 0.35 < b.y - b.hy) continue;
         var R = b.R, dx = o[0] - b.x, dz = o[2] - b.z, a = R[0] * dx + R[2] * dz, e = R[6] * dx + R[8] * dz, qa = a < -b.hx ? -b.hx : a > b.hx ? b.hx : a, qe = e < -b.hz ? -b.hz : e > b.hz ? b.hz : e;
         var ua = a - qa, ue = e - qe, d2 = ua * ua + ue * ue, dep; if (d2 >= r * r) continue;
         if (d2 > 1e-8) { var L = Math.sqrt(d2); ua /= L; ue /= L; dep = r - L; }

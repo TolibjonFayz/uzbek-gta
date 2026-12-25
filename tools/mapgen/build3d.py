@@ -7,11 +7,11 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 import geo, surfaces as sf, terrain, buildings as bl
 sys.stdout.reconfigure(encoding='utf8'); ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'assets/map'; TS = geo.TILE; C = terrain.C; P = sf.P; U, inter, diff = sf.U, sf.inter, sf.diff
-LAYER = dict(under=3, road=0, parking=1, sidewalk=2, plaza=3, path=4, grass=5, wood=6, median=5, pitch=7, yard=8, curb=9, water=10, mark=11)
-RID = dict(under=4, yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
+LAYER = dict(field=5, under=3, canal=10, road=0, parking=1, sidewalk=2, plaza=3, path=4, grass=5, wood=6, median=5, pitch=7, yard=8, curb=9, water=10, mark=11)
+RID = dict(field=6, under=4, canal=10, yard=0, road=1, parking=2, sidewalk=3, plaza=4, path=5, grass=6, wood=6, median=6, pitch=7, curb=8, water=9)      # fizika rasteri
 CURB = 0.12
 def main():
-    t0 = time.time(); S = sf.build(); T = terrain.Terrain(*S.region.bounds); print('yuzalar', round(time.time() - t0), 's'); B = bl.make(S, T)
+    t0 = time.time(); S = surfaces_cached(); T = terrain.Terrain(*S.region.bounds); print('yuzalar', round(time.time() - t0), 's'); B = bl.make(S, T)
     tiles = {}; tile = lambda x, z: tiles.setdefault(geo.tile_of(x, z), dict(G=bl.Mesh(), M=bl.Mesh(), D=bl.Mesh(), walls=[], ids=[]))
     # svetofor ustuni hech qachon qatnov qismida turmaydi: o'ng chet -> uzoqroq o'ng -> chap
     shapely.prepare(S.low)
@@ -25,10 +25,9 @@ def main():
     ntri = 0
     def surface(g, lay, dy, col=(255, 255, 255)):
         nonlocal ntri
-        for tx in range(int(T.x0 // TS), int((T.x0 + (T.nx - 1) * C) // TS)):
-            for tz in range(int(T.z0 // TS), int((T.z0 + (T.nz - 1) * C) // TS)):
-                a = shapely.clip_by_rect(g, tx * TS, tz * TS, (tx + 1) * TS, (tz + 1) * TS)
-                if a.is_empty: continue
+        cells = []; quarter(g, T.x0, T.z0, T.x0 + (T.nx - 1) * C, T.z0 + (T.nz - 1) * C, cells)
+        for tx, tz, a in cells:
+            if 1:
                 M = tile(tx * TS + 1, tz * TS + 1)['G']
                 for sx in range(5):
                     b1 = shapely.clip_by_rect(a, tx * TS + sx * 50, tz * TS, tx * TS + sx * 50 + 50, (tz + 1) * TS)
@@ -45,7 +44,7 @@ def main():
                             pts, tr = bl.tri(p)
                             if not pts: continue
                             A = np.array(pts); cx, cz = p.representative_point().coords[0]; h = plane(T, cx, cz, A); k = len(M.v); M.v += [(A[n, 0], h[n] + dy, A[n, 1]) for n in range(len(A))]; M.c += [(*col, lay)] * len(A); M.i += [k + v for t in tr for v in t]; ntri += len(tr)
-    for n, g in S.take.items(): surface(g, LAYER[n], 0 if n in ('road', 'parking') else CURB if n != 'water' else CURB - .22)
+    for n, g in S.take.items(): surface(g, LAYER[n], 0 if n in ('road', 'parking') else -1.7 if n == 'canal' else CURB if n != 'water' else CURB - .22, (205, 225, 215) if n == 'canal' else (255, 255, 255))
     ng = ntri; surface(S.marks, LAYER['mark'], .012); print('yer uchburchaklari', ng, 'belgilar', ntri - ng, round(time.time() - t0), 's')
     # bordyurning tik yuzi
     def strip(rgs, lo, hi, lay, inward):
@@ -60,6 +59,7 @@ def main():
     rim = diff(S.take['water'].buffer(.28, join_style='mitre'), S.take['water'])
     for p in shapely.get_parts(rim):
         if p.geom_type == 'Polygon' and p.area > .02: surface(p, LAYER['curb'], CURB + .32)
+    canal_and_tunnels(S, T, tile, strip, CURB)
     # --- binolar
     wall_n = 0; low = S.low; shapely.prepare(low); info = []
     def wall(a, b, y, h, kind):
@@ -82,7 +82,7 @@ def main():
         if not b.get('open'):
             for p in ex:
                 if p.geom_type == 'Polygon':
-                    for r in [p.exterior, *p.interiors]: wall_line(LineString(r.coords), b['y'] - 1.5, b['h'] + 1.5, 1, carve)
+                    for r in [p.exterior, *p.interiors]: wall_line(LineString(r.coords), b['y'] - .5, b['h'] + .5, 1, carve)
         info.append({'id': b['id'], 's': b['src'][0], 'h': b['h'], 'l': b['l'], 'hs': b['hs'], 'st': b['style'], 'n': b['name'], 'y': b['y'], 'r': xz, **({'arch': b['arch']} if 'arch' in b else {})})
     # to'siqlar: devor, panjara, jonli devor (yo'l kesgan joyida uzilgan)
     BAR = {'wall': (2.2, .22, (206, 196, 178), bl.ST['concrete']), 'fence': (1.7, .06, (92, 104, 100), bl.ST['metal']), 'hedge': (1.0, .7, (74, 118, 62), bl.ST['concrete']), 'block': (.6, .5, (200, 200, 196), bl.ST['concrete'])}; lc = low.buffer(.3)
@@ -104,8 +104,19 @@ def main():
     wall_line(LineString(S.region.exterior.coords), None, 6, 4)
     for p in shapely.get_parts(S.take['water']):
         if p.geom_type == 'Polygon': wall_line(LineString(p.exterior.coords), None, .5, 2)
+    for l in S.rail: wall_line(l, None, 1.25, 2)                                    # kanal panjarasi
+    # ikki tunnel tutashgan joyda birining devori ikkinchisining yo'lini to'smasin
+    def blocked(q):
+        p = Point(q[0], q[1])
+        for t in S.tun:
+            if t['path'].distance(p) < t['w'] / 2 - .15 and q[2] < 5:
+                k = int(np.argmin(np.hypot(*(t['p'] - [q[0], q[1]]).T)))
+                if t['d'][k] > .3 and q[4] - .3 < float(T.H(*t['p'][k])) - t['d'][k] + 1.5 and q[4] + q[5] > float(T.H(*t['p'][k])) - t['d'][k] + .5 and not t['dead'][0] | t['dead'][1]: return True
+        return False
+    S.twalls = [q for q in S.twalls if not blocked(q)]
+    for w_ in S.twalls: tile(w_[0], w_[1])['walls'].append(w_); wall_n += 1
     # --- daraxt, chiroq va boshqa buyumlar
-    pr = collections.defaultdict(list); est = 0; blk = U([low.buffer(.9), U(b['g'] for b in B).buffer(1.6), S.take['water'].buffer(1)]); shapely.prepare(blk); put = []; KIND = ['chinor', 'terak', 'tut', 'orik', 'archa']
+    pr = collections.defaultdict(list); est = 0; blk = U([S.cut.buffer(1.2), S.take['canal'].buffer(1.4), low.buffer(.9), U(b['g'] for b in B).buffer(1.6), S.take['water'].buffer(1)]); shapely.prepare(blk); put = []; KIND = ['chinor', 'terak', 'tut', 'orik', 'archa']
     def H(x, z, up=CURB): return round(float(T.H(x, z)) + up, 2)
     def tree(x, z, k, s, e, i): nonlocal est; pr[k].append([round(x, 2), round(z, 2), H(x, z), round(bl.rnd(i, 'a') * 6.28, 2), round(s, 2), e]); put.append((x, z)); est += e
     for p in P['points']:
@@ -150,7 +161,7 @@ def main():
             for j in range(int((z1 - z0) / 17) + 1):
                 k = f'y{round(x0)}.{round(z0)}.{i}.{j}'; x, z = x0 + (i + bl.rnd(k, 'x')) * 17, z0 + (j + bl.rnd(k, 'z')) * 17
                 if bl.rnd(k) < .52 and g.contains(Point(x, z)) and not pa.contains(Point(x, z)): fill(x, z, ['chinor', 'tut', 'orik', 'terak', 'tut'][int(bl.rnd(k, 'k') * 5)], .8 + bl.rnd(k, 's') * .4, k, 8)
-    lamps = []
+    lamps = []; lg = collections.defaultdict(list)
     for r in S.roads:
         b = sf.base(r['cls'])
         if b == 'service': continue
@@ -162,9 +173,10 @@ def main():
                 p, q = L.interpolate(s), L.interpolate(min(L.length, s + .5)); t = (q.x - p.x, q.y - p.y); d = math.hypot(*t)
                 if d < 1e-6: continue
                 n = (-t[1] / d * sd, t[0] / d * sd); x, z = p.x + n[0] * (r['w'] / 2 + .75), p.y + n[1] * (r['w'] / 2 + .75)
-                if low.contains(Point(x, z).buffer(.35)) or low.intersects(Point(x, z).buffer(.3)) or any((x - u) ** 2 + (z - v) ** 2 < 16 ** 2 for u, v in lamps) : continue
-                lamps.append((x, z)); pr['chiroq'].append([round(x, 2), round(z, 2), H(x, z), round(math.atan2(-n[0], -n[1]), 3), 1, 1])
-    lost = []; near = lambda x, z: min(((LineString(r['c']).distance(Point(x, z)), r) for r in S.roads if r['cls'] != 'service'), key=lambda q: q[0])
+                if low.contains(Point(x, z).buffer(.35)) or low.intersects(Point(x, z).buffer(.3)) or any((x - u) ** 2 + (z - v) ** 2 < 16 ** 2 for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in lg[(int(x // 16) + i, int(z // 16) + j)]) : continue
+                lamps.append((x, z)); lg[(int(x // 16), int(z // 16))].append((x, z)); pr['chiroq'].append([round(x, 2), round(z, 2), H(x, z), round(math.atan2(-n[0], -n[1]), 3), 1, 1])
+    lost = []; nl = [r for r in S.roads if r['cls'] != 'service']; ng_ = [LineString(r['c']) for r in nl]; nt = STRtree(ng_)
+    def near(x, z): k = nt.nearest(Point(x, z)); return ng_[k].distance(Point(x, z)), nl[k]
     def face(x, z):
         d, r = near(x, z); L = LineString(r['c']); q = L.interpolate(L.project(Point(x, z))); return math.atan2(q.x - x, q.y - z), d, r, q
     for p in P['points']:
@@ -199,13 +211,81 @@ def main():
         ra = features.rasterize(sh, out_shape=(N, N), transform=from_origin(tx * TS, 0, R, R) * from_origin(0, 0, 1, -1) if False else rasterT(tx * TS, tz * TS, R), fill=255, dtype='uint8') if sh else np.full((N, N), 255, np.uint8); H_['ras'] = add(ra); hd = json.dumps(H_, separators=(',', ':')).encode(); hd += b' ' * (-(len(hd) + 4) % 4)
         z = gzip.compress(struct.pack('<I', len(hd)) + hd + blob, 7, mtime=0); (OUT / f't_{tx}_{tz}.bin').write_bytes(z); tot += len(z); idx.append([tx, tz, len(z)])
     nid = {n: k for k, n in enumerate(S.nodes)}; J = {str(nid[n]): 1 for n in S.junc}
-    MJ = {'v': 1, 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'snapshot': P['snapshot'], 'tile': TS, 'cell': C, 'ras': R, 'curb': CURB, 'zero_amsl': round(T.zero, 2), 'tiles': idx, 'ter': {'x0': T.x0, 'z0': T.z0, 'nx': T.nx, 'nz': T.nz, 'h': [int(round(v * 1000)) for v in T.h.flatten()]},
-          'nodes': [[round(c, 2) for c in p] for p in S.nodes.values()], 'edges': [{'i': e['id'], 'a': nid[e['a']], 'b': nid[e['b']], 'c': [[round(v, 2) for v in q] for q in e['c']], 'w': e['road']['w'], 'l': e['road']['lanes'], 'o': e['road']['oneway'], 'k': e['road']['cls'], 'e': len(e['road']['est']), **({'n': e['road']['tags']['name']} if 'name' in e['road']['tags'] else {}), **({'s': int(''.join(c for c in e['road']['tags']['maxspeed'] if c.isdigit()) or 0)} if e['road']['tags'].get('maxspeed', '')[:2].isdigit() else {})} for e in S.edges],
-          'junc': J, 'signals': S.signals, 'zebra': [[q['x'], q['z'], round(q['t'][0], 3), round(q['t'][1], 3), q['w']] for q in S.zebra], 'props': pr, 'bld': info, 'conf': S.conf, 'region': [[round(v, 1) for v in q] for q in S.region.exterior.coords], 'side': [[[round(v, 1) for v in c] for c in q['c']] for q in P['paths'] if q['cls'] in ('footway', 'pedestrian') and not q['tags'].get('tunnel') and len(q['c']) > 1 and q['layer'] >= 0],
+    tid = {i for t in S.tun for i in t['ids']}
+    bg = [b['g'] for b in B]; bs = STRtree(bg); ad = {(a[2], a[0]) for a in S.arch}; srcc = {}      # manbaning o'zida yo'l o'qi devorga juda yaqin
+    for r in S.roads:
+        L = LineString(r['c'])
+        for k in bs.query(L.buffer(1.5), predicate='intersects'):
+            if (r['id'], B[k]['id']) not in ad: srcc.setdefault(r['id'], []).append([B[k]['id'], round(L.distance(bg[k]), 2)])
+    MJ = {'v': 1, 'src_conf': srcc, 'origin': {k: geo.O[k] for k in ('lat', 'lon')}, 'snapshot': P['snapshot'], 'tile': TS, 'cell': C, 'ras': R, 'curb': CURB, 'zero_amsl': round(T.zero, 2), 'tiles': idx, 'ter': {'x0': T.x0, 'z0': T.z0, 'nx': T.nx, 'nz': T.nz, 'h': [int(round(v * 1000)) for v in T.h.flatten()]},
+          'nodes': [[round(c, 2) for c in p] for p in S.nodes.values()], 'edges': [{'i': e['id'], 'a': nid[e['a']], 'b': nid[e['b']], 'c': [[round(v, 2) for v in q] for q in e['c']], 'w': e['road']['w'], 'l': e['road']['lanes'], 'o': e['road']['oneway'], 'k': e['road']['cls'], 'e': len(e['road']['est']), **({'t': 1} if e['id'] in tid else {}), **({'n': e['road']['tags']['name']} if 'name' in e['road']['tags'] else {}), **({'s': int(''.join(c for c in e['road']['tags']['maxspeed'] if c.isdigit()) or 0)} if e['road']['tags'].get('maxspeed', '')[:2].isdigit() else {})} for e in S.edges],
+          'junc': J, 'tun': [{'w': t['w'], 'n': t['name'], 'i': t['ids'], 'c': [[round(float(a), 2), round(float(b), 2), round(float(d), 3), int(c)] for (a, b), d, c in zip(t['p'], t['d'], t['cov'])]} for t in S.tun], 'signals': S.signals, 'zebra': [[q['x'], q['z'], round(q['t'][0], 3), round(q['t'][1], 3), q['w']] for q in S.zebra], 'props': pr, 'bld': info, 'conf': S.conf, 'region': [[round(v, 1) for v in q] for q in S.region.exterior.coords], 'side': [[[round(v, 1) for v in c] for c in q['c']] for q in P['paths'] if q['cls'] in ('footway', 'pedestrian') and not q['tags'].get('tunnel') and len(q['c']) > 1 and q['layer'] >= 0],
           'green': [[round(v, 1) for c in shapely.simplify(p, 1).exterior.coords for v in c] for g in ('grass', 'wood', 'pitch') for p in shapely.get_parts(S.take[g]) if p.area > 60], 'water': [[round(v, 1) for c in p.exterior.coords for v in c] for p in shapely.get_parts(S.take['water']) if p.geom_type == 'Polygon'], 'lm': {k: v for k, v in bl.LM.items()}}
     z = gzip.compress(json.dumps(MJ, ensure_ascii=False, separators=(',', ':')).encode(), 7, mtime=0); (OUT / 'map.json.gz').write_bytes(z)
-    st = {'bo\'laklar': len(idx), 'hajm_MB': round((tot + len(z)) / 1e6, 2), 'yer_uchburchak': ntri, 'bino_uchburchak': sum(len(b['M'].i) // 3 for b in B), 'detal_uchburchak': sum(len(b['D'].i) // 3 for b in B), 'devor_kolliziya': wall_n, 'buyumlar': {k: len(v) for k, v in pr.items()}, 'daraxt_haqiqiy': len(put) - est, 'daraxt_taxminiy': est, 'joylashmagan_belgilar': lost, 'zebra': len(S.zebra), 'svetofor': len(S.signals), 'yol_bino_toqnashuvi': len(S.conf), 'olinmagan_ML_bino': len(P['dropped_ml']), 'balandlik_manbai': collections.Counter(b['hs'] for b in B)}
-    (ROOT / 'docs/xarita-qurish.json').write_text(json.dumps({**st, 'toqnashuvlar': S.conf, 'olinmagan_ML_binolar': P['dropped_ml']}, ensure_ascii=False, indent=1), encoding='utf8'); print(json.dumps(st, ensure_ascii=False)); print('jami', round(time.time() - t0), 's')
+    st = {'bo\'laklar': len(idx), 'hajm_MB': round((tot + len(z)) / 1e6, 2), 'yer_uchburchak': ntri, 'bino_uchburchak': sum(len(b['M'].i) // 3 for b in B), 'detal_uchburchak': sum(len(b['D'].i) // 3 for b in B), 'devor_kolliziya': wall_n, 'buyumlar': {k: len(v) for k, v in pr.items()}, 'daraxt_haqiqiy': len(put) - est, 'daraxt_taxminiy': est, 'joylashmagan_belgilar': lost, 'zebra': len(S.zebra), 'svetofor': len(S.signals), 'tunnel': [[t['ids'], t['name'], 'uzunligi', round(t['t'][1] - t['t'][0]), 'yopiq', round(float(t['cov'].mean() * t['s'][-1])), 'nishab_%', t['grade']] for t in S.tun], 'kanal_m2': round(S.take['canal'].area), 'yol_bino_toqnashuvi': len(S.conf), 'olinmagan_ML_bino': len(P['dropped_ml']), 'balandlik_manbai': collections.Counter(b['hs'] for b in B)}
+    (ROOT / 'docs/xarita-qurish.json').write_text(json.dumps({**st, 'toqnashuvlar': S.conf, 'olinmagan_ML_binolar': P['dropped_ml'], 'yol_oqi_devorga_1.5m_dan_yaqin': srcc}, ensure_ascii=False, indent=1), encoding='utf8'); print(json.dumps(st, ensure_ascii=False)); print('jami', round(time.time() - t0), 's')
+def surfaces_cached():
+    """yuzalar bosqichi sekin: kirish fayllari va kod o'zgarmagan bo'lsa keshdan olinadi"""
+    import hashlib, pickle
+    D = pathlib.Path(__file__).parent; h = hashlib.sha256(b''.join(f.read_bytes() for f in (ROOT / 'data/build/pilot.json', D / 'surfaces.py', D / 'tunnels.py'))).hexdigest(); f = ROOT / 'data/build/surfaces.pkl'
+    if f.exists():
+        k, d = pickle.loads(f.read_bytes())
+        if k == h: S = sf.Surf(); S.__dict__ = d; print('yuzalar keshdan'); return S
+    S = sf.build(); f.write_bytes(pickle.dumps((h, S.__dict__))); return S
+def quarter(g, x0, z0, x1, z1, out):
+    """poligonni bo'laklarga ketma-ket ikkiga bo'lib kesish (har bo'lak uchun butun shaharni qayta kesmaslik uchun)"""
+    if g.is_empty: return
+    if x1 - x0 <= TS + .01 and z1 - z0 <= TS + .01: out.append((round(x0 / TS), round(z0 / TS), g)); return
+    if x1 - x0 >= z1 - z0: m = x0 + round((x1 - x0) / TS / 2) * TS; quarter(shapely.clip_by_rect(g, x0, z0, m, z1), x0, z0, m, z1, out); quarter(shapely.clip_by_rect(g, m, z0, x1, z1), m, z0, x1, z1, out)
+    else: m = z0 + round((z1 - z0) / TS / 2) * TS; quarter(shapely.clip_by_rect(g, x0, z0, x1, m), x0, z0, x1, m, out); quarter(shapely.clip_by_rect(g, x0, m, x1, z1), x0, m, x1, z1, out)
+def canal_and_tunnels(S, T, tile, strip, CURB):
+    G = lambda x, z: tile(x, z)['G']; M_ = lambda x, z: tile(x, z)['M']; con, st = (196, 190, 178), bl.ST['concrete']; H = lambda x, z: float(T.H(x, z))
+    # kanal qirg'og'i: tik tosh devor + parapet + panjara (ko'prik va yo'l kesgan joyda ham)
+    S.rail = []
+    for p in shapely.get_parts(S.take['canal']):
+        if p.geom_type != 'Polygon' or p.area < 3: continue
+        for r in bl.rings(p):
+            strip([r], -2.0, CURB, LAYER['curb'], True); l = LineString(r); edge = diff(l, S.region.exterior.buffer(1)); S.rail.append(edge)
+            for q in shapely.get_parts(edge):
+                if q.geom_type != 'LineString' or q.length < .5: continue
+                n = max(1, round(q.length / 2.6))
+                for k in range(n):
+                    a, b = q.interpolate(k / n, True), q.interpolate((k + 1) / n, True); L = a.distance(b)
+                    if L < .05: continue
+                    t = ((b.x - a.x) / L, (b.y - a.y) / L); y = H((a.x + b.x) / 2, (a.y + b.y) / 2) + CURB; M = M_(a.x, a.y); x, z = (a.x + b.x) / 2, (a.y + b.y) / 2
+                    bl.bx(M, x, z, t, y - .02, y + .28, L + .05, .3, con, st); bl.bx(M, x, z, t, y + 1.02, y + 1.1, L, .07, (74, 92, 104), bl.ST['metal']); bl.bx(M, x, z, t, y + .64, y + .69, L, .05, (74, 92, 104), bl.ST['metal']); bl.bx(M, a.x, a.y, t, y + .28, y + 1.1, .08, .08, (74, 92, 104), bl.ST['metal'], 'nsew')
+    # tunnellar
+    S.twalls = []
+    for t in S.tun:
+        P2, d, cov, w, n = t['p'], t['d'], t['cov'], t['w'], len(t['s']); hw = w / 2 + .3; sg = np.diff(P2, axis=0); sg /= np.linalg.norm(sg, axis=1)[:, None] + 1e-9; g = np.vstack([sg[:1], sg[:-1] + sg[1:], sg[-1:]]); g /= np.linalg.norm(g, axis=1)[:, None] + 1e-9; nr = np.stack([-g[:, 1], g[:, 0]], 1); ms = np.vstack([sg, sg[-1:]]); nr /= np.clip((nr * np.stack([-ms[:, 1], ms[:, 0]], 1)).sum(1), .6, 1)[:, None]; A, B = P2 - nr * hw, P2 + nr * hw; ya, yb = T.H(A[:, 0], A[:, 1]), T.H(B[:, 0], B[:, 1]); ym = T.H(P2[:, 0], P2[:, 1])
+        fa, fb = ym - d, ym - d                                                  # yo'l sathi (ko'ndalang tekis)
+        for i in range(n - 1):
+            if max(d[i], d[i + 1]) < .02: continue
+            c = (P2[i] + P2[i + 1]) / 2; m = G(*c); k = len(m.v); m.v += [(A[i][0], fa[i], A[i][1]), (B[i][0], fb[i], B[i][1]), (B[i + 1][0], fb[i + 1], B[i + 1][1]), (A[i + 1][0], fa[i + 1], A[i + 1][1])]; m.c += [(255, 255, 255, LAYER['road'])] * 4; m.i += [k, k + 1, k + 2, k, k + 2, k + 3]
+            seg = math.dist(P2[i], P2[i + 1]); cv = bool(cov[i] and cov[i + 1]); M = M_(*c); tg = (P2[i + 1] - P2[i]) / max(seg, 1e-6)
+            def mark(o, ww, a0, a1, dy=.02):
+                q = [(P2[i] * (1 - f) + P2[i + 1] * f) + nr[i] * (o + s) for f, s in ((a0, -ww / 2), (a0, ww / 2), (a1, ww / 2), (a1, -ww / 2))]; h = [fa[i] * (1 - f) + fa[i + 1] * f + dy for f in (a0, a0, a1, a1)]; k = len(m.v); m.v += [(q[j][0], h[j], q[j][1]) for j in range(4)]; m.c += [(255, 255, 255, LAYER['mark'])] * 4; m.i += [k, k + 1, k + 2, k, k + 2, k + 3]
+            if t['main']:
+                mark(-w / 2 + .3, .13, 0, 1); mark(w / 2 - .3, .13, 0, 1)
+                if i % 3 != 2:
+                    for j in range(1, t['lanes']): mark(-w / 2 + j * w / t['lanes'], .13, 0, 1)
+            for sd, Q, yy in ((-1, A, ya), (1, B, yb)):
+                a, b = Q[i], Q[i + 1]; L = math.dist(a, b)
+                if L < .02 or (not cv and min(d[i], d[i + 1]) < .3): continue            # boshida parapet yo'q: yondagi yo'lga chiqib turmasin
+                nx, nz = -nr[i] * sd; f0, f1 = fa[i] - .15, fa[i + 1] - .15; t0, t1 = (yy[i] - .75, yy[i + 1] - .75) if cv else (yy[i] + CURB + .95, yy[i + 1] + CURB + .95); u = t['s'][i] * .3
+                q = [(a[0], f0, a[1]), (a[0], t0, a[1]), (b[0], t1, b[1]), (b[0], f1, b[1])]; q = q if sd > 0 else q[::-1]; M.quad(q, (nx, 0, nz), [(u, 0), (u, (t0 - f0) * .3), (u + L * .3, (t1 - f1) * .3), (u + L * .3, 0)], (214, 206, 190), st)
+                S.twalls.append([round((a[0] + b[0]) / 2, 2), round((a[1] + b[1]) / 2, 2), round(L / 2, 2), round(math.atan2(b[1] - a[1], b[0] - a[0]), 4), round(min(f0, f1), 2), round((max(t0, t1) if cv else min(t0, t1)) - min(f0, f1), 2), 5])
+                if not cv:                                                    # yer ustidagi parapet: orqa yuzi va usti
+                    o0, o1 = a + nr[i] * sd * .25, b + nr[i + 1] * sd * .25; q = [(o0[0], yy[i] - .1, o0[1]), (o0[0], t0, o0[1]), (o1[0], t1, o1[1]), (o1[0], yy[i + 1] - .1, o1[1])]; q = q[::-1] if sd > 0 else q; M.quad(q, (-nx, 0, -nz), [(u, 0), (u, .3), (u + L * .3, .3), (u + L * .3, 0)], con, st)
+                    q = [(a[0], t0, a[1]), (o0[0], t0, o0[1]), (o1[0], t1, o1[1]), (b[0], t1, b[1])]; q = q[::-1] if sd < 0 else q; M.quad(q, (0, 1, 0), [(u, 0), (u, .1), (u + L * .3, .1), (u + L * .3, 0)], con, st)
+            if cv:
+                M.quad([(A[i][0], ya[i] - .75, A[i][1]), (A[i + 1][0], ya[i + 1] - .75, A[i + 1][1]), (B[i + 1][0], yb[i + 1] - .75, B[i + 1][1]), (B[i][0], yb[i] - .75, B[i][1])], (0, -1, 0), [(0, 0), (seg * .3, 0), (seg * .3, w * .3), (0, w * .3)], (170, 166, 158), st)
+                if i % 3 == 0:                                                # shift chiroqlari
+                    for o in ((-w / 4, w / 4) if w > 6 else (0,)): q = c + nr[i] * o; bl.bx(M, q[0], q[1], tg, ym[i] - .92, ym[i] - .78, 1.6, .3, (255, 250, 232), bl.ST['shop'] if False else st, 'nsewb', 2)
+            if cov[i] != cov[i + 1]:                                              # tunnel og'zi: peshtoq va ustidagi to'siq
+                q = P2[i + 1] if cov[i + 1] else P2[i]; h = H(*q); bl.bx(M, q[0], q[1], (nr[i][0], nr[i][1]), h - .8, h + CURB + .95, 2 * hw + .6, .45, (222, 214, 198), st, 'nsewtb'); S.twalls.append([round(q[0], 2), round(q[1], 2), round(hw + .2, 2), round(math.atan2(nr[i][1], nr[i][0]), 4), round(h - .7, 2), round(CURB + 1.6, 2), 5])
+        for e, i in ((t['dead'][0], 0), (t['dead'][1], n - 1)):
+            if e: q = P2[i]; h = H(*q); M = M_(*q); bl.bx(M, q[0], q[1], (nr[i][0], nr[i][1]), h - d[i] - .2, h - .6, 2 * hw + .4, .4, (200, 192, 178), st, 'nsewt'); S.twalls.append([round(q[0], 2), round(q[1], 2), round(hw, 2), round(math.atan2(nr[i][1], nr[i][0]), 4), round(h - d[i] - .2, 2), round(d[i] - .5, 2), 5])
 def plane(T, cx, cz, A):
     """uchburchak TIN tekisligining davomi: chegaradagi nuqta ham shu tekislikdan"""
     i, j = int((cx - T.x0) // C), int((cz - T.z0) // C); u, v = (cx - T.x0) / C - i, (cz - T.z0) / C - j; a, b, c, d = T.h[i, j], T.h[i + 1, j], T.h[i, j + 1], T.h[i + 1, j + 1]; U_, V_ = (A[:, 0] - T.x0) / C - i, (A[:, 1] - T.z0) / C - j
